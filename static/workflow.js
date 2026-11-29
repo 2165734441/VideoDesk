@@ -115,7 +115,12 @@ bind('modelInstall',()=>busy($('modelInstall'),()=>installModel(null)));bind('mo
 bind('modelExport',()=>busy($('modelExport'),async()=>{await api('/api/models/export',{method:'POST',body:{id:'sensevoice',output:$('output').value}});await refresh();goto('library');toast('正在准备官方离线模型包');}));
 bind('asrSave',()=>busy($('asrSave'),async()=>{const body={asr:$('asrBackend').value,base_url:$('asrBase').value.trim(),model:$('asrModel').value.trim()};if($('asrKey').value)body.api_key=$('asrKey').value;await api('/api/analysis-settings',{method:'POST',body});$('asrKey').value='';await loadAnalysisSettings();toast('转写设置已保存');}));
 bind('cacheClear',()=>busy($('cacheClear'),async()=>{await api('/api/media-cache/clear',{method:'POST'});await loadAnalysisSettings();toast('分析缓存已清理');}));
-bind('shutdownApp',async()=>{const state=await api('/api/state');const active=state.jobs.filter(j=>activeStatus(j.status));if(active.length){toast('请先停止并保存录制、等待任务完成或取消任务，再退出后台。',true);return;}await api('/api/shutdown',{method:'POST'});toast('后台服务正在退出，可关闭此网页。');});
+bind('shutdownApp',async()=>{const state=await api('/api/state');const active=state.jobs.filter(j=>hardActiveStatus(j.status));if(active.length){toast('还有任务正在进行。请用“强制退出（保存进度）”，或先取消任务。',true);return;}await api('/api/shutdown',{method:'POST'});toast('后台服务正在退出，可关闭此网页。');});
+bind('forceShutdownApp',async()=>{
+  if(!confirm('强制退出会停止正在录制的直播并保存已经写入的分段；未完成的下载/分析任务会保留已完成文件，下次可重新开始。确定退出？'))return;
+  await api('/api/shutdown',{method:'POST',body:{force:true},timeoutMs:60000});
+  toast('正在保存进度并退出后台服务，请稍等…');
+});
 for(const [id,parent] of [['downloadCookie','downloadUrls'],['streamCookie','streamUrls'],['crawlerCookie','crawlerQuery']]){
   const label=document.createElement('label');label.className='field';label.innerHTML=`Cookie 文件（可选，优先于浏览器账号）<select id="${id}"><option value="">使用浏览器登录态</option></select>`;$(parent).closest('label').after(label);
 }

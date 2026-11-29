@@ -260,6 +260,10 @@ def resolve_identity(browser, url, cancelled=lambda: False):
         raise ValueError('已停止读取分享链接')
 
     def action():
+        ensure = getattr(browser, 'ensure', None)
+        if ensure:
+            try: ensure(headless=True)
+            except Exception: pass
         page = browser.page_for(url, navigate=True)
         deadline = time.monotonic() + 35
         parsed_once = False
@@ -306,7 +310,7 @@ def resolve_identity(browser, url, cancelled=lambda: False):
             if not page.is_closed():
                 try: browser.release(page, keep=True)
                 except Exception: pass
-    return browser.pool.submit(action).result(timeout=85)
+    return (browser.submit(action) if hasattr(browser,'submit') else browser.pool.submit(action)).result(timeout=85)
 
 
 def following_data(payload):
@@ -351,6 +355,10 @@ def resolve(browser, url, quality='origin', cancelled=lambda:False):
         # A previous check may have failed to close its tab; start from a clean
         # slate so a long-running machine cannot accumulate renderers.
         if hasattr(browser,'recycle'): browser.recycle()
+        ensure = getattr(browser, 'ensure', None)
+        if ensure:
+            try: ensure(headless=True)
+            except Exception: pass
         page = browser.page_for(url, navigate=False)
         keep_page=[False]
         found = []
@@ -445,7 +453,13 @@ def resolve(browser, url, quality='origin', cancelled=lambda:False):
             if not result.get('room_id') and expected.get('web_rid'):
                 result['room_id'] = 'web:'+expected['web_rid']
             result.update(referer=page.url, user_agent=page.evaluate('navigator.userAgent'))
-            result['cookies'] = browser.ensure().cookies([result['url']])
+            ensure = getattr(browser, 'ensure', None)
+            if ensure:
+                try: context = ensure(headless=True)
+                except TypeError: context = ensure()
+            else:
+                context = browser.ensure()
+            result['cookies'] = context.cookies([result['url']])
             return result
         finally:
             page.remove_listener('response', response)
@@ -480,6 +494,10 @@ def resolve(browser, url, quality='origin', cancelled=lambda:False):
 
 def import_following(browser):
     def action():
+        ensure = getattr(browser, 'ensure', None)
+        if ensure:
+            try: ensure(headless=True)
+            except Exception: pass
         page = browser.page_for('https://www.douyin.com/follow', navigate=False)
         cached=getattr(browser,'live_following',{})
         if time.monotonic()-cached.get('time',0)>900:browser.live_following={}
@@ -524,4 +542,4 @@ def import_following(browser):
             result=following.summary(getattr(browser,'live_following',{}))
             if not result['users']:raise ValueError('关注列表未能打开，请先在专用浏览器登录并打开自己的关注人员列表') from exc
             return result
-    return browser.pool.submit(action).result(timeout=140)
+    return (browser.submit(action) if hasattr(browser,'submit') else browser.pool.submit(action)).result(timeout=140)

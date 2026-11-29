@@ -50,9 +50,10 @@ function attachOptionHelp(scope=document){
     const label=control.closest('label');if(!label)continue;
     const name=control.id||control.dataset.setting||(control.name==='analysisPurpose'?'analysisPurpose_'+control.value:'dedup.threshold');
     const text=optionHelp[name]||[...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ')+'：'+(control.options?[...control.options].map(o=>o.textContent).join('；'):'调整此功能的处理参数。');
-    const tip=document.createElement('button');tip.type='button';tip.className='option-help';tip.textContent='!';tip.setAttribute('aria-label','功能说明');tip.dataset.help=text;
-    for(const event of ['click','pointerdown','mousedown'])tip.addEventListener(event,e=>{e.preventDefault();e.stopPropagation();});
-    tip.addEventListener('mouseenter',()=>showOptionHelp(tip));tip.addEventListener('focus',()=>showOptionHelp(tip));
+    const tip=document.createElement('button');tip.type='button';tip.className='option-help';tip.textContent='!';tip.setAttribute('aria-label','功能说明');tip.dataset.help=text;tip.title=text;tip.setAttribute('aria-haspopup','true');
+    for(const event of ['pointerdown','mousedown'])tip.addEventListener(event,e=>{e.preventDefault();e.stopPropagation();});
+    tip.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showOptionHelp(tip);});
+    tip.addEventListener('pointerenter',()=>showOptionHelp(tip));tip.addEventListener('mouseenter',()=>showOptionHelp(tip));tip.addEventListener('focus',()=>showOptionHelp(tip));
     tip.addEventListener('mouseleave',hideOptionHelp);tip.addEventListener('blur',hideOptionHelp);tip.addEventListener('keydown',e=>{if(e.key==='Escape')hideOptionHelp();if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();showOptionHelp(tip);}});
     const first=label.querySelector('input,select,textarea');
     if(first===label.firstElementChild&&['checkbox','radio'].includes(first.type))label.append(tip);else {

@@ -54,8 +54,11 @@ class Engine:
         folder = Path(req['models']); requested = req.get('device', 'auto')
         key = {'asr': 'english-asr', 'translate': 'english-chinese', 'tts': 'chinese-voice', 'separate': 'background'}[kind]
         if key not in self.verified:
-            from integrations.translation_components import verify
-            verify(folder.parent, key); self.verified.add(key)
+            # 自定义音色目录已由 API 校验；没有官方 chinese-voice 时也应能直接用它。
+            if not (kind == 'tts' and req.get('voice_model')):
+                from integrations.translation_components import verify
+                verify(folder.parent, key)
+            self.verified.add(key)
         device = 'cpu'
         if requested != 'cpu':
             try:
@@ -110,12 +113,17 @@ class Engine:
             return rows
         if kind == 'tts':
             import sherpa_onnx
-            model = folder/'chinese-voice'
+            model = Path(req['voice_model']) if req.get('voice_model') else folder/'chinese-voice'
+            if not model.is_dir(): raise ValueError('音色模型目录不存在，请重新导入')
+            model_files = sorted(model.glob('*.onnx'))
+            model_file = model/'model.onnx' if (model/'model.onnx').is_file() else (
+                next((p for p in model_files if p.name != 'model.int8.onnx'), model_files[0] if model_files else None))
+            if model_file is None: raise ValueError('音色目录缺少 .onnx 模型')
             if self.model is None:
                 # Kaldi FST still uses narrow fopen on Windows; relative ASCII names
                 # work even when the containing directory has Chinese characters.
                 os.chdir(model)
-                vits = sherpa_onnx.OfflineTtsVitsModelConfig(model='model.onnx', lexicon='lexicon.txt',
+                vits = sherpa_onnx.OfflineTtsVitsModelConfig(model=model_file.name, lexicon='lexicon.txt',
                     tokens='tokens.txt', dict_dir='dict')
                 config = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=req.get('threads', 2), provider='cpu'),
                     rule_fsts=','.join(name for name in ('date.fst', 'number.fst') if (model/name).is_file()))

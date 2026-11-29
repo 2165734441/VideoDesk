@@ -1,10 +1,13 @@
 .venv/
 .local/
 .workbuddy/
+.build-assets/
 output/
 __pycache__/
 *.pyc
 .pytest_cache/
+# 画质引擎二进制/权重体积过大，随成品包分发，不进源码仓库
+engines/
 third_party/MediaCrawler/
 # 安装包体积过大不进仓库，只保留构建记录与校验清单
 release/*

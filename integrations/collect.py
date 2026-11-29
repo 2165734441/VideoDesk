@@ -435,6 +435,22 @@ def _click_douyin_folder(page, folder_name: str, index) -> None:
     raise ValueError('这个收藏夹里没有视频，请换一个收藏夹，或先在抖音网页里确认它还能打开')
 
 
+def _browser_result(browser, action, timeout):
+    """Run action on the shared browser worker and expose queue occupancy.
+
+    Real LoginBrowser provides submit(); small test doubles only provide pool.
+    Keeping the fallback lets the scanner tests stay lightweight while the
+    production path lets the login button see that a scan is already running.
+    """
+    runner = getattr(browser, 'submit', None)
+    ensure = getattr(browser, 'ensure', None)
+    if ensure:
+        try: ensure(headless=False)
+        except Exception: pass
+    future = runner(action) if runner else browser.pool.submit(action)
+    return future.result(timeout=timeout)
+
+
 def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str = '',
          folder_index=None, platform: str = '', debug: str = '') -> dict:
     """Scroll the listing page and collect the video links it reveals."""
@@ -519,7 +535,7 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
             # Park the tab on about:blank: the renderer stays warm for the next
             # read, and no platform page (or its video buffers) stays alive.
             browser.release(page, keep=True)
-    return browser.pool.submit(action).result(timeout=SCAN_SECONDS + 45)
+    return _browser_result(browser, action, SCAN_SECONDS + 45)
 
 
 def bili_api_search(a, keyword: str, limit: int, pages: int, sort: str = '',
@@ -649,7 +665,7 @@ def _read_douyin_folders(browser) -> dict:
             except Exception:
                 pass
             browser.release(page, keep=True)
-    return browser.pool.submit(action).result(timeout=70)
+    return _browser_result(browser, action, 70)
 
 
 def _read_bilibili_folders(browser, url: str) -> dict:
@@ -710,7 +726,7 @@ def _read_bilibili_folders(browser, url: str) -> dict:
             except Exception:
                 pass
             browser.release(page, keep=True)
-    return browser.pool.submit(action).result(timeout=60)
+    return _browser_result(browser, action, 60)
 
 
 def read_folders(browser, platform: str, source: str, target: str) -> dict:
@@ -796,7 +812,7 @@ def profile_mentions(browser, url: str, platform: str = 'dy') -> dict:
         finally:
             browser.release(page, keep=True)
 
-    return browser.pool.submit(action).result(timeout=60)
+    return _browser_result(browser, action, 60)
 
 
 class MentionRequest(BaseModel):

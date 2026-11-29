@@ -17,6 +17,12 @@ function jobProgress(j){
 }
 const $ = id => document.getElementById(id);
 let token = '', jobs = [], currentPage = 'import';
+const desktopShell=!!window.__VD_DESKTOP__;
+function desktopMedia(url){
+  if(!desktopShell || !url || url.startsWith('blob:') || url.startsWith('data:')) return url;
+  if(/\.(webm|ogv)(\?|$)/i.test(url) || url.includes('/api/quality/webm')) return url;
+  return '/api/quality/webm?src='+encodeURIComponent(url);
+}
 let knownCategories = ['未分类'], workbenchLoaded = false;
 let jobRenderLimit = 60;
 function markReady() {
@@ -33,6 +39,7 @@ const outputCanvas = document.createElement('canvas'), outputCtx = outputCanvas.
 const statusLabels = {transferring:'手机回放传输中',queued:'排队中',running:'处理中',waiting:'待人工验证',waiting_source:'等待来源',recording:'采集中',processing:'正在保存',done:'已完成',error:'失败',cancelled:'已取消',interrupted:'已中断'};
 const html = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const activeStatus = s => ['transferring','queued','running','recording','processing','waiting','waiting_source'].includes(s);
+const hardActiveStatus = s => ['transferring','queued','running','recording','processing'].includes(s);
 function toast(message, error = false) {
   $('toast').textContent = message; $('toast').classList.toggle('error', error); $('toast').hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => $('toast').hidden = true, error ? 10000 : 5500);
@@ -299,8 +306,22 @@ $('downloadFramesOnly').addEventListener('change',()=>{
   $('downloadExtract').disabled=only;if(only)$('downloadExtract').checked=true;
   $('downloadAudioRow').hidden=!only;$('downloadBtn').textContent=only?'▦ 添加到直接抽帧队列':'↓ 添加到下载队列';
 });
-async function openLogin(url,button) {return busy(button,async()=>{const result=await api('/api/browser/open',{method:'POST',body:{url}});toast(result.message);});}
-document.querySelectorAll('.login-btn').forEach(button=>button.addEventListener('click',()=>openLogin(button.dataset.url,button).catch(e=>toast(e.message,true))));
+async function openLogin(url,button) {
+  if (!url) throw new Error('请先填写要登录或打开的视频链接');
+  if (button?.dataset.pending==='1') return;
+  if (button) {button.dataset.pending='1';button.disabled=true;}
+  const old=button?.textContent;
+  if (button) button.textContent='正在打开登录窗口…';
+  try {
+    const result=await api('/api/browser/open',{method:'POST',body:{url},timeoutMs:45000});
+    toast(result.message || '登录窗口已打开，请完成验证后返回。');
+  } catch(e) {
+    toast(e.connection?'登录窗口打开超时。请检查网络，或点“打开搜索页”再试一次。':e.message,true);
+  } finally {
+    if (button) {delete button.dataset.pending;button.disabled=false;if(old)button.textContent=old;}
+  }
+}
+document.querySelectorAll('.login-btn').forEach(button=>button.addEventListener('click',()=>openLogin(button.dataset.url,button)));
 bind('openFirstUrl',()=>openLogin($('downloadUrls').value.split('\n').find(x=>x.trim())||'', $('openFirstUrl')));
 
 const localVideo=$('localVideo'),localCanvas=$('localCrop'),localCtx=localCanvas.getContext('2d');
@@ -312,7 +333,7 @@ function updateExtractMode() {
   $('extractSource').hidden=mode==='url';
   $('extractBtn').textContent=mode==='url'?'▦ 读取链接，直接抽帧':mode==='upload'?'▦ 导入并抽帧':'▦ 直接抽帧';
   if(mode==='url')$('extractAudio').checked=false;
-  if(mode==='saved'&&savedSource){localVideo.hidden=false;localVideo.src=`/api/jobs/${savedSource.id}/files/${savedSource.file.split('/').map(encodeURIComponent).join('/')}`;}
+  if(mode==='saved'&&savedSource){localVideo.hidden=false;localVideo.src=desktopMedia(`/api/jobs/${savedSource.id}/files/${savedSource.file.split('/').map(encodeURIComponent).join('/')}`);}
 }
 $('extractMode').addEventListener('change',updateExtractMode);
 $('localVideoPath').addEventListener('input',()=>{localRegion=null;localFrame=null;localVideo.pause();localVideo.hidden=true;$('localCropWrap').hidden=true;});
@@ -320,7 +341,7 @@ $('streamCropEnabled').addEventListener('change',()=>{$('streamCropFields').hidd
 async function previewLocalPath() {
   const result=await api('/api/local-video/preview',{method:'POST',body:{path:$('localVideoPath').value}});
   if(localObjectUrl){URL.revokeObjectURL(localObjectUrl);localObjectUrl=null;}
-  localRegion=null;localFrame=null;localVideo.src=result.url;localVideo.hidden=false;
+  localRegion=null;localFrame=null;localVideo.src=desktopMedia(result.url);localVideo.hidden=false;
   $('extractSource').textContent='已直接加载原视频，可拖动画面框选区域。不会在素材目录保存视频副本。';
 }
 bind('previewLocalPath',()=>busy($('previewLocalPath'),()=>typeof previewSelected21==='function'?previewSelected21():previewLocalPath()));
@@ -367,7 +388,7 @@ function useSavedVideo(jid,name) {
   savedSource={id:jid,file:name};localRegion=null;localFrame=null;
   $('extractMode').querySelector('[value="saved"]').disabled=false;$('extractMode').value='saved';updateExtractMode();$('savedVideoName').textContent=name;
   if(localObjectUrl) {URL.revokeObjectURL(localObjectUrl);localObjectUrl=null;}
-  localVideo.src=`/api/jobs/${jid}/files/${name.split('/').map(encodeURIComponent).join('/')}`;localVideo.hidden=false;
+  localVideo.src=desktopMedia(`/api/jobs/${jid}/files/${name.split('/').map(encodeURIComponent).join('/')}`);localVideo.hidden=false;
   $('videoFile').value='';$('fileLabel').textContent=name;$('extractSource').textContent='将直接处理已保存的视频，无需重复导入。';
   $('filesDialog').close();goto('extract');
 }
@@ -533,13 +554,6 @@ const COLLECT_SORTS={
   dy:[['comprehensive','综合排序'],['latest','最新发布'],['likes','最多点赞']],
   bili:[['comprehensive','综合排序'],['latest','最新发布'],['plays','最多播放'],['favorites','最多收藏'],['danmaku','最多弹幕']],
 };
-function autoRefreshControls(){
-  const platform=$('collectPlatform').value||'dy';
-  const sort=$('autoSort');
-  if(sort)sort.innerHTML=COLLECT_SORTS[platform].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  if($('autoPagesField'))$('autoPagesField').hidden=platform!=='bili';
-  if($('autoPublishField'))$('autoPublishField').hidden=platform!=='dy';
-}
 function collectRefreshControls(){
   const platform=$('collectPlatform').value||'dy';
   const sourceSelect=$('collectSource'),keep=sourceSelect.value;
@@ -557,7 +571,17 @@ function collectRefreshControls(){
   if(search)placeholder='输入搜索关键词';
   else if(source==='liked'||source==='fav')placeholder=platform==='dy'?'抖音的喜欢和收藏可以留空；粘贴主页链接则读这位博主的':'粘贴 B 站空间链接或 UID；收藏夹需要先在映格浏览器登录 B 站';
   $('collectTarget').placeholder=placeholder;
-  if($('collectMentionsBtn')) $('collectMentionsBtn').addEventListener('click',async()=>{
+  const label=$('collectTargetLabel');
+  if(label)label.textContent=search?'搜索关键词':source==='fav'?'收藏夹空间链接 / UID':source==='liked'?'账号空间链接（可留空）':'主页链接 / 空间链接 / UID';
+  if($('collectMentionsRow'))$('collectMentionsRow').hidden=!(platform==='dy'&&source==='creator');
+  if($('autoBatchPanel'))$('autoBatchPanel').hidden=!search;
+  $('collectListBtn').textContent=source==='fav'?'读取收藏夹列表（约 10–30 秒）':'读取清单（约 20–60 秒）';
+}
+
+// Register once.  The old version attached this inside collectRefreshControls,
+// so every platform switch added another listener and one click could open
+// several identical reads (the "重复/太多" feeling in the collection page).
+bind('collectMentionsBtn',async()=>{
   const button=$('collectMentionsBtn'),old=button.textContent;button.disabled=true;button.textContent='正在读取简介…';
   $('collectMentions').innerHTML='<p class="mini-note">正在打开主页读取公开简介，请不要操作弹出的浏览器窗口…</p>';
   try{
@@ -566,8 +590,7 @@ function collectRefreshControls(){
     $('collectMentions').innerHTML=`<p class="mini-note">${html(data.bio?('简介：'+data.bio):'简介里没有读到文字。')}</p>`+
       (items.length?`<div class="button-row"><button class="text-btn" data-mentions="fill">把勾选的 @ 主页填入采集目标</button><button class="text-btn" data-mentions="all">全选</button></div>
       <div data-mentions-list>${items.map((it,i)=>`<label class="checkbox-line"><input type="checkbox" data-mention-index="${i}" data-url="${html(it.url||'')}" checked><span>@${html(it.name)} ${it.url?`· ${html(it.url)}`:'（简介提及，未读到主页入口）'}</span></label>`).join('')}</div>`:'<p class="mini-note">简介里没有读到公开 @ 账号；如果作者用图片写简介，需要人工查看。</p>');
-  }catch(error){$('collectMentions').innerHTML=`<p class="mini-note">${html(error.message)}</p>`;throw error;}
-  finally{button.disabled=false;button.textContent=old;}
+  }finally{button.disabled=false;button.textContent=old;}
 });
 if($('collectMentions')) $('collectMentions').addEventListener('click',e=>{
   const b=e.target.closest('[data-mentions]');if(!b)return;
@@ -578,8 +601,7 @@ if($('collectMentions')) $('collectMentions').addEventListener('click',e=>{
     if(!urls.length){toast('选中的账号没有读到主页入口，请手动打开抖音查看',true);return;}
     $('collectTarget').value=urls.join('\n');toast(`已填入 ${urls.length} 个公开主页链接`);
   }
-});$('collectListBtn').textContent=source==='fav'?'读取收藏夹列表（约 10–30 秒）':'读取清单（约 20–60 秒）';
-}
+});
 
 async function collectReadList(folder='',folderName='',folderIndex=null){
   const platform=$('collectPlatform').value,source=$('collectSource').value,target=$('collectTarget').value.trim();
@@ -613,7 +635,6 @@ if($('collectPlatform')) $('collectPlatform').addEventListener('change',()=>{
   // 平台换了以后，来源和排序都按新平台的叫法重建；页码统一回到第 1 页。
   const page=$('collectPage');if(page)page.value=Math.min(Number(page.value)||1,50);
   collectRefreshControls();
-  autoRefreshControls();
 });
 if($('collectSource')) $('collectSource').addEventListener('change',collectRefreshControls);
 if($('collectMode')) $('collectMode').addEventListener('change',()=>{
@@ -623,45 +644,29 @@ if($('collectMode')) $('collectMode').addEventListener('change',()=>{
   const note=$('collectDownloadHint');if(note)note.textContent=hint;
 });
 collectRefreshControls();
-autoRefreshControls();
-
-if($('autoOpenBtn')) $('autoOpenBtn').addEventListener('click',async()=>{
-  const button=$('autoOpenBtn');
-  if(button.dataset.pending==='1')return;
-  const keyword=$('autoKeyword').value.trim();
-  if(!keyword){toast('请先输入搜索关键词',true);$('autoKeyword').focus();return;}
-  const platform=$('collectPlatform').value||'dy';
-  button.dataset.pending='1';button.disabled=true;const old=button.textContent;button.textContent='正在打开搜索页…';
-  try{
-    await api('/api/collect/open',{method:'POST',timeoutMs:45000,body:{
-      platform,keyword,
-      sort:$('autoSort').value||'',
-      publish:platform==='dy'?($('autoPublish').value||''):'',
-      page:platform==='bili'?(Number($('autoPages').value)||1):1
-    }});
-    toast('搜索页已打开。请在映格浏览器里登录或完成滑块验证，然后回来点一键抓取。');
-  }catch(err){toast(err.message,true);}
-  finally{delete button.dataset.pending;button.disabled=false;button.textContent=old;}
-});
 
 if($('autoSearchBtn')) $('autoSearchBtn').addEventListener('click',async()=>{
   const button=$('autoSearchBtn');
   if(button.dataset.pending==='1')return;
-  const keyword=$('autoKeyword').value.trim();
-  if(!keyword){toast('请输入搜索关键词',true);$('autoKeyword').focus();return;}
+  const keyword=$('collectTarget').value.trim();
+  if(!keyword){toast('请先在上方输入搜索关键词',true);$('collectTarget').focus();return;}
+  if($('collectSource').value!=='search'){
+    $('collectSource').value='search';
+    $('collectSource').dispatchEvent(new Event('change',{bubbles:true}));
+  }
   const platform=$('collectPlatform').value||'dy';
   button.dataset.pending='1';button.disabled=true;const old=button.textContent;button.textContent='正在建立批量任务…';
   const incremental=$('autoIncremental')?.checked||false;
   const keepVideo=$('autoKeepVideo')?.checked!==false;
-  const sort=$('autoSort').value||'',publish=platform==='dy'?($('autoPublish').value||''):'';
+  const sort=$('collectSort').value||'',publish=platform==='dy'?($('collectPublish').value||''):'';
   try{
     const pre=await api(`/api/collect/preflight?platform=${encodeURIComponent(platform)}&keyword=${encodeURIComponent(keyword)}&sort=${encodeURIComponent(sort)}&publish=${encodeURIComponent(publish)}&incremental=${incremental}`,{timeoutMs:15000});
     if(!pre.ok){toast((pre.warnings&&pre.warnings[0])||pre.message||'预检未通过',true);return;}
     if(pre.warnings&&pre.warnings.length)toast(pre.warnings[0]);
     await api('/api/collect/auto',{method:'POST',timeoutMs:30000,body:{
-      platform,keyword,limit:Number($('autoLimit').value)||30,
-      pages:platform==='bili'?(Number($('autoPages').value)||1):1,
-      sort,publish,mode:$('autoMode').value||'package',incremental,keep_video:keepVideo,output:$('output').value
+      platform,keyword,limit:Number($('collectLimit').value)||30,
+      pages:1,
+      sort,publish,mode:($('collectMode').value==='video'?'video':'package'),incremental,keep_video:keepVideo,output:$('output').value
     }});
     toast(`已加入关键词批量任务：${keyword}。到素材库查看读取与生成进度。`);
     await refresh();goto('library');

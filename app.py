@@ -33,12 +33,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import imageio_ffmpeg
-from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections
+from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, quality
 
 ROOT = Path(os.environ.get('VIDEO_DESK_APP_ROOT') or Path(__file__).resolve().parent)
 VERSION = json.loads((ROOT/'version.json').read_text('utf-8'))['version']
 DATA = Path(os.environ.get('VIDEO_DESK_DATA', str(ROOT / '.local')))
 DATA.mkdir(parents=True, exist_ok=True)
+# A signal left by the previous run must never shut down a fresh process.
+try: (DATA / 'shutdown.request').unlink(missing_ok=True)
+except Exception: pass
 TOKEN = secrets.token_urlsafe(32)
 FFMPEG = os.environ.get('VIDEO_DESK_FFMPEG') or shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
 LOCK = threading.RLock()
@@ -978,8 +981,17 @@ async def pick_directory():
     return await legacy_picker('folder')
 
 
+@app.post('/api/pick-font')
+async def pick_font():
+    return await legacy_picker('fonts')
+
+
 class BrowserRequest(BaseModel):
     url: str
+
+
+class ShutdownRequest(BaseModel):
+    force: bool = False
 
 
 @app.post('/api/browser/open')
@@ -1316,21 +1328,79 @@ def get_file(jid: str, relative: str):
     return FileResponse(path)
 
 
+@app.get('/api/jobs/{jid}/status')
+def job_status(jid: str):
+    """轻量轮询接口：只返回状态字段，不把整份素材库塞进原生页面。"""
+    job = job_by_id(jid)
+    keys = ('id', 'kind', 'title', 'status', 'message', 'progress', 'progress_detail',
+            'translated_video', 'directory', 'error', 'review_issues', 'updated')
+    return {key: job.get(key) for key in keys if key in job}
+
+
 @app.get('/')
 def index():
     return FileResponse(ROOT / 'static' / 'index.html')
 
 
 @app.post('/api/shutdown')
-def shutdown():
-    if any(j['status'] in ('queued', 'running', 'recording', 'processing', 'waiting', 'waiting_source') for j in JOBS.values()):
-        raise HTTPException(409, '请先停止并保存录制，等待任务完成或取消任务后退出')
+def shutdown(req: ShutdownRequest | None = None):
+    force = bool(req and req.force)
+    with LOCK:
+        active = [job for job in listed_jobs()
+              if job['status'] in ('queued', 'running', 'recording', 'processing', 'transferring', 'waiting', 'waiting_source')]
+    hard_active = [job for job in active
+                   if job['status'] in ('queued', 'running', 'recording', 'processing', 'transferring')]
+    if hard_active and not force:
+        raise HTTPException(409, '请先停止并保存录制，等待任务完成或取消任务后退出；也可以使用“强制退出（保存进度）”')
+    if force:
+        # Stop the visible work, not the hidden one-minute live checks.  The
+        # live threads write their current segment's footer before exiting, so
+        # force-exit must give them a moment instead of killing the process.
+        for job in active:
+            jid = job['id']
+            kind = job.get('kind')
+            if kind == 'live-recording':
+                key = (job.get('options') or {}).get('anchor_id')
+                if key:
+                    try: LIVE.stop(key)
+                    except Exception: pass
+            elif kind in ('batch', 'batch-video'):
+                try: BATCH_PIPELINE.cancel(jid)
+                except Exception: pass
+            elif kind == 'capture' and job['status'] == 'recording':
+                # The page owns the recorder; the already uploaded chunks are
+                # kept and this job is finished as an interrupted capture.
+                change(jid, status='interrupted', message='强制退出：已保存的截图保留，未上传的网页录制片段随页面关闭丢弃')
+            else:
+                try: EVENTS[jid].set()
+                except Exception: pass
+        deadline = time.monotonic() + 12
+        visible_live = {(job.get('options') or {}).get('anchor_id') for job in active
+                        if job.get('kind') == 'live-recording'}
+        visible_live.discard(None)
+        while time.monotonic() < deadline:
+            try:
+                with LIVE.lock:
+                    live_active = any(key in LIVE.active for key in visible_live)
+            except Exception:
+                live_active = False
+            if not live_active: break
+            time.sleep(.25)
+        with LOCK:
+            for job in active:
+                if job['status'] in ('queued', 'running', 'recording', 'processing', 'waiting', 'waiting_source'):
+                    try:
+                        change(job['id'], status='interrupted',
+                               message='强制退出：已保存已完成文件和录制片段；未完成部分可重新开始',
+                               progress_indeterminate=False)
+                    except Exception:
+                        pass
     # The tray owner watches this signal and disposes only its own process tree.
     (DATA / 'shutdown.request').write_text('shutdown', encoding='ascii')
     if os.environ.get('VIDEO_DESK_LAUNCHER') != '1':
         import signal
         threading.Timer(1, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
-    return {'ok': True}
+    return {'ok': True, 'forced': force, 'active_before': len(active)}
 
 
 ANALYSIS_ENGINE = storyboard.install(app, sys.modules[__name__])
@@ -1343,6 +1413,7 @@ MATERIAL_PACKAGES = material_packages.install(app, sys.modules[__name__])
 LIVE = live.install(app, sys.modules[__name__])
 MOBILE = mobile.install(app, sys.modules[__name__])
 WORKBENCH = workbench_extra.install(app, sys.modules[__name__])
+QUALITY = quality.install(app, sys.modules[__name__])
 TRANSLATION = translation.install(app, sys.modules[__name__])
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
