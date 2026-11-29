@@ -46,6 +46,12 @@ class LoginBrowser:
         self.scratch=set()
         self.queue_lock=threading.Lock()
         self.queued=0
+        self.busy=False
+        self.login_pending=False
+        # Background live checks use a hidden context so app startup does not
+        # pop an empty Edge window.  A user action (login or collection) asks
+        # for a visible context and the hidden one is closed/reopened.
+        self.headless=None
 
     def submit(self, fn):
         """Queue work and expose how much of it is still waiting."""
@@ -53,8 +59,11 @@ class LoginBrowser:
         def wrapped():
             # The moment this runs the job has left the queue; the waiter only
             # needs to know what is still ahead of it.
-            with self.queue_lock: self.queued = max(0, self.queued - 1)
-            return fn()
+            with self.queue_lock: self.queued = max(0, self.queued - 1); self.busy=True
+            try:
+                return fn()
+            finally:
+                with self.queue_lock: self.busy=False
         return self.pool.submit(wrapped)
 
     def depth(self):
@@ -97,12 +106,21 @@ class LoginBrowser:
             except Exception:pass
         page.on('response',response)
 
-    def ensure(self):
+    def ensure(self, headless=None):
         from .runtime_support import require
         require('browser')
         if self.context:
-            try:self.context.cookies();return self.context
-            except Exception:self.context=None
+            try:
+                self.context.cookies()
+                if headless is None or headless == self.headless or headless:
+                    return self.context
+                # A hidden live-check browser becomes visible when the user
+                # clicks login or asks the collection page to read a profile.
+                try: self.context.close()
+                except Exception: pass
+                self.context=None
+            except Exception:
+                self.context=None
         from playwright.sync_api import sync_playwright
         if not self.engine:self.engine=sync_playwright().start()
         bundled=os.environ.get('VIDEO_DESK_BROWSER_EXE')
@@ -111,8 +129,9 @@ class LoginBrowser:
         for options in choices:
             try:
                 self.context=self.engine.chromium.launch_persistent_context(
-                    str(self.data/'browser-profile'),**options,headless=False,viewport=None,accept_downloads=False,
+                    str(self.data/'browser-profile'),**options,headless=bool(headless),viewport=None,accept_downloads=False,
                     args=['--disable-session-crashed-bubble','--hide-crash-restore-bubble','--no-first-run'])
+                self.headless=bool(headless)
                 self.details.clear();self.observed.clear()
                 for page in self.context.pages:self.observe(page)
                 self.context.on('page',self.observe)
@@ -120,8 +139,8 @@ class LoginBrowser:
             except Exception:pass
         raise RuntimeError('登录浏览器未能打开。请关闭上次映格的登录窗口后重试，或安装 Edge / Chrome。')
 
-    def page_for(self,url,navigate=False):
-        context=self.ensure();vid=douyin_video_id(url)
+    def page_for(self,url,navigate=False,headless=None):
+        context=self.ensure(headless=headless);vid=douyin_video_id(url)
         pages=[p for p in context.pages if not p.is_closed()]
         page=next((p for p in reversed(pages) if
                    (douyin_video_id(p.url)==vid if vid else p.url==url)),None)
@@ -180,21 +199,67 @@ class LoginBrowser:
 
     def open(self,url):
         def action():
-            page=self.page_for(url,navigate=True);page.bring_to_front()
-            return {'message':'请在映格登录浏览器中确认视频可以播放，完成验证后返回继续。'}
-        return self.pool.submit(action)
+            page=self.page_for(url,navigate=False,headless=False)
+            page.bring_to_front()
+            # Show the window immediately and wait only for the navigation
+            # commit.  Waiting for the whole Douyin/Bilibili page (and its
+            # challenge scripts) made the login button look stuck for 30s.
+            try:
+                if page.url != url:
+                    page.goto(url,wait_until='commit',timeout=15000)
+            except Exception:
+                # A dead network must not leave a pure blank window.  Put a
+                # readable retry page in the same tab instead of pretending
+                # the login page has loaded.
+                try:
+                    escaped=(url.replace('&','&amp;').replace('<','&lt;')
+                             .replace('>','&gt;').replace('"','&quot;'))
+                    page.set_content(
+                        '<meta charset="utf-8"><title>映格登录窗口</title>'
+                        '<body style="font:15px/1.7 system-ui;padding:36px;color:#233">'
+                        '<h2>登录页没有加载出来</h2>'
+                        '<p>请检查网络后关闭这个窗口，回到工作台再点一次登录。</p>'
+                        '<p><a href="%s" target="_blank">重新打开登录页</a></p></body>' % escaped,
+                        wait_until='domcontentloaded', timeout=10000)
+                except Exception:
+                    pass
+            return {'message':'登录窗口已打开。请在窗口里扫码或完成验证；如果页面一直空白，请检查网络后重新点一次。'}
+        with self.queue_lock:
+            already=self.login_pending
+            if not already:self.login_pending=True
+        if already:
+            done=concurrent.futures.Future()
+            done.set_result({'message':'登录窗口正在打开，请不要重复点击；若 15 秒后仍未出现，再点一次。'})
+            return done
+        def wrapped():
+            try:return action()
+            finally:
+                with self.queue_lock:self.login_pending=False
+        # Never hold the HTTP request open for Playwright navigation.  The
+        # window opens in the single background browser worker; the button
+        # shows a short message instead of spinning for 15–30 seconds.
+        self.submit(wrapped)
+        done=concurrent.futures.Future()
+        done.set_result({'message':'登录窗口正在打开（约 3–15 秒）。若没有出现，请检查网络后再点一次。'})
+        return done
 
     def cookies(self,url):
         # Reopen the saved profile after service restart, instead of returning
         # an empty jar simply because this process has not opened a page yet.
-        return self.pool.submit(lambda:self.ensure().cookies([url])).result(timeout=45)
+        return self.submit(lambda:self.ensure().cookies([url])).result(timeout=45)
 
     def close(self):
         def action():
             if self.context:self.context.close();self.context=None
             if self.engine:self.engine.stop();self.engine=None
-        try:self.pool.submit(action).result(timeout=15)
-        finally:self.pool.shutdown(wait=False)
+        try:self.submit(action).result(timeout=15)
+        except RuntimeError:
+            # FastAPI/thread-pool teardown may race interpreter shutdown.
+            try: action()
+            except Exception: pass
+        finally:
+            try:self.pool.shutdown(wait=False)
+            except RuntimeError:pass
 
     def playable_media(self,url):
         if not douyin_video_id(url):return None
@@ -224,4 +289,4 @@ class LoginBrowser:
                 page.wait_for_timeout(400)
             page.bring_to_front()
             return None
-        return self.pool.submit(action).result(timeout=80)
+        return self.submit(action).result(timeout=80)

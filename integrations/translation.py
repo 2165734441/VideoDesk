@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -20,6 +21,16 @@ from . import hardware, media_probe, performance, translation_components as comp
 from .storage import atomic_json
 
 
+def voice_model_file(path):
+    """官方 sherpa 模型有的叫 model.onnx，有的叫 zh_CN-xxx.onnx。"""
+    path = Path(path)
+    if (path/'model.onnx').is_file(): return path/'model.onnx'
+    models = sorted(path.glob('*.onnx'))
+    for candidate in models:
+        if candidate.name != 'model.int8.onnx': return candidate
+    return models[0] if models else None
+
+
 class TranslateRequest(BaseModel):
     paths: list[str] = Field(default_factory=list, max_length=100)
     source_job: str = ''
@@ -31,6 +42,9 @@ class TranslateRequest(BaseModel):
     background: bool = True
     font_size: int = Field(default=26, ge=12, le=96)
     margin_bottom: int = Field(default=36, ge=0, le=500)
+    font_name: str = Field(default='Microsoft YaHei', max_length=100)
+    font_file: str = Field(default='', max_length=4000)
+    voice_model: str = Field(default='', max_length=4000)
     review: bool = False
 
     @model_validator(mode='after')
@@ -39,6 +53,18 @@ class TranslateRequest(BaseModel):
         if bool(self.paths) == bool(self.source_job): raise ValueError('请选择本地视频，或选择一段已有回放')
         if self.source_job and not self.relative: raise ValueError('请选择回放片段')
         if self.subtitles and len(self.paths) > 1: raise ValueError('外部字幕请与单个视频一一对应')
+        self.font_name = (self.font_name or 'Microsoft YaHei').strip().replace(',', ' ').replace('\n', ' ')[:100] or 'Microsoft YaHei'
+        if self.font_file:
+            path = Path(self.font_file).expanduser()
+            if not path.is_absolute() or not path.is_file() or path.suffix.lower() not in ('.ttf', '.otf', '.ttc'):
+                raise ValueError('请选择 .ttf / .otf / .ttc 字体文件')
+            if path.stat().st_size > 40*1024**2: raise ValueError('字体文件不能超过 40 MB')
+            self.font_file = str(path.resolve())
+        if self.voice_model:
+            path = Path(self.voice_model).expanduser()
+            if not path.is_absolute() or not path.is_dir() or not voice_model_file(path):
+                raise ValueError('音色目录必须包含 .onnx 模型、tokens.txt、lexicon.txt')
+            self.voice_model = str(path.resolve())
         return self
 
 
@@ -99,8 +125,40 @@ def stamp(seconds, ass=False):
     return f'{hours}:{minutes:02}:{secs:02}.{fraction:02}' if ass else f'{hours:02}:{minutes:02}:{secs:02},{fraction:03}'
 
 
-def subtitle_files(base, rows, font_size=26, margin=36):
+def font_family(path, fallback='Microsoft YaHei'):
+    """读取字体真实家族名；libass 按家族名匹配，不是文件名。"""
+    try:
+        from fontTools.ttLib import TTFont, TTCollection
+        if Path(path).suffix.lower() == '.ttc':
+            collection = TTCollection(str(path)); font = collection.fonts[0]
+        else:
+            font = TTFont(str(path), lazy=True)
+        names = font['name'].names
+        for wanted in (1, 16):
+            for name in names:
+                if name.nameID == wanted:
+                    try:
+                        value = name.toUnicode().strip()
+                        if value: return value.replace(',', ' ')
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return Path(path).stem.replace(',', ' ')[:100] or fallback
+
+
+def subtitle_files(base, rows, font_size=26, margin=36, font_name='Microsoft YaHei', font_file=''):
     base = Path(base)
+    base.mkdir(parents=True, exist_ok=True)
+    font_dir = None; resolved_font = (font_name or 'Microsoft YaHei').strip() or 'Microsoft YaHei'
+    if font_file:
+        source_font = Path(font_file)
+        if source_font.is_file():
+            font_dir = base/'fonts'; font_dir.mkdir(exist_ok=True)
+            target_font = font_dir/('subtitle'+source_font.suffix.lower())
+            if source_font.resolve() != target_font.resolve():
+                shutil.copy2(source_font, target_font)
+            resolved_font = font_family(target_font, resolved_font)
     for language in ('en', 'zh'):
         (base/(language+'.srt')).write_text('\n\n'.join(f'{i+1}\n{stamp(r["start"])} --> {stamp(r["end"])}\n{r[language]}' for i, r in enumerate(rows))+'\n', encoding='utf-8')
     def safe(text):
@@ -108,12 +166,13 @@ def subtitle_files(base, rows, font_size=26, margin=36):
         return text.replace('\\', '＼').replace('{', '｛').replace('}', '｝').replace('\r', '').replace('\n', '\\N')
     header = ('[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 0\n'
               '[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
-              f'Style: Default,Microsoft YaHei,{font_size},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,30,30,{margin},1\n'
+              f'Style: Default,{resolved_font},{font_size},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,30,30,{margin},1\n'
               '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n')
     # One event contains both languages, so wrapping never reverses their order.
     events = [f'Dialogue: 0,{stamp(r["start"],True)},{stamp(r["end"],True)},Default,,0,0,0,,{safe(r["en"])}\\N{{\\c&H00D8FF&}}{safe(r["zh"])}' for r in rows]
     (base/'bilingual.ass').write_text(header+'\n'.join(events)+'\n', encoding='utf-8-sig')
     atomic_json(base/'translation.json', rows)
+    return font_dir
 
 
 def narration(rows, duration, target, check):
@@ -285,7 +344,8 @@ class Pipeline:
                         atomic_json(base/'translation.json', rows)
                 else: rows = call('translate', segments=rows)
             rows = validate_segments(rows, duration, True)
-            subtitle_files(base, rows, req['font_size'], req['margin_bottom'])
+            font_dir = subtitle_files(base, rows, req['font_size'], req['margin_bottom'],
+                                      req.get('font_name', 'Microsoft YaHei'), req.get('font_file', ''))
             saved['duration'] = duration; atomic_json(checkpoint, saved)
             if req.get('review') and not saved.get('reviewed'):
                 a.change(jid, status='waiting', message='双语字幕已生成，请在翻译页面检查或修改后继续')
@@ -309,7 +369,8 @@ class Pipeline:
                         target = stretched
                         with wave.open(str(target), 'rb') as wav: length = wav.getnframes()/wav.getframerate()
                     voiced.append({**row, 'voice': str(target), 'voice_duration': length, 'needs_review': length > available+.08})
-            else: voiced = call('tts', segments=rows, output=str(voices), duration=duration)
+            else: voiced = call('tts', segments=rows, output=str(voices), duration=duration,
+                                voice_model=req.get('voice_model', ''))
             issues = [{'index': i, 'start': r['start'], 'message': '配音较长，请缩短中文译文'} for i, r in enumerate(voiced) if r.get('needs_review')]
             atomic_json(base/'review.json', {'issues': issues})
             if issues:
@@ -336,11 +397,15 @@ class Pipeline:
                 a.run_ffmpeg(jid, ['-f', 'concat', '-safe', '0', '-i', str(playlist), '-c', 'copy', str(backing)], private=True)
             phase('压制双语字幕并输出中文视频', 90)
             ass = str((base/'bilingual.ass').resolve()).replace('\\', '/').replace(':', '\\:').replace("'", "'\\''").replace('[', '\\[').replace(']', '\\]')
+            ass_filter = f"ass=filename='{ass}'"
+            if font_dir:
+                fonts = str(Path(font_dir).resolve()).replace('\\', '/').replace(':', '\\:').replace("'", "'\\''").replace('[', '\\[').replace(']', '\\]')
+                ass_filter += f":fontsdir='{fonts}'"
             prefix = ['-i', str(source), '-i', str(chinese)]
             if req['background']:
                 prefix += ['-i', str(backing), '-filter_complex', '[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[mix]', '-map', '0:v:0', '-map', '[mix]']
             else: prefix += ['-map', '0:v:0', '-map', '1:a:0']
-            prefix += ['-vf', f"ass=filename='{ass}',pad=ceil(iw/2)*2:ceil(ih/2)*2", '-pix_fmt', 'yuv420p']
+            prefix += ['-vf', f"{ass_filter},pad=ceil(iw/2)*2:ceil(ih/2)*2", '-pix_fmt', 'yuv420p']
             temporary = workspace/'result.mp4'
             hardware.encode(a, jid, prefix, ['-c:a', 'aac', '-b:a', '192k', '-t', str(duration), '-movflags', '+faststart', str(temporary)], req['device'])
             # Keep previous reviewed outputs. Never overwrite an existing user-visible video.
@@ -355,6 +420,48 @@ class Pipeline:
             return f'中文视频已生成：上英文、下中文，共 {len(rows)} 句'
         finally:
             if worker: worker.close()
+
+
+def _voice_required(path):
+    path = Path(path)
+    return bool(voice_model_file(path)) and all((path/name).is_file() for name in ('tokens.txt', 'lexicon.txt'))
+
+
+def list_voices(a):
+    """内置音色 + 用户导入的 sherpa-onnx VITS 音色。"""
+    root = components.component_root(a.DATA)
+    custom = root/'custom-voices'
+    result = [{'id': '', 'name': '内置中文女声', 'path': '', 'builtin': True}]
+    try:
+        record = json.loads((custom/'voices.json').read_text('utf-8'))
+        for item in record.get('voices', []):
+            path = custom/item['id']
+            if _voice_required(path):
+                result.append({'id': item['id'], 'name': item['name'], 'path': str(path), 'builtin': False})
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return result
+
+
+def import_voice(a, source, name=''):
+    source = Path(source).expanduser()
+    if not source.is_absolute() or not source.is_dir() or not _voice_required(source):
+        raise ValueError('音色文件夹必须包含 .onnx 模型、tokens.txt、lexicon.txt')
+    root = components.component_root(a.DATA); custom = root/'custom-voices'; custom.mkdir(parents=True, exist_ok=True)
+    base_name = (name or source.name).strip()[:60] or '我的音色'
+    slug = re.sub(r'[^0-9A-Za-z_\-\u4e00-\u9fff]+', '-', base_name).strip('-') or 'voice'
+    dest = custom/slug
+    if dest.exists(): raise ValueError('已有同名音色，请换一个名字')
+    shutil.copytree(source, dest)
+    record_path = custom/'voices.json'
+    try:
+        record = json.loads(record_path.read_text('utf-8'))
+        if not isinstance(record.get('voices'), list): record = {'voices': []}
+    except (OSError, ValueError, TypeError):
+        record = {'voices': []}
+    record['voices'] = [v for v in record['voices'] if v.get('id') != slug] + [{'id': slug, 'name': base_name}]
+    atomic_json(record_path, record)
+    return {'id': slug, 'name': base_name, 'path': str(dest), 'builtin': False}
 
 
 def install(app, a):
@@ -408,6 +515,21 @@ def install(app, a):
     def services():
         return {key: {**value, 'api_key': '', 'has_key': bool(value.get('api_key'))} for key, value in pipeline.services().items()}
 
+    @app.get('/api/translation/voices')
+    def voices():
+        return {'voices': list_voices(a)}
+
+    @app.post('/api/translation/voices/import')
+    def voice_import(req: dict):
+        source = str(req.get('path', '')).strip()
+        if not source: raise HTTPException(400, '请选择音色文件夹')
+        try:
+            return {'voice': import_voice(a, source, str(req.get('name', '') or ''))}
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(400, f'复制音色失败：{exc}') from exc
+
     @app.post('/api/translation/services')
     def save_services(req: CloudSettings):
         values = pipeline.services()
@@ -434,9 +556,15 @@ def install(app, a):
             try: parse_subtitles(req.subtitles, media_probe.inspect(paths[0], str(a.ANALYSIS_ENGINE.probe))['duration'])
             except (ValueError, OSError) as exc: raise HTTPException(400, str(exc)) from exc
         status = components.state(a.DATA)
+        ready = {m['id']: m['ready'] for m in status['models']}
         if req.backend == 'local':
-            if not any(status['runtime'].values()) or not all(m['ready'] for m in status['models']): raise HTTPException(400, '请先安装本地翻译组件和模型')
-        elif req.background and (not any(status['runtime'].values()) or not next(m['ready'] for m in status['models'] if m['id'] == 'background')):
+            if not any(status['runtime'].values()) or not ready.get('english-asr') or not ready.get('english-chinese'):
+                raise HTTPException(400, '请先安装本地语音识别和英中翻译模型')
+            if not req.voice_model and not ready.get('chinese-voice'):
+                raise HTTPException(400, '请先安装内置中文配音模型，或导入一个本地音色')
+            if req.background and not ready.get('background'):
+                raise HTTPException(400, '保留背景声需要本地音频分离模型；可关闭背景声分离后重试')
+        elif req.background and (not any(status['runtime'].values()) or not ready.get('background')):
             return JSONResponse({'detail': '保留背景声需要本地音频分离组件。可安装组件，或关闭背景声分离后仅生成中文配音。',
                                  'code': 'background_component_required', 'can_disable_background': True}, status_code=409)
         ids = []

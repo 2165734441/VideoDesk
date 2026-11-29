@@ -22,4 +22,18 @@ NON-COMMERCIAL LEARNING LICENSE 1.1; personal non-commercial learning
 and research only. See third_party/MediaCrawler-LICENSE.txt.
 It is not relicensed under the VideoDesk Apache-2.0 license.
 
+Quality and video-engine credits:
+Waifu2x-Extension-GUI / Aaron Feng (https://github.com/AaronFeng753/Waifu2x-Extension-GUI)
+is thanked for public feature/workflow reference only; its program, Premium
+resources and paid models are NOT bundled or relicensed here. Its free edition
+is personal-use only and commercial use requires its author's Premium terms.
+The bundled/open-source engines and their authors include waifu2x (nagadomi),
+waifu2x-caffe (lltcggie), waifu2x-converter-cpp (DeadSix27),
+Real-ESRGAN (xinntao), Real-CUGAN (bilibili/ailab), SRMD (cszn),
+RealSR (jixiaozhong), Anime4K (bloc97), RIFE (hzwer), IFRNet (ltysde),
+CAIN (myungsub), DAIN (baowenbo), and the ncnn Vulkan ports/runtime by nihui
+and Tencent/ncnn. Their own copyrights and licenses apply. UI labels
+"Video Model 1-6" are display aliases only; actual upstream names and licenses
+are listed in THIRD_PARTY_NOTICES.md.
+
 See THIRD_PARTY_NOTICES.md for dependency and model attribution.

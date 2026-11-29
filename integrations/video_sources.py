@@ -84,19 +84,19 @@ def youtube_support():
     from .runtime_support import available
     if not available('download') or not available('node'):
         return {'ready':False,'node':False,'ejs':'','warning':'相关运行组件暂不可用，请检测并修复'}
-    from importlib.metadata import PackageNotFoundError, version
-    from yt_dlp import YoutubeDL
+    ejs = ''
     try:
-        ejs = version('yt-dlp-ejs')
-    except PackageNotFoundError:
-        ejs = ''
-    node = node_path()
-    ready = False
-    if node:
-        with YoutubeDL({'quiet': True, 'logger': QuietLogger(), 'js_runtimes': {'node': {'path': node}}}) as ydl:
-            runtime = ydl._js_runtimes.get('node')
-            ready = bool(runtime and runtime.info)
-    return {'ready': bool(ejs and ready), 'node': bool(node and ready), 'ejs': ejs}
+        from importlib.metadata import PackageNotFoundError, version
+        try:
+            ejs = version('yt-dlp-ejs')
+        except PackageNotFoundError:
+            ejs = ''
+        node = node_path()
+        # 这里只做“组件是否在位”的快速判断。真正初始化 YoutubeDL 会加载
+        # yt-dlp 大量可选模块和 Node，在冻结包里可能耗时几十秒，不能阻塞首页。
+        return {'ready': bool(ejs and node), 'node': bool(node), 'ejs': ejs}
+    except Exception:
+        return {'ready':False,'node':False,'ejs':ejs,'warning':'YouTube 运行时初始化失败，请从系统托盘检测并修复'}
 
 
 def youtube_url(url):

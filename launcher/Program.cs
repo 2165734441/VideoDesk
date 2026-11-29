@@ -215,6 +215,7 @@ internal sealed class LauncherForm : Form {
     private bool working;
     private bool closeRequested;
     private bool exitRequested;
+    private bool shuttingDown;
     private bool crashReported;
     private readonly NotifyIcon tray = new NotifyIcon();
     private readonly System.Windows.Forms.Timer monitor = new System.Windows.Forms.Timer();
@@ -244,7 +245,7 @@ internal sealed class LauncherForm : Form {
         open.Text = "打开工作台"; open.Enabled = false; open.BackColor = Color.FromArgb(20, 107, 99);
         open.ForeColor = Color.White; open.FlatStyle = FlatStyle.Flat; open.SetBounds(30, 355, 190, 39);
         folder.Text = "打开程序目录"; folder.SetBounds(234, 355, 180, 39);
-        exit.Text = "退出并停止服务"; exit.SetBounds(430, 355, 205, 39);
+        exit.Text = "退出映格"; exit.SetBounds(430, 355, 205, 39);
         repair.Text = "检测并修复"; repair.SetBounds(30, 404, 190, 36);
         diagnostic.Text = "导出启动诊断"; diagnostic.SetBounds(234, 404, 180, 36);
         systemRuntime.Text = "安装系统运行库"; systemRuntime.SetBounds(430, 404, 205, 36);
@@ -254,7 +255,7 @@ internal sealed class LauncherForm : Form {
         Controls.AddRange(new Control[] { heading, subtitle, status, progress, details, open, folder, exit, repair, diagnostic, systemRuntime, license });
         open.Click += async delegate { if (core != null && !core.ServerAlive) await Start(); else if (core != null) core.OpenBrowser(); };
         folder.Click += delegate { Process.Start(new ProcessStartInfo(options.Home) { UseShellExecute = true }); };
-        exit.Click += delegate { RequestExit(); };
+        exit.Click += delegate { RequestExit(false); };
         repair.Click += async delegate { await Start(true); };
         diagnostic.Click += delegate { ExportDiagnostic(); };
         systemRuntime.Click += async delegate { await InstallSystemRuntime(); };
@@ -264,7 +265,8 @@ internal sealed class LauncherForm : Form {
         menu.Items.Add("查看状态 / 日志", null, delegate { ShowStatus(); });
         menu.Items.Add("检测并修复", null, async delegate { ShowStatus(); await Start(true); });
         menu.Items.Add("导出启动诊断", null, delegate { ShowStatus(); ExportDiagnostic(); });
-        menu.Items.Add("退出映格", null, delegate { RequestExit(); });
+        menu.Items.Add("退出映格", null, delegate { RequestExit(false); });
+        menu.Items.Add("强制退出（保存进度）", null, delegate { RequestExit(true); });
         this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         downloadButton = new DownloadButtonForm(options.Home);
         tray.Icon = this.Icon; tray.Text = "映格 · 本地视频工作台"; tray.ContextMenuStrip = menu;
@@ -276,7 +278,13 @@ internal sealed class LauncherForm : Form {
                 core.ClearRepairRequest(); ShowStatus(); await Start(true); return;
             }
             if (options.TrayTest && !String.IsNullOrEmpty(options.StopFile) && File.Exists(options.StopFile)) { exitRequested = true; Close(); return; }
-            if (core.ShutdownRequested) { exitRequested = true; Close(); return; }
+            if (core.ShutdownRequested && !shuttingDown) {
+                // The server has already flushed jobs and closed the current
+                // recording segment before it writes this marker.  It cannot
+                // exit by itself while owned by the launcher's job object, so
+                // wait only for the HTTP response to finish and then close.
+                shuttingDown = true; core.WaitForServerExit(500); exitRequested = true; Close(); return;
+            }
             if (!core.ServerAlive && !crashReported) {
                 crashReported = true; open.Text = "重新启动服务"; open.Enabled = true;
                 UpdateProgress("后台服务已退出，点击重新启动。", 0);
@@ -290,10 +298,28 @@ internal sealed class LauncherForm : Form {
 
     private void ShowStatus() { ShowInTaskbar = true; Show(); WindowState = FormWindowState.Normal; Activate(); }
     private void HideToTray() { tray.Visible = true; ShowInTaskbar = false; Hide(); }
-    private void RequestExit() {
-        if (core != null && core.ServerAlive && core.HasActiveJobs) {
-            MessageBox.Show("还有任务或录制正在进行。请在工作台停止并保存录制，等待任务完成或取消任务后再退出。", "映格", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            core.OpenBrowser(); return;
+    private void RequestExit(bool force = false) {
+        if (shuttingDown) return;
+        if (core != null && core.ServerAlive) {
+            if (core.HasActiveJobs && !force) {
+                DialogResult choice = MessageBox.Show(
+                    "还有任务或录制正在进行。\r\n\r\n点“是”：强制退出，并保存已经写入的录制片段和已完成文件。\r\n点“否”：打开工作台，先处理任务。\r\n点“取消”：留在托盘。",
+                    "映格", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+                if (choice == DialogResult.Cancel) return;
+                if (choice == DialogResult.No) { core.OpenBrowser(); return; }
+                force = true;
+            }
+            string error;
+            shuttingDown = true;
+            if (!core.RequestShutdown(force, out error)) {
+                shuttingDown = false;
+                MessageBox.Show("暂时无法退出：" + error + "\r\n\r\n任务仍保留在后台，可以稍后重试。", "映格", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            // The server has already flushed jobs and the current live segment
+            // before answering /api/shutdown.  Waiting for it to exit here is
+            // pointless because its process tree is owned by this launcher.
+            core.WaitForServerExit(500);
         }
         exitRequested = true; Close();
     }
@@ -394,21 +420,87 @@ internal sealed class Core : IDisposable {
     private bool disposed;
     public string InstallRoot, Url, Browser, MainPython, CrawlerPython, Node, InstallationId, ChildPath;
     public string EngineCheck = "", MainCheck = "";
+    private readonly DateTime startedAt = DateTime.Now;
     public readonly List<Dictionary<string, object>> Components = new List<Dictionary<string, object>>();
     private readonly HashSet<string> disabled = new HashSet<string>();
     public bool Degraded { get { return disabled.Count > 0; } }
     public bool RepairRequested { get { return File.Exists(Path.Combine(Data, "repair.request")); } }
     public void ClearRepairRequest() { File.Delete(Path.Combine(Data, "repair.request")); }
     public bool ServerAlive { get { try { return server != null && !server.HasExited; } catch { return false; } } }
-    public bool ShutdownRequested { get { return File.Exists(Path.Combine(Data, "shutdown.request")); } }
+    public bool ShutdownRequested {
+        get {
+            string path = Path.Combine(Data, "shutdown.request");
+            if (!File.Exists(path)) return false;
+            try {
+                // Ignore a leftover signal from the previous run.  Only a
+                // marker written after this launcher started may close it.
+                return File.GetLastWriteTime(path) >= startedAt.AddSeconds(-2);
+            } catch { return true; }
+        }
+    }
     public string OutputDirectory { get { try { return (string)Json.Read(Path.Combine(Data, "settings.json"))["output"]; } catch { return options.DefaultOutput; } } }
     public bool HasActiveJobs {
         get {
+            if (!ServerAlive) return false;
             try {
-                var jobs = Json.Serializer().Deserialize<List<Dictionary<string, object>>>(File.ReadAllText(Path.Combine(Data, "jobs.json"), Encoding.UTF8));
-                return jobs.Any(j => new[] { "queued", "running", "waiting", "recording", "processing", "waiting_source" }.Contains((string)j["status"]));
-            } catch { return ServerAlive; }
+                Dictionary<string, object> state = ReadState();
+                if (state != null && state.ContainsKey("jobs")) {
+                    System.Collections.IEnumerable jobs = state["jobs"] as System.Collections.IEnumerable;
+                    if (jobs != null) {
+                        foreach (object value in jobs) {
+                            Dictionary<string, object> job = value as Dictionary<string, object>;
+                            if (job == null) continue;
+                            string status = Convert.ToString(job.ContainsKey("status") ? job["status"] : "");
+                            if (new[] { "queued", "running", "recording", "processing", "transferring" }.Contains(status)) return true;
+                        }
+                    }
+                    return false;
+                }
+            } catch { }
+            return false;
         }
+    }
+    private Dictionary<string, object> ReadState() {
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(Url + "/api/state");
+        request.Proxy = null; request.Timeout = 5000; request.ReadWriteTimeout = 5000;
+        using (var response = request.GetResponse())
+        using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+            return Json.Serializer().Deserialize<Dictionary<string, object>>(reader.ReadToEnd());
+    }
+    public bool RequestShutdown(bool force, out string error) {
+        error = "";
+        try {
+            Dictionary<string, object> state = ReadState();
+            string token = state != null && state.ContainsKey("token") ? Convert.ToString(state["token"]) : "";
+            if (String.IsNullOrEmpty(token)) { error = "无法读取本机会话令牌，请打开工作台重试。"; return false; }
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(Url + "/api/shutdown");
+            request.Proxy = null; request.Method = "POST"; request.Timeout = 30000; request.ReadWriteTimeout = 30000;
+            request.ContentType = "application/json"; request.Headers["X-App-Token"] = token;
+            byte[] bytes = Encoding.UTF8.GetBytes(force ? "{\"force\":true}" : "{\"force\":false}");
+            request.ContentLength = bytes.Length;
+            using (var stream = request.GetRequestStream()) stream.Write(bytes, 0, bytes.Length);
+            using (var response = request.GetResponse()) { }
+            return true;
+        } catch (WebException exc) {
+            error = "后台服务没有接受退出请求";
+            if (exc.Response != null) {
+                try {
+                    using (var reader = new StreamReader(exc.Response.GetResponseStream(), Encoding.UTF8)) {
+                        var payload = Json.Serializer().Deserialize<Dictionary<string, object>>(reader.ReadToEnd());
+                        if (payload != null && payload.ContainsKey("detail")) error = Convert.ToString(payload["detail"]);
+                    }
+                } catch { }
+            } else if (exc.Status == WebExceptionStatus.Timeout) {
+                error = "后台服务响应超时";
+            }
+            return false;
+        } catch (Exception exc) {
+            error = exc.Message;
+            return false;
+        }
+    }
+    public void WaitForServerExit(int milliseconds) {
+        try { if (server != null && !server.HasExited) server.WaitForExit(milliseconds); } catch { }
     }
     private Dictionary<string, object> manifest;
     private string Data { get { return Path.Combine(options.Home, "data"); } }
@@ -800,9 +892,20 @@ internal sealed class Core : IDisposable {
         OpenBrowserAt(Browser, Url, Data);
     }
     private static void OpenBrowserAt(string browser, string url, string data) {
-        ProcessStartInfo info = new ProcessStartInfo(browser, "--no-first-run --new-window --user-data-dir=" + Quote(Path.Combine(data, "workbench-browser")) + " " + Quote(url));
-        info.UseShellExecute = false; info.CreateNoWindow = false;
-        Process.Start(info);
+        // Let Windows open the URL in the user's normal browser.  The old
+        // forced --new-window + custom profile sometimes produced an empty
+        // Edge window first, especially when Edge was already running.
+        try {
+            ProcessStartInfo shell = new ProcessStartInfo(url);
+            shell.UseShellExecute = true;
+            Process.Start(shell);
+            return;
+        } catch { }
+        try {
+            ProcessStartInfo info = new ProcessStartInfo(browser, Quote(url));
+            info.UseShellExecute = false; info.CreateNoWindow = false;
+            Process.Start(info);
+        } catch { }
     }
     public static bool OpenExisting(string home) {
         try {

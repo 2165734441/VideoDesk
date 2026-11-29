@@ -292,7 +292,7 @@ class Sources:
             except RuntimeError: pass
 
     def start_picker(self, kind):
-        if kind not in ('files','folder'): raise HTTPException(400,'未知选择器类型')
+        if kind not in ('files','folder','fonts'): raise HTTPException(400,'未知选择器类型')
         key = secrets.token_hex(16)
         if os.name == 'nt':
             setup = ("Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
@@ -300,6 +300,8 @@ class Sources:
                      "$o=New-Object VDPickerOwner;$t=New-Object System.Windows.Forms.Timer;$t.Interval=150;$t.add_Tick({if([VDPickerOwner]::RaiseDialog()){$t.Stop()}});$t.Start();")
             if kind=='files':
                 command = setup + "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$true;$d.Title='选择多个视频';$d.Filter='视频|*.mp4;*.mkv;*.mov;*.webm;*.avi;*.flv;*.m4v;*.ts;*.m2ts';if($d.ShowDialog()-eq 'OK'){$d.FileNames|ConvertTo-Json -Compress};$t.Dispose();$d.Dispose()"
+            elif kind=='fonts':
+                command = setup + "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$false;$d.Title='选择字幕字体';$d.Filter='字体文件|*.ttf;*.otf;*.ttc';if($d.ShowDialog()-eq 'OK'){$d.FileNames|ConvertTo-Json -Compress};$t.Dispose();$d.Dispose()"
             else:
                 command = setup + "$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.Description='选择视频文件夹';if($d.ShowDialog()-eq 'OK'){ConvertTo-Json -InputObject $d.SelectedPath -Compress};$t.Dispose();$d.Dispose()"
             encoded = base64.b64encode(command.encode('utf-16le')).decode()

@@ -1,6 +1,10 @@
 # 映格 · VideoDesk
 
-**Windows 本地视频处理工作台：多人直播录播与回放、英文视频中文配音和双语字幕、视频抽帧、AI 阅读资料包、网页采集与素材管理。** 当前版本 **2.9.8**，通过浏览器操作本机服务。手机伴侣 1.8.0 可同时直接录制最多 4 位主播，完成后通过 USB 自动续传到电脑回放列表；安装与 USB 连接步骤见 [手机伴侣安装与连接](docs/PHONE-INSTALL.md)，用法及系统限制见 [2.8 手机录制说明](docs/PHONE28.md)。关注导入与屏幕录制备用方式见 [2.7 使用说明](docs/PHONE27.md)。既有功能及实测范围见 [2.6 使用说明](docs/MEDIA26.md)；2.7.2 修复主播主页嵌套直播间解析、手机主页开播识别与 USB 重连；2.7.1 修复独立测试中的关注隔离、直播状态、目录跟随和密钥撤销问题；历史 EXE 验证见 [2.6.1 交付记录](release/VideoDesk-2.6.1-acceptance.json)，早期构建记录见 [2.6.0 历史测试报告](docs/reports/MEDIA26-TEST-REPORT.md)。
+**Windows 本地视频处理工作台：多人直播录播与回放、英文视频中文配音和双语字幕、视频抽帧、AI 阅读资料包、网页采集与素材管理。** 当前发布 **桌面整合版 3.0.0**（`映格 VideoDesk Studio`），把 2.9.9 网页工作台和 AI 画质工作台合并为原生桌面程序；网页服务版仍可按 2.9.9 的方式运行。桌面版下载、启动和功能说明见 [RELEASE-README.md](RELEASE-README.md)。手机伴侣 1.8.0 可同时直接录制最多 4 位主播，完成后通过 USB 自动续传到电脑回放列表；安装与 USB 连接步骤见 [手机伴侣安装与连接](docs/PHONE-INSTALL.md)，用法及系统限制见 [2.8 手机录制说明](docs/PHONE28.md)。关注导入与屏幕录制备用方式见 [2.7 使用说明](docs/PHONE27.md)。既有功能及实测范围见 [2.6 使用说明](docs/MEDIA26.md)；2.7.2 修复主播主页嵌套直播间解析、手机主页开播识别与 USB 重连；2.7.1 修复独立测试中的关注隔离、直播状态、目录跟随和密钥撤销问题；历史 EXE 验证见 [2.6.1 交付记录](release/VideoDesk-2.6.1-acceptance.json)，早期构建记录见 [2.6.0 历史测试报告](docs/reports/MEDIA26-TEST-REPORT.md)。
+
+3.0.0 桌面版新增：原生三轨剪辑工作台、画质增强（图片/视频超分、插帧、批量队列、多画风）、夜间/白天主题与自定义快捷键；Real-ESRGAN 2x/3x 输出拼贴网格问题已修复，修复版视频已抽帧验收。界面中的插帧模型统一显示为 `Video Model 1–6`；实际上游模型、作者和许可证保留在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+2.9.9 修复退出与采集页体验：没有任务时也能正常退出，任务或录制进行中可选择「强制退出并保存进度」，不会再被历史遗留任务卡住；采集页把关键词、主页、指定视频等入口收拢，去掉重复控件和误显示的转义文本；登录窗口在扫描任务占用浏览器时改为排队并立即提示，不再一直转圈；启动时不再额外弹一个空白网页，改由系统默认浏览器打开工作台。登录窗口里的扫码和验证仍需本人完成，程序不代过验证。
 
 2.9.8 新增 B 站多 P / 合集录制：粘贴合集链接后先读取目录，勾选分集后逐集保存原视频，不再需要手动逐 P 复制链接；同时加入素材检索库、素材分类筛选、视频增强与定时转换/备份、主页 @ 账号读取、关键词一键批量等日常能力。手机伴侣 1.8.0 支持手机回放上传后删除，并改进多主播与长稳表现。
 
@@ -113,3 +117,5 @@ VideoDesk 原创代码以 **[Apache-2.0](LICENSE)** 开源。保留原作者声�
 **可选 MediaCrawler 组件仅授权非商业学习研究，未经其作者书面同意不得商用。** 本仓库不包含该组件源码；安装脚本按固定提交获取。项目根目录的 Apache-2.0 许可不覆盖它，也不覆盖第三方模型和二进制的独立许可条件。完整说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 感谢 **苍穹晓雷（UID：109659565）** 公开的「AI 看懂视频」代码与思路（本项目的这一功能即搬运其实现，把 AI 看画面所需的额度压到最低），以及 dsh-video-storyboard、yt-dlp、MediaCrawler、FFmpeg、ImageHash、RapidOCR、ONNX Runtime、sherpa-onnx、SenseVoice 与相关依赖的开发者。
+
+**画质与视频引擎致谢**：特别感谢 **Aaron Feng** 与 [Waifu2x-Extension-GUI](https://github.com/AaronFeng753/Waifu2x-Extension-GUI) 在图片/视频超分、插帧、批处理和桌面交互上的公开工作；本项目仅参考其功能分类与工作流，不打包其程序、Premium 资源、付费模型或授权文件。也感谢 waifu2x（nagadomi）、waifu2x-caffe（lltcggie）、waifu2x-converter-cpp（DeadSix27）、Real-ESRGAN（xinntao）、Real-CUGAN（bilibili/ailab）、SRMD（cszn）、RealSR（jixiaozhong）、Anime4K（bloc97）、RIFE（hzwer）、IFRNet（ltysde）、CAIN（myungsub）、DAIN（baowenbo），以及 ncnn Vulkan 移植版与运行时的作者 **nihui** 和 [Tencent/ncnn](https://github.com/Tencent/ncnn)。完整归属、许可证和 `Video Model 1–6` 显示名对照见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

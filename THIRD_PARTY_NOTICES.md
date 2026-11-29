@@ -11,6 +11,25 @@
 
 映格 / VideoDesk 的原创代码采用 [Apache-2.0](LICENSE)。第三方代码、模型和外部工具保留各自版权与许可证；根目录许可证不覆盖第三方的限制。
 
+## 画质与视频引擎（3.0 版新增）
+
+3.0 桌面版把画质增强和视频插帧做成本地工作台。下面这些项目和作者提供了算法、模型或实现思路；本项目感谢他们的公开工作。**界面里的 `Video Model 1–6` 只是产品化显示别名，不改变内部模型 ID、上游文件名、作者归属或许可证。**
+
+| 界面显示 | 实际上游引擎 / 模型 | 作者与项目 | 许可与说明 |
+| --- | --- | --- | --- |
+| Video Model 1 | RIFE `rife-v4.6` | [hzwer/ECCV2022-RIFE](https://github.com/hzwer/ECCV2022-RIFE)、[nihui/rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan) | 上游代码 MIT；本包使用 ncnn Vulkan 移植版 |
+| Video Model 2 | RIFE Anime `rife-anime` | 同上 | 动漫向 RIFE 权重，按上游说明使用 |
+| Video Model 3 | IFRNet `IFRNet_Vimeo90K` | [ltysde/IFRNet](https://github.com/ltysde/IFRNet)、[nihui/ifrnet-ncnn-vulkan](https://github.com/nihui/ifrnet-ncnn-vulkan) | 上游代码 MIT；本包使用 ncnn Vulkan 移植版 |
+| Video Model 4 | IFRNet `IFRNet_GoPro` | 同上 | 运动场景权重，按上游说明使用 |
+| Video Model 5 | CAIN `cain` | [myungsub/CAIN](https://github.com/myungsub/CAIN)、[nihui/cain-ncnn-vulkan](https://github.com/nihui/cain-ncnn-vulkan) | 上游代码 MIT；本包使用 ncnn Vulkan 移植版 |
+| Video Model 6 | DAIN `best` | [baowenbo/DAIN](https://github.com/baowenbo/DAIN)、[nihui/dain-ncnn-vulkan](https://github.com/nihui/dain-ncnn-vulkan) | 上游代码 MIT；本包使用 ncnn Vulkan 移植版 |
+
+图像超分侧同样使用开源实现：Real-ESRGAN（[xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)，BSD-3-Clause；本包使用 [nihui/realesrgan-ncnn-vulkan](https://github.com/nihui/realesrgan-ncnn-vulkan) 移植版）、Real-CUGAN（[bilibili/ailab](https://github.com/bilibili/ailab)，按上游模型说明；本包使用 [nihui/realcugan-ncnn-vulkan](https://github.com/nihui/realcugan-ncnn-vulkan)）、SRMD（[cszn/SRMD](https://github.com/cszn/SRMD)，本包使用 [nihui/srmd-ncnn-vulkan](https://github.com/nihui/srmd-ncnn-vulkan)）、RealSR（[jixiaozhong/RealSR](https://github.com/jixiaozhong/RealSR)，本包使用 [nihui/realsr-ncnn-vulkan](https://github.com/nihui/realsr-ncnn-vulkan)）、Anime4K（[bloc97/Anime4K](https://github.com/bloc97/Anime4K)，MIT）、waifu2x（[nagadomi/waifu2x](https://github.com/nagadomi/waifu2x)，MIT；本包使用 [nihui/waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan)）、waifu2x-caffe（[lltcggie/waifu2x-caffe](https://github.com/lltcggie/waifu2x-caffe)，MIT）、waifu2x-converter-cpp（[DeadSix27/waifu2x-converter-cpp](https://github.com/DeadSix27/waifu2x-converter-cpp)，按上游许可）。上述 ncnn 移植版和 Vulkan 推理运行时依赖 [Tencent/ncnn](https://github.com/Tencent/ncnn)（BSD-3-Clause）。
+
+**特别感谢 [Aaron Feng](https://github.com/AaronFeng753) 与 [Waifu2x-Extension-GUI](https://github.com/AaronFeng753/Waifu2x-Extension-GUI)。** 该项目在图片/视频超分、插帧、批处理和桌面交互上的公开工作，为本项目的功能分类与工作流设计提供了重要参考。本仓库和发布包**不包含** Waifu2x-Extension-GUI 的程序、Premium 资源、付费模型或授权文件；本项目与它是独立分发。Waifu2x-Extension-GUI 的免费版仅限个人使用，商业使用需要其作者的 Patreon Premium 授权（[说明](https://www.patreon.com/aaronfeng)）；如需使用该项目本身，请直接遵守其许可并向作者获取相应授权。
+
+**关于模型名称的边界**：本项目只打包公开获取的开源引擎/权重，不把任何上游付费或专有模型改名为自有模型，也不据此声称拥有其版权。`Video Model 1–6` 是界面别名；真实模型名、作者、许可证和下载来源保留在本表、`NOTICE` 和各引擎目录的 `LICENSE`/`README` 中。公开源码包不包含模型权重或引擎二进制，成品包按各上游许可分发。
+
 ## 作者与项目来源
 
 「AI 看懂视频」功能（检测镜头、挑选代表画面、生成编号分镜图与时间索引，降低大模型额度消耗）**搬运自 B 站 UP 主 [苍穹晓雷（UID：109659565）](https://space.bilibili.com/109659565) 的代码与思路**，感谢其公开分享。
