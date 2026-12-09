@@ -251,8 +251,8 @@
       });
       tools.appendChild(b);
     }
-    b.textContent = current === "en" ? "中文" : "EN";
-    b.title = current === "en" ? "切换为中文 / Switch to Chinese" : "Switch to English / 切换为英文";
+    b.textContent = current === "en" ? "Chinese" : "EN";
+    b.title = current === "en" ? "Switch to Chinese" : "Switch to English";
   }
 
   function setLang(next) {
