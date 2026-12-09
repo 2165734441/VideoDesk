@@ -33,7 +33,7 @@ SHA-256 checksums for every release asset are attached as `SHA256SUMS.txt` on th
 The desktop shell and the web workspace share one language setting:
 
 - **English is the default** on a fresh install.
-- Switch between **English** and **简体中文** in Settings, or with the `中文 / EN` button in the top-right of the web workspace.
+- Switch between **English** and **简体中文** in Settings, or with the `Chinese / EN` button in the top-right of the web workspace.
 - Open windows, tooltips, table headers, placeholders, validation messages, help pages and the web UI update live; running tasks are not interrupted.
 - The setting is stored per data directory, so the portable build and a source build can use different languages.
 
