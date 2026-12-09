@@ -18,6 +18,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    from desktop.i18n import t as _translate_text
+except Exception:
+    def _translate_text(text):
+        return text
+
+try:
     import winsound
 except Exception:
     winsound = None
@@ -5265,7 +5271,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(180, self._restore_active_jobs)
 
     def append_log(self, text: str):
-        line = time.strftime("[%H:%M:%S] ") + text
+        line = time.strftime("[%H:%M:%S] ") + _translate_text(text)
         self.logbox.appendPlainText(line)
         if self.cfg.get("log_file"):
             try:

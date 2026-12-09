@@ -28,7 +28,7 @@ from pathlib import Path
 from integrations.runtime_support import configure_platform
 configure_platform()
 
-from desktop import maintenance, i18n
+from desktop import maintenance, i18n, help_text
 
 LOG_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoDesk"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -1127,7 +1127,7 @@ class FeatureGuideDialog(QDialog):
         lay.addWidget(title)
         text = QTextBrowser()
         text.setOpenExternalLinks(True)
-        text.setHtml(i18n.html("""
+        source = help_text.FEATURE_GUIDE_EN if i18n.LANG == "en" else i18n.html("""
         <style>
         body{background:#14161b;color:#dfe6ef;font-family:'Microsoft YaHei';font-size:13px;line-height:1.7;}
         h3{color:#f0b95a;margin:14px 0 4px;} li{margin:3px 0;} .muted{color:#9fb0c4;}
@@ -1173,7 +1173,8 @@ class FeatureGuideDialog(QDialog):
         <li>英文转中文已不再内置，请使用外部工作台；本程序不提供音色导入入口。</li>
         <li>剪辑暂不含关键帧、曲线变速、转场模板和多机位；这些已列入后续扩展，不会在界面里假装已有。</li>
         </ul>
-        """))
+        """)
+        text.setHtml(source)
         lay.addWidget(text, 1)
         row = QHBoxLayout()
         if win is not None:
@@ -1208,7 +1209,7 @@ class GlossaryDialog(QDialog):
         lay.addWidget(tip)
         text = QTextBrowser()
         text.setOpenExternalLinks(True)
-        text.setHtml(i18n.html("""
+        source = help_text.GLOSSARY_EN if i18n.LANG == "en" else i18n.html("""
         <style>
         body{background:#14161b;color:#dfe6ef;font-family:'Microsoft YaHei';font-size:13px;line-height:1.85;}
         h3{color:#f0b95a;margin:16px 0 6px;border-bottom:1px solid #2a2f38;padding-bottom:5px;}
@@ -1257,7 +1258,8 @@ class GlossaryDialog(QDialog):
         <li><b>外挂字幕</b>：独立的 SRT/ASS 文件，可以和视频分离、换字体后再烧录。</li>
         </ul>
         <p style="color:#7f8b9c">看到不认识的词，可以先按“它解决什么问题”来理解；具体选项旁的「!」有更细的单项说明。</p>
-        """))
+        """)
+        text.setHtml(source)
         lay.addWidget(text, 1)
         row = QHBoxLayout()
         row.addStretch()

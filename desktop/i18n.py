@@ -46,6 +46,7 @@ TERMS = [
     ("快速修改", "Quick Edit"), ("内存", "Memory"),
     ("连接本机服务中", "Connecting to local service"),
     ("本机工作空间", "Local workspace"), ("工作空间", "Workspace"),
+    ("本机服务", "Local service"),
     ("主导航", "Main navigation"), ("采集方式", "Capture method"),
     ("视频链接", "Video link"), ("本机素材", "Local files"),
     ("选择视频", "Choose video"), ("选择素材", "Choose item"),
@@ -84,6 +85,8 @@ TERMS = [
     ("字体", "Font"), ("颜色", "Color"), ("位置", "Position"),
     ("顶部", "Top"), ("底部", "Bottom"), ("居中", "Center"),
     ("宽度", "Width"), ("高度", "Height"), ("分钟", "minutes"),
+    ("2倍", "2x"), ("3倍", "3x"), ("4倍", "4x"), ("8倍", "8x"),
+    ("2 倍", "2x"), ("3 倍", "3x"), ("4 倍", "4x"), ("8 倍", "8x"),
     ("清晰度", "Clarity"), ("超分", "Upscale"), ("插帧", "Frame interpolation"),
     ("降噪", "Denoise"), ("锐化", "Sharpen"), ("对比度", "Contrast"),
     ("亮度", "Brightness"), ("饱和度", "Saturation"),
@@ -108,6 +111,16 @@ BRAND_REPLACEMENTS = [
 
 _CJK = re.compile(r"[\u3400-\u9fff]")
 
+# Mixed strings (for example "Real-ESRGAN | 通用首选") are not dictionary
+# keys themselves.  Match the longest known Chinese phrase inside them so a
+# value appended to a model name still becomes English.
+_PHRASES = [
+    (key.strip(), value)
+    for key, value in _DICT.items()
+    if key and value and _CJK.search(key) and len(key.strip()) >= 2
+]
+_PHRASES.sort(key=lambda item: len(item[0]), reverse=True)
+
 
 def has_cjk(text: str) -> bool:
     return bool(text and _CJK.search(text))
@@ -120,6 +133,9 @@ def _replace_brand(text: str) -> str:
 
 
 def _fallback_terms(text: str) -> str:
+    for zh, en in _PHRASES:
+        if zh in text:
+            text = text.replace(zh, en)
     for zh, en in TERMS:
         if zh in text:
             text = text.replace(zh, en)
@@ -149,6 +165,10 @@ def t(text: str) -> str:
     if translated:
         out = _replace_brand(translated)
         return lead + out + tail
+    if "\n" in core:
+        # Labels often combine a value line and a status line.  Translate each
+        # line so a dictionary hit on the status half is not lost.
+        return lead + "\n".join(t(line) for line in core.split("\n")) + tail
     out = _replace_brand(core)
     if has_cjk(out):
         out = _fallback_terms(out)
@@ -252,6 +272,8 @@ class LanguageManager(QObject):
             self._set_window_title(w)
         if w.toolTip():
             self._set_tooltip(w)
+        if w.accessibleName():
+            self._set_accessible_name(w)
         if isinstance(w, QMenu):
             for act in w.actions():
                 self._translate_action(act)
@@ -325,6 +347,16 @@ class LanguageManager(QObject):
         w.setProperty("_vd_en_tip", out)
         if out != cur:
             w.setToolTip(out)
+
+    def _set_accessible_name(self, w):
+        cur = w.accessibleName()
+        if not cur:
+            return
+        orig = self._orig(w, "_vd_zh_acc", cur, "_vd_en_acc")
+        out = t(orig)
+        w.setProperty("_vd_en_acc", out)
+        if out != cur:
+            w.setAccessibleName(out)
 
     def _translate_combo(self, w: QComboBox):
         for i in range(w.count()):
