@@ -8,7 +8,7 @@
 
 ## Download
 
-- **Portable build (recommended):** [LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip) — about 1.9 GB. Unzip and double-click `Start LumaDesk.bat`. No Python, Node.js, FFmpeg or separate quality-engine installation is required.
+- **Portable build (recommended):** [LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip) — about 1.95 GB. Unzip and double-click `Start LumaDesk.bat`. No Python, Node.js, FFmpeg or separate quality-engine installation is required.
 - **Source snapshot:** [LumaDesk-Studio-3.3.0-Source.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Source.zip) — for reading, auditing or building from source. The portable build additionally contains runtime engines and models that are not tracked in Git.
 - **All releases:** [github.com/2165734441/VideoDesk/releases](https://github.com/2165734441/VideoDesk/releases)
 
