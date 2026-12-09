@@ -25,6 +25,9 @@ import tempfile
 import shutil
 from pathlib import Path
 
+from integrations.runtime_support import configure_platform
+configure_platform()
+
 from desktop import maintenance, i18n
 
 LOG_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoDesk"

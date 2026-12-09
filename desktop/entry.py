@@ -7,6 +7,21 @@ import os
 import sys
 from pathlib import Path
 
+# Must run before any import that touches platform.machine(): some Windows
+# configurations block indefinitely in CPython's optional WMI backend.
+try:
+    if os.name == "nt":
+        import platform as _platform
+
+        class _DisabledWmi:
+            @staticmethod
+            def exec_query(*args, **kwargs):
+                raise OSError("WMI disabled")
+
+        _platform._wmi = _DisabledWmi()
+except Exception:
+    pass
+
 HEADLESS = "--headless" in sys.argv
 
 
