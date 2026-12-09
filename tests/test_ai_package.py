@@ -22,7 +22,7 @@ class Packages(unittest.TestCase):
                 for jid in ('first','retry'):
                     base=root/jid;base.mkdir();work=root/(jid+'-work');work.mkdir();jobs[jid]={'directory':str(base),'title':jid}
                     build(a,jid,'source',{'hasAudio':False},[],{}, {'cells':[]},work,{'screen_text':True},0,1)
-                    self.assertIn('价格199',(base/UPLOAD/'01_完整内容_001.txt').read_text('utf-8'))
+                    self.assertIn('价格199',(base/'AI包'/UPLOAD/'01_完整内容_001.txt').read_text('utf-8'))
                 self.assertEqual(session.return_value.__enter__.return_value.read.call_count,1)
 
     def test_full_text_is_split_without_losing_one_character(self):
@@ -42,7 +42,7 @@ class Packages(unittest.TestCase):
                     'visuals':[{'id':'F00001','at':3,'sheet':'sheet.png','text':[f'数字{1299+i}']}],
                     'timeline':[[3,'F00001']],'images':['sheet.png'],'warnings':[],'metrics':{}}
                 (folder/EXTRA/'联合内容源.json').write_text(json.dumps(data),encoding='utf-8');items.append((title,folder))
-            result=combine(root,items);upload=root/'联合AI分析包'/UPLOAD
+            result=combine(root,items);upload=root/'AI包'/'联合AI分析包'/UPLOAD
             texts='\n'.join((upload/n).read_text('utf-8') for n in result['files'] if n.endswith('.txt'))
             self.assertLess(texts.index('V01 标题：商品'),texts.index('V02 标题：第二'))
             self.assertIn('V02 联合 6.000–7.000；原片 3.000–4.000',texts)

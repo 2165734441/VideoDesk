@@ -4,7 +4,7 @@
 const optionHelp={
   analysisPurpose_board:'把视频按镜头选出代表画面，与完整台词对应，生成供 AI 分析的拼图和索引。多视频可联合输出。画面采样不是逐帧无损编码。',
   analysisPurpose_rules:'按固定秒数、帧率、每隔 N 帧或全部原始帧导出图片。适合需要可预测截图密度时使用，也可以按所选内容生成 AI 阅读包。',
-  analysisPurpose_subtitles:'提取的是视频里已经画出来的硬字幕区域：先按间隔截图字幕带，再拼成一张长图。它不会去掉视频中的字幕。开启 OCR 后可尝试把图中文字识别为文本；这里的长图有间隔和条数限制，可能漏掉字幕，不等于全片完整转写。需要更完整的口述和屏幕文字时选择“给 AI 看懂视频”及 AI 阅读包。',
+  analysisPurpose_subtitles:'提取的是视频里已经画出来的硬字幕区域：先按间隔截图字幕带，再拼成一张长图。它不会去掉视频中的字幕。开启 OCR 后可尝试把图中文字识别为文本；这里的长图有间隔和条数限制，可能漏掉字幕，不等于全片完整转写。需要更完整的口述和屏幕文字时选择“AI 视频分析”及 AI 阅读包。',
   analysisStrategy:'compact：按镜头重要程度分配大小，适合日常。full：更多大画面，细节优先。standard：标准分配。skim：快速浏览，长镜头补帧较少。brief：尽量压成单图，可能合并镜头。需要完整信息时避免 skim/brief，并取消总帧数和总拼图限额。',
   analysisPickMode:'镜头中点：取镜头中间的画面，速度快。清晰帧：比较三个候选画面的清晰度，更慢。典型帧：选择更能代表镜头的画面。',
   analysisMaxFrames:'一个分析时间段内最多选取多少个代表画面；0 表示不限制。限额可能合并镜头。它是总帧数限制，不是每张拼图的格子数。',
@@ -43,13 +43,51 @@ const optionHelp={
   'segments.enabled':'按指定时间边界整理素材，或者生成分段小视频；最后不足一段的尾部保留。仅勾选整理不产生新 MP4。',
   'segments.seconds':'每段持续多少秒，例如 10 就是 0–10、10–20……。各类素材共用分段边界，原视频不会被剪坏。',
   'segments.organize':'开启后为每个片段建立独立素材子文件夹；关闭则将片段编号放入文件名，仍保留时间分界。',
+  downloadFrameMode:'每隔几秒：适合快速看剧情；每秒几张：适合动作或口播；每隔 N 帧：按帧精确取样；每一帧：最完整但图片最多、最占空间。',
+  downloadFrameValue:'配合左边的抽帧方式填写：秒表示每几秒一张，fps 表示每秒几张，帧表示每几帧一张。数量越大，图片越密。',
+  downloadFrameStart:'从视频第几秒开始抽帧；0 表示从开头。只影响抽帧，不改变原视频。',
+  downloadFrameDuration:'从起始秒数往后截取多长；0 表示一直到视频结束。不是输出视频的时长。',
+  downloadFrameLimit:'这次最多导出多少张图片，达到上限就停止；不会删除已下载的视频。',
+  downloadHeight:'抽帧时请求的画面高度上限；1080p 更清楚但更慢，720p 更省时间，原始最高画质取平台能给的最好版本。',
+  downloadFrameAudio:'抽帧时另外保存一条音轨，方便之后做语音识别或给 AI 听口播；不需要声音可以关闭。',
+  collectSource:'博主主页：按主页作品列表读取；我的喜欢/收藏：读取账号里的对应列表；关键词搜索：按关键词找视频。抖音的喜欢和收藏可以留空目标。',
+  collectLimit:'这一次最多读取多少条视频清单；不是下载数量，下载前还能再勾选。',
+  collectMode:'直接下载只保存视频和字幕；生成 AI 包会另外整理分镜、台词和资料；合并成一份适合一次分析多集。',
+  autoIncremental:'只处理上次清单之后新增的视频，适合追更；第一次运行会先记录当前清单，不会把旧视频全下一遍。',
+  autoKeepVideo:'保留原视频到每期的“附加素材”；关闭可以省空间，但以后不能再从原片重新抽帧。',
+  subtitleColor:'软件按这个颜色在每张截图里重新找字幕区域；白色、黄色、绿色最常见。颜色选错会找不到字幕。',
+  subtitleShape:'画框的默认形状：横条适合底部单行字幕，矩形适合两行，方块适合竖排或角标，整幅宽适合铺满屏幕的字幕。',
+  subtitleBoxWidth:'手动画框的宽度，按画面宽度百分比计算；100% 就是整幅宽。',
+  subtitleBoxHeight:'手动画框的高度，按画面高度百分比计算；太小会切掉字，太大会带进无关画面。',
+  subtitleStartTime:'从视频第几秒开始截图；0 表示从开头。',
+  subtitleDuration:'从起始时间往后截取多长；0 表示一直到片尾。',
+  subtitleStripStep:'每隔几秒截一张字幕区域；间隔越大越省图，也越容易漏掉短暂字幕。',
+  subtitleStripCount:'这次最多拼多少条字幕；达到上限就停止，不是全片完整转写。',
+  subtitlePerformance:'自动会按电脑性能选择；低占用更慢但不容易卡；高性能更快，可能占用更多 CPU。',
+  liveRecordTarget:'电脑录制最稳；手机录制需要手机伴侣在线，手机会收到通知后录；开播时问我则每次弹选择。',
+  liveQuality:'原画优先保留最高清晰度但更占空间；高清/标清优先在网络不稳定时更稳。',
+  liveConcurrency:'同时最多录几路直播；数值越高越吃带宽和磁盘，普通电脑建议 2–8 路。',
+  liveAuto:'开启后电脑检测到开播就自动录；关闭仍可在主播卡片上手动点“开始录制”。',
+  liveTimed:'只在设定的星期和时间段内监控；结束时间早于开始时间表示跨午夜。电脑休眠时无法录制。',
+  liveFrom:'定时监控的开始时间，北京时间；和结束时间相同表示全天。',
+  liveTo:'定时监控的结束时间；早于开始时间表示跨到第二天。',
+  qaLead:'开播后提前多少分钟提醒你准备提问；只发电脑通知，不会自动发消息。',
+  qaInterval:'两次提醒之间隔多少分钟；0 表示只提醒一次。',
+  analysisPreset:'日常分析平衡图片数量和细节；快速概览图更少；看清细节图更多、更大，处理也更慢。',
+  analysisTranscript:'自动优先用现成字幕，没有字幕时做语音识别；只用字幕不跑语音；关闭则不生成口述文字。',
+  analysisTranscriptFile:'已经有 SRT/VTT/JSON 字幕时填完整路径，可跳过语音识别；文件时间要和视频对得上。',
+  analysisStart:'只分析从第几秒开始的片段；0 表示从片头。',
+  analysisDuration:'从起始时间往后分析多长；0 表示到片尾。不是导出视频的时长。',
 };
 function attachOptionHelp(scope=document){
-  for(const control of scope.querySelectorAll('details.advanced input,details.advanced select,details.advanced textarea,.export-options [data-setting],.export-options [data-dedup-preset],input[name="analysisPurpose"]')){
-    if(control.dataset.helpInstalled)return;control.dataset.helpInstalled='1';
+  for(const control of scope.querySelectorAll('details.advanced input,details.advanced select,details.advanced textarea,.export-options [data-setting],.export-options [data-dedup-preset],input[name="analysisPurpose"],label.field input,label.field select,label.field textarea,.checkbox-line input')){
+    if(control.dataset.helpInstalled)continue;control.dataset.helpInstalled='1';
     const label=control.closest('label');if(!label)continue;
     const name=control.id||control.dataset.setting||(control.name==='analysisPurpose'?'analysisPurpose_'+control.value:'dedup.threshold');
-    const text=optionHelp[name]||[...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ')+'：'+(control.options?[...control.options].map(o=>o.textContent).join('；'):'调整此功能的处理参数。');
+    const detailed=optionHelp[name];
+    const broad=!label.closest('details.advanced')&&!control.closest('.export-options')&&control.name!=='analysisPurpose';
+    if(broad&&!detailed)continue;
+    const text=detailed||[...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ')+'：'+(control.options?[...control.options].map(o=>o.textContent).join('；'):'调整此功能的处理参数。');
     const tip=document.createElement('button');tip.type='button';tip.className='option-help';tip.textContent='!';tip.setAttribute('aria-label','功能说明');tip.dataset.help=text;tip.title=text;tip.setAttribute('aria-haspopup','true');
     for(const event of ['pointerdown','mousedown'])tip.addEventListener(event,e=>{e.preventDefault();e.stopPropagation();});
     tip.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showOptionHelp(tip);});
@@ -63,6 +101,7 @@ function attachOptionHelp(scope=document){
     }
   }
 }
+window.attachOptionHelp=attachOptionHelp;
 const helpBubble=document.createElement('div');helpBubble.className='option-help-bubble';helpBubble.id='optionHelpBubble';helpBubble.setAttribute('role','tooltip');helpBubble.hidden=true;document.body.append(helpBubble);
 let currentHelp=null;
 function showOptionHelp(button){if(currentHelp)currentHelp.removeAttribute('aria-describedby');currentHelp=button;(button.closest('dialog[open]')||document.body).append(helpBubble);button.setAttribute('aria-describedby',helpBubble.id);helpBubble.textContent=button.dataset.help;helpBubble.hidden=false;const r=button.getBoundingClientRect();helpBubble.style.left=Math.max(8,Math.min(innerWidth-helpBubble.offsetWidth-8,r.left))+'px';helpBubble.style.top=Math.max(8,Math.min(innerHeight-helpBubble.offsetHeight-8,r.bottom+8))+'px';}

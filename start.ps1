@@ -9,7 +9,7 @@ $url = "http://127.0.0.1:$Port"
 $isRunning = $false
 try {
     $state = Invoke-RestMethod -Uri "$url/api/state" -TimeoutSec 2
-    $isRunning = $state.application -eq 'video-desk' -and $state.version -match '^2\.'
+    $isRunning = $state.application -eq 'video-desk' -and $state.version -match '^3\.'
 } catch { }
 if (-not $isRunning) {
     New-Item -ItemType Directory -Path '.local' -Force | Out-Null
@@ -21,7 +21,7 @@ if (-not $isRunning) {
     $process.Id | Set-Content -LiteralPath '.local/server.pid' -Encoding ASCII
     for ($attempt=0; $attempt -lt 40; $attempt++) {
         Start-Sleep -Milliseconds 250
-        try { $state = Invoke-RestMethod -Uri "$url/api/state" -TimeoutSec 1; $isRunning = $state.application -eq 'video-desk' -and $state.version -match '^2\.'; if ($isRunning) { break } } catch { }
+        try { $state = Invoke-RestMethod -Uri "$url/api/state" -TimeoutSec 1; $isRunning = $state.application -eq 'video-desk' -and $state.version -match '^3\.'; if ($isRunning) { break } } catch { }
         if ($process.HasExited) { break }
     }
     if (-not $isRunning) { throw 'Server did not start. Read .local/server.stderr.log, or choose a different port with -Port.' }

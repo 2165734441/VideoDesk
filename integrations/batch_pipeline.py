@@ -71,6 +71,8 @@ class BatchRequest(BaseModel):
     analysis: dict = Field(default_factory=dict)
     ai_package: AIPackage = Field(default_factory=AIPackage)
     online_sources: list[OnlineSource] = Field(default_factory=list,max_length=1000)
+    attachments: list[str] = Field(default_factory=list,max_length=50)
+    brief: str = Field(default='',max_length=12000)
     replace_job_id: str = ''
     request_id: str = Field(min_length=8,max_length=100)
 
@@ -284,10 +286,12 @@ class Pipeline:
                     if len(children)>1:
                         stage=episode_folder/('.episode-'+uuid.uuid4().hex);stage.mkdir(parents=True)
                         package=ai_package.combine(stage,[(c['title'],Path(c['directory'])) for c in children],settings.get('batch_files',10),lambda:self.a.check_cancel(jid),episode_map)
-                        source=stage/'联合AI分析包';target=episode_folder/'本集AI分析包'
+                        source=stage/ai_package.PACKAGE_DIR/'联合AI分析包';target=episode_folder/'本集AI分析包'
                         if target.exists():target=episode_folder/('本集AI分析包_'+uuid.uuid4().hex[:8])
                         if not source.resolve().is_relative_to(stage.resolve()) or not target.resolve().is_relative_to(base.resolve()):raise ValueError('本集输出目录越界')
-                        source.rename(target);stage.rmdir();package_path=target.name
+                        source.rename(target)
+                        (stage/ai_package.PACKAGE_DIR).rmdir();stage.rmdir();package_path=target.name
+                        user_materials=ai_package.attach_user_materials(target,opts.get('attachments') or [],opts.get('brief') or '')
                         register_created(self.a,jid,ai_package.output_paths(target,package)+[target/ai_package.EXTRA/'视频顺序与时间轴.json'])
                         if opts['outputs'].get('zip'):ai_package.zip_upload(target,episode_folder/'本集AI分析包.zip')
                         if opts['outputs'].get('zip'):register_created(self.a,jid,[episode_folder/'本集AI分析包.zip'])
@@ -300,9 +304,11 @@ class Pipeline:
             if opts['outputs'].get('ai') and settings.get('enabled') and settings.get('combined'):
                 self.a.change(jid,message='汇总所有视频 · 保留完整台词与画面',progress=97)
                 items=[(self.a.job_by_id(i)['title'],Path(self.a.job_by_id(i)['directory'])) for i in parent['children']]
-                result=ai_package.combine(base,items,settings.get('batch_files',10),lambda:self.a.check_cancel(jid),episode_map)
-                if opts['outputs'].get('zip'):ai_package.zip_upload(base/'联合AI分析包',base/'联合AI分析包.zip')
-                register_created(self.a,jid,ai_package.output_paths(base/'联合AI分析包',result)+[base/'联合AI分析包'/ai_package.EXTRA/'视频顺序与时间轴.json',base/'联合AI分析包.zip'])
+                result=ai_package.combine(base/ai_package.PACKAGE_DIR,items,settings.get('batch_files',10),lambda:self.a.check_cancel(jid),episode_map)
+                combined=base/ai_package.PACKAGE_DIR/'联合AI分析包'
+                ai_package.attach_user_materials(combined,opts.get('attachments') or [],opts.get('brief') or '')
+                if opts['outputs'].get('zip'):ai_package.zip_upload(combined,base/ai_package.PACKAGE_DIR/'联合AI分析包.zip')
+                register_created(self.a,jid,ai_package.output_paths(combined,result)+[combined/ai_package.EXTRA/'视频顺序与时间轴.json',base/ai_package.PACKAGE_DIR/'联合AI分析包.zip'])
                 self.a.change(jid,ai_package=result)
             if opts.get('replace_job_id') and all(self.a.job_by_id(i)['status']=='done' for i in parent['children']):
                 self.a.change(jid,message='核对旧素材并覆盖生成目录',progress=99)
@@ -454,7 +460,7 @@ class Pipeline:
                 if selected['puzzles']:
                     board=stage/'board';board.mkdir(exist_ok=True)
                     if opts['kind']=='subtitles':
-                        self.engine.node(jid,{'command':'subtitles','input':source,'out':str(board/'subtitle-strip.jpg'),'options':{'from':left,'to':right,'band':analysis['band'],'stepSec':analysis['strip_step'],'maxStrips':analysis['strip_count']}},direct)
+                        self.engine.node(jid,{'command':'subtitles','input':source,'out':str(board/'subtitle-strip.jpg'),'options':{'from':left,'to':right,'band':analysis.get('band'),'color':analysis.get('subtitle_color') or None,'box':analysis.get('subtitle_box'),'stepSec':analysis['strip_step'],'maxStrips':analysis['strip_count']}},direct)
                         (out/'puzzles').mkdir(exist_ok=True);shutil.copy2(board/'subtitle-strip.jpg',out/'puzzles/subtitle-strip.jpg')
                     else:
                         board_cache=a.load_json(stage/'board-stage.json',{})

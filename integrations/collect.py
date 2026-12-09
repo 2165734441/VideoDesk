@@ -29,6 +29,8 @@ import urllib.request
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from .login_browser import bring_page_to_front
+
 SOURCE_LABELS = {
     'creator': '博主主页',
     'liked': '我的喜欢（点赞）',
@@ -40,6 +42,15 @@ SOURCE_LABELS = {
 # single worker shared with live checks, so this is deliberately bounded: the
 # user gets a picker within a minute instead of holding the queue forever.
 SCAN_SECONDS = 90
+# A platform captcha/login interstitial is not a hard failure: the browser is
+# already visible and the user can complete it.  Keep the task parked on the
+# challenge page instead of immediately closing the tab or failing the job.
+MANUAL_VERIFY_SECONDS = 90
+# A keyword batch runs as a background job, so it can stay parked much longer
+# than a synchronous list request: the user sees "waiting" on the job card,
+# completes the slider and either the page clears itself or they press
+# "我已完成验证，继续".
+VERIFY_JOB_SECONDS = 300
 # Time allowed for the first card to appear before scrolling starts. Kept
 # separate from SCAN_SECONDS so tests do not have to wait it out.
 WARM_SECONDS = 35
@@ -164,7 +175,17 @@ EXTRACT = """() => {
 STATE = """() => ({
   url: location.href,
   title: document.title,
-  text: (document.body ? document.body.innerText : '').slice(0, 3000)
+  text: (document.body ? document.body.innerText : '').slice(0, 3000),
+  captcha: (() => {
+    const nodes = document.querySelectorAll(
+      '#captcha_container, .captcha_verify_container, [class*="captcha_verify"],' +
+      ' iframe[src*="captcha"], iframe[src*="verify"]');
+    for (const node of nodes) {
+      const box = node.getBoundingClientRect();
+      if (box.width > 40 && box.height > 40) return true;
+    }
+    return false;
+  })()
 })"""
 
 FOLDER_CARDS = """() => {
@@ -366,14 +387,17 @@ def _blocked(state: dict) -> str:
     text = state.get('text') or ''
     title = state.get('title') or ''
     if 'passport.bilibili.com' in url or '/login' in url or 'douyin.com/login' in url:
-        return '页面跳到了登录，请先在映格登录浏览器里登录该平台，再读取清单'
+        return '页面跳到了登录，请先在LumaDesk登录浏览器里登录该平台，再读取清单'
     # A slider/captcha interstitial reports an empty body and a title like
     # "验证码中间页". Without this the user would only see "没有读到视频".
     if '验证码' in title or '中间页' in title:
-        return '平台弹出了验证码（抖音搜索里很常见，不是程序故障），请在映格登录浏览器里手动完成验证后，再读取一次'
-    for marker in ('请完成验证', '安全验证', '访问过于频繁', '请完成下方验证'):
+        return '平台弹出了验证码（抖音搜索里很常见，不是程序故障），请在LumaDesk登录浏览器里手动完成验证后，再读取一次'
+    if state.get('captcha'):
+        return '平台弹出了验证码（抖音搜索里很常见，不是程序故障），请在LumaDesk登录浏览器里手动完成验证后，再读取一次'
+    for marker in ('请完成验证', '请完成下列验证', '请完成下方验证', '安全验证',
+                   '拖动滑块', '人机验证', '访问过于频繁'):
         if marker in text:
-            return '平台要求安全验证，请在映格登录浏览器里手动完成，再读取清单'
+            return '平台要求安全验证，请在LumaDesk登录浏览器里手动完成，再读取清单'
     if '封禁' in text:
         return '这个 B 站账号显示“封禁中”，无法读取收藏夹；请换一个正常登录的账号，或直接粘贴带 fid= 的收藏夹链接'
     return ''
@@ -445,17 +469,115 @@ def _browser_result(browser, action, timeout):
     runner = getattr(browser, 'submit', None)
     ensure = getattr(browser, 'ensure', None)
     if ensure:
-        try: ensure(headless=False)
-        except Exception: pass
+        try:
+            ensure(headless=False)
+        except Exception as exc:
+            raise RuntimeError(
+                '无法打开可见的登录/验证浏览器。请关闭上次LumaDesk留下的浏览器窗口，'
+                '确认已安装 Edge 或 Chrome，然后重试。'
+            ) from exc
     future = runner(action) if runner else browser.pool.submit(action)
     return future.result(timeout=timeout)
 
 
+def _wait_for_manual_verification(page, seconds: float = MANUAL_VERIFY_SECONDS,
+                                  profile: str = '', on_wait=None,
+                                  resume_path=None, on_resume=None,
+                                  should_stop=None, title_sink=None,
+                                  reason: str = '') -> bool:
+    """Show the visible challenge page and wait for the user to finish it.
+
+    This never solves or bypasses a captcha; it only gives the human the same
+    page the app is looking at, raises the browser window, and resumes reading
+    when the platform stops returning the challenge (or the user says the
+    check is done).  ``seconds <= 0`` raises the window and returns at once,
+    which is what a synchronous list request needs: its HTTP call must not sit
+    in the browser queue for minutes.
+    """
+    try:
+        bring_page_to_front(page, profile)
+    except Exception:
+        pass
+    if title_sink:
+        try:
+            title_sink(page.title())
+        except Exception:
+            pass
+    if on_wait:
+        try:
+            if '登录' in reason:
+                on_wait('平台要求登录：登录窗口已切到前台，完成登录后点“我已完成验证，继续”。')
+            else:
+                on_wait('平台要求人工验证：验证窗口已切到前台，请完成滑块后点“我已完成验证，继续”。')
+        except Exception:
+            pass
+    if seconds <= 0:
+        return False
+    if resume_path:
+        try:
+            resume_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+    deadline = time.monotonic() + max(1.0, float(seconds))
+    quiet = 0
+    resumed = False
+    while time.monotonic() < deadline:
+        if should_stop and should_stop():
+            return False
+        if resume_path:
+            try:
+                if resume_path.exists():
+                    resume_path.unlink(missing_ok=True)
+                    resumed = True
+                    break
+            except OSError:
+                pass
+        try:
+            if page.is_closed():
+                return False
+            if not _blocked(page.evaluate(STATE)):
+                quiet += 1
+                if quiet >= 2:
+                    resumed = True
+                    break
+            else:
+                quiet = 0
+        except Exception:
+            pass
+        try:
+            page.wait_for_timeout(1000)
+        except Exception:
+            time.sleep(1)
+    if resumed and on_resume:
+        try:
+            on_resume()
+        except Exception:
+            pass
+    return resumed
+
+
+def _park_on_challenge(page, browser, blocked: str) -> str:
+    """Raise the challenge window and explain how to continue.
+
+    The page is left exactly where it is: closing the tab or navigating away
+    would destroy the only place where the user can complete the check.
+    """
+    try:
+        bring_page_to_front(page, getattr(browser, 'profile', ''))
+    except Exception:
+        pass
+    return blocked.rstrip('。') + '。验证窗口已切到前台，请完成滑块后回到工作台，再点一次读取。'
+
+
 def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str = '',
-         folder_index=None, platform: str = '', debug: str = '') -> dict:
+         folder_index=None, platform: str = '', debug: str = '',
+         wait_seconds: float = MANUAL_VERIFY_SECONDS, on_wait=None,
+         resume_path=None, on_resume=None, should_stop=None) -> dict:
     """Scroll the listing page and collect the video links it reveals."""
     def action():
         page = browser.page_for(url, navigate=True)
+        profile = getattr(browser, 'profile', '')
+        keep_open = False
         try:
             # A recycled tab can already be on this URL while showing another
             # pane (a Douyin folder stays on the same address). Reload it so the
@@ -467,6 +589,33 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
                 start = time.monotonic()
             deadline = start + SCAN_SECONDS
             rows: dict[str, dict] = {}
+
+            def wait_if_blocked(blocked: str) -> None:
+                nonlocal keep_open, start, deadline, warm
+                if '验证' not in blocked and '登录' not in blocked:
+                    raise ValueError(blocked)
+                if not _wait_for_manual_verification(
+                        page, wait_seconds, profile=profile, on_wait=on_wait,
+                        resume_path=resume_path, on_resume=on_resume,
+                        should_stop=should_stop,
+                        title_sink=getattr(browser, 'remember_title', None),
+                        reason=blocked):
+                    # Leave the tab on the challenge page. The next click can
+                    # focus it instead of losing the only window that can be
+                    # used to complete the platform check.
+                    keep_open = True
+                    if wait_seconds > 0:
+                        message = ('平台验证在等待时间内没有完成，本次读取已停止；'
+                                   '验证窗口仍然保留，完成滑块后重新开始一次即可。')
+                    else:
+                        message = ('平台要求人工验证（滑块/验证码），已把验证窗口切到前台；'
+                                   '请完成验证后回到工作台，再点一次这个读取按钮。')
+                    raise ValueError(message)
+                bring_page_to_front(page, profile)
+                start = time.monotonic()
+                deadline = start + SCAN_SECONDS
+                warm = min(deadline, start + WARM_SECONDS)
+
             # Both sites render their list client-side, so the first seconds are
             # a blank shell. Wait for a card before treating "no growth" as
             # the end of the list, otherwise a fast page reports zero videos.
@@ -476,7 +625,8 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
                 state = page.evaluate(STATE)
                 blocked = _blocked(state)
                 if blocked:
-                    raise ValueError(blocked)
+                    wait_if_blocked(blocked)
+                    continue
                 for row in page.evaluate(EXTRACT):
                     rows.setdefault(row['id'], row)
                 if rows:
@@ -515,7 +665,8 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
             while time.monotonic() < deadline:
                 blocked = _blocked(page.evaluate(STATE))
                 if blocked:
-                    raise ValueError(blocked)
+                    wait_if_blocked(blocked)
+                    continue
                 for row in page.evaluate(EXTRACT):
                     rows.setdefault(row['id'], row)
                 if len(rows) >= limit:
@@ -534,8 +685,11 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
         finally:
             # Park the tab on about:blank: the renderer stays warm for the next
             # read, and no platform page (or its video buffers) stays alive.
-            browser.release(page, keep=True)
-    return _browser_result(browser, action, SCAN_SECONDS + 45)
+            # A timed-out challenge is the exception: keep it visible so the
+            # user can finish the verification and retry.
+            if not keep_open:
+                browser.release(page, keep=True)
+    return _browser_result(browser, action, SCAN_SECONDS + max(MANUAL_VERIFY_SECONDS, wait_seconds) + 45)
 
 
 def bili_api_search(a, keyword: str, limit: int, pages: int, sort: str = '',
@@ -556,7 +710,7 @@ def bili_api_search(a, keyword: str, limit: int, pages: int, sort: str = '',
         except (OSError, http.cookiejar.CookieError):
             continue
     if not candidates:
-        raise ValueError('B 站搜索需要登录：没有找到 B 站登录 Cookie，请先在映格浏览器登录 B 站')
+        raise ValueError('B 站搜索需要登录：没有找到 B 站登录 Cookie，请先在LumaDesk浏览器登录 B 站')
     order = BILIBILI_SORTS.get(sort or 'comprehensive', 'totalrank')
     rows: dict[str, dict] = {}
     last_error = ''
@@ -631,7 +785,7 @@ def _read_douyin_folders(browser) -> dict:
                 state = page.evaluate(STATE)
                 blocked = _blocked(state)
                 if blocked:
-                    raise ValueError(blocked)
+                    raise ValueError(_park_on_challenge(page, browser, blocked))
                 for payload in list(payloads):
                     for row in parse_douyin_folders(payload):
                         rows.setdefault(row['id'] or row['name'], row)
@@ -687,18 +841,18 @@ def _read_bilibili_folders(browser, url: str) -> dict:
             state = page.evaluate(STATE)
             blocked = _blocked(state)
             if blocked:
-                raise ValueError(blocked)
+                raise ValueError(_park_on_challenge(page, browser, blocked))
             # A logged-out or banned space page drops /favlist entirely. Waiting
             # the full 18 s would only end in the same empty answer.
             if 'favlist' not in (state.get('url') or ''):
-                raise ValueError('B 站收藏夹页没有打开：需要先在映格浏览器登录 B 站（账号正常、未封禁），或直接粘贴带 fid= 的收藏夹链接')
+                raise ValueError('B 站收藏夹页没有打开：需要先在LumaDesk浏览器登录 B 站（账号正常、未封禁），或直接粘贴带 fid= 的收藏夹链接')
             start = time.monotonic()
             rows: dict[str, dict] = {}
             while time.monotonic() - start < 18:
                 state = page.evaluate(STATE)
                 blocked = _blocked(state)
                 if blocked:
-                    raise ValueError(blocked)
+                    raise ValueError(_park_on_challenge(page, browser, blocked))
                 for payload in list(payloads):
                     for row in parse_bilibili_folders(payload):
                         rows.setdefault(row['id'] or row['name'], row)
@@ -800,7 +954,7 @@ def profile_mentions(browser, url: str, platform: str = 'dy') -> dict:
                 state = page.evaluate(STATE)
                 blocked = _blocked(state)
                 if blocked:
-                    raise ValueError(blocked)
+                    raise ValueError(_park_on_challenge(page, browser, blocked))
                 data = page.evaluate(MENTION_EXTRACT)
                 if data.get('rows') or data.get('bio') or (state.get('text') or '').strip():
                     break
@@ -913,15 +1067,23 @@ def daily_package() -> dict:
 
 
 
-def queue_direct_videos(a, picked, output: str) -> list[str]:
-    """Queue plain download jobs without the batch/AI package pipeline."""
+def queue_direct_videos(a, picked, output: str, extract: bool = False,
+                        frames: dict | None = None) -> list[str]:
+    """Queue plain download jobs without the batch/AI package pipeline.
+
+    ``extract`` is only set by a follow-up plan that explicitly opted into
+    automatic keyframes; normal direct collection keeps its old behaviour.
+    """
     jobs = []
+    frame_options = frames or {}
     for index, item in enumerate(picked):
         title = (item.title.strip() or ('视频 %02d' % (index + 1)))[:120]
         job = a.new_job('download', '直接采集 · ' + title, output, item.url,
-                        {'video_saved': True, 'max_height': 0, 'collect_direct': True})
-        request = {'login': True, 'cookie_id': '', 'extract': False, 'frames_only': False,
-                   'max_height': 0, 'frames': {}, 'bundle': False}
+                        {'video_saved': True, 'max_height': 0, 'collect_direct': True,
+                         'frames': frame_options if extract else None})
+        request = {'login': True, 'cookie_id': '', 'extract': bool(extract),
+                   'frames_only': False, 'max_height': 0,
+                   'frames': frame_options, 'bundle': False}
         a.WORKERS.submit(a.guarded, job['id'],
                          lambda jid=job['id'], req=request: a.download_video(jid, req))
         jobs.append(job['id'])
@@ -982,10 +1144,18 @@ def auto_search(a, pipeline, jid: str, req: AutoSearchRequest) -> str:
                 break
             url = listing_url(platform, 'search', req.keyword, sort=req.sort,
                               page=page, publish=req.publish)
-            a.change(jid, message=f'读取第 {page} / {pages} 页搜索结果', progress=min(45, 8 + page * 8))
+            a.change(jid, message=f'读取第 {page} / {pages} 页搜索结果；'
+                                     '如出现验证码，验证窗口会自动切到前台，完成后会继续',
+                     progress=min(45, 8 + page * 8))
             try:
-                result = scan(a.BROWSER, url, remaining, platform=platform,
-                              debug=str(base / f'扫描诊断-第{page}页.txt'))
+                result = scan(
+                    a.BROWSER, url, remaining, platform=platform,
+                    debug=str(base / f'扫描诊断-第{page}页.txt'),
+                    wait_seconds=VERIFY_JOB_SECONDS,
+                    resume_path=a.DATA / 'collect-resume',
+                    should_stop=lambda: a.EVENTS[jid].is_set(),
+                    on_wait=lambda message: a.change(jid, status='waiting', message=message),
+                    on_resume=lambda: a.change(jid, status='running', message='验证已完成，继续读取搜索结果'))
             except ValueError:
                 if page == 1:
                     raise
@@ -1092,6 +1262,23 @@ def install(app, a, pipeline):
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
 
+    @app.post('/api/collect/verify')
+    def collect_verify():
+        """Focus the browser window already sitting on a platform challenge."""
+        try:
+            return a.BROWSER.focus()
+        except Exception as exc:
+            raise HTTPException(503, '打开验证窗口失败：' + str(exc)[:160])
+
+    @app.post('/api/collect/resume')
+    def collect_resume():
+        """Tell a parked keyword batch that the manual check is finished."""
+        try:
+            (a.DATA / 'collect-resume').write_text('resume', encoding='utf-8')
+        except OSError as exc:
+            raise HTTPException(503, '无法通知采集引擎：' + str(exc)[:160]) from exc
+        return {'message': '已通知引擎继续；如果验证还没完成，它会再等一会儿验证结果。'}
+
     @app.get('/api/collect/preflight')
     def collect_preflight(platform: str = 'dy', keyword: str = '', sort: str = '',
                           publish: str = '', incremental: bool = False):
@@ -1104,10 +1291,11 @@ def install(app, a, pipeline):
             ok = cookies > 0
             checks.append({'name': 'B 站登录材料', 'ok': ok, 'detail': f'找到 {cookies} 份 B 站 Cookie'})
             if not ok:
-                warnings.append('没有找到 B 站登录 Cookie；请先在映格浏览器登录 B 站，否则搜索会失败。')
+                warnings.append('没有找到 B 站登录 Cookie；请先在LumaDesk浏览器登录 B 站，否则搜索会失败。')
         else:
             checks.append({'name': '抖音可见浏览器', 'ok': True, 'detail': '将由可见浏览器读取搜索结果'})
-            warnings.append('抖音搜索需要登录态；遇到滑块或验证码时请在可见浏览器人工完成，程序不会绕过验证。')
+            warnings.append('抖音搜索需要登录态；遇到滑块或验证码时程序会把验证窗口切到前台并等待约 5 分钟，'
+                            '完成后自动继续；也可点任务上的“我已完成验证，继续”。程序不会绕过验证。')
         try:
             free = shutil.disk_usage(str(a.DATA)).free
             disk_ok = free >= 500 * 1024 * 1024
@@ -1167,7 +1355,7 @@ def install(app, a, pipeline):
         elif req.platform == 'dy':
             hint = '没有读到收藏夹。可以直接点“读取清单”走“全部视频”，读取全部收藏。'
         else:
-            hint = ('没有读到收藏夹。B 站收藏夹需要先在映格浏览器登录（账号正常、未封禁）；'
+            hint = ('没有读到收藏夹。B 站收藏夹需要先在LumaDesk浏览器登录（账号正常、未封禁）；'
                     '也可以直接把带 fid= 的收藏夹链接粘到“目标”里读取，默认收藏夹也一样。')
         return {'folders': folders, 'count': len(folders), 'page': result['page'],
                 'elapsed': result['elapsed'], 'hint': hint}
@@ -1197,7 +1385,7 @@ def install(app, a, pipeline):
         try:
             result = scan(a.BROWSER, url, req.limit, folder=req.folder,
                           folder_name=req.folder_name, folder_index=req.folder_index,
-                          platform=req.platform)
+                          platform=req.platform, wait_seconds=0)
         except ValueError as exc:
             hint = ''
             if req.source == 'fav' and req.platform == 'bili' and 'fid=' not in (req.target or ''):

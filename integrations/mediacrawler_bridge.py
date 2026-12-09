@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import re
 import sys
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from manual_gate import attach_manual_gate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +71,19 @@ async def run(payload):
             targets.append(target)
     if payload['mode'] == 'detail':
         targets = targets[:payload['max_items']]
+    # A challenge only exists on a page that actually renders one.  Prefer the
+    # first target (video/profile/search) over the site root: the root often
+    # stays normal while the specific resource is the one under risk control.
+    challenge_urls = []
+    if platform == 'dy':
+        first_url = next((t for t in targets if t.startswith('http')), '')
+        if first_url:
+            challenge_urls.append(first_url)
+        elif targets:
+            challenge_urls.append('https://www.douyin.com/search/' + quote(str(targets[0])))
+        challenge_urls.append('https://www.douyin.com/')
+    else:
+        challenge_urls.append('https://www.bilibili.com/')
     if platform == 'dy':
         from media_platform.douyin import DouYinCrawler
         engine_class = DouYinCrawler
@@ -92,12 +105,16 @@ async def run(payload):
 
         async def create_douyin_client(self, *args, **kwargs):
             client = await super().create_douyin_client(*args, **kwargs)
-            attach_manual_gate(client, self.browser_context, self.context_page, payload['control_path'])
+            attach_manual_gate(client, self.browser_context, self.context_page, payload['control_path'],
+                               profile=str(profile), challenge_urls=challenge_urls,
+                               home_url='https://www.douyin.com/')
             return client
 
         async def create_bilibili_client(self, *args, **kwargs):
             client = await super().create_bilibili_client(*args, **kwargs)
-            attach_manual_gate(client, self.browser_context, self.context_page, payload['control_path'])
+            attach_manual_gate(client, self.browser_context, self.context_page, payload['control_path'],
+                               profile=str(profile), challenge_urls=challenge_urls,
+                               home_url='https://www.bilibili.com/')
             return client
 
         async def download_media(self, *args, **kwargs):

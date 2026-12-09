@@ -292,7 +292,7 @@ class Sources:
             except RuntimeError: pass
 
     def start_picker(self, kind):
-        if kind not in ('files','folder','fonts'): raise HTTPException(400,'未知选择器类型')
+        if kind not in ('files','folder','fonts','attachments'): raise HTTPException(400,'未知选择器类型')
         key = secrets.token_hex(16)
         if os.name == 'nt':
             setup = ("Add-Type -AssemblyName System.Windows.Forms;[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
@@ -300,6 +300,8 @@ class Sources:
                      "$o=New-Object VDPickerOwner;$t=New-Object System.Windows.Forms.Timer;$t.Interval=150;$t.add_Tick({if([VDPickerOwner]::RaiseDialog()){$t.Stop()}});$t.Start();")
             if kind=='files':
                 command = setup + "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$true;$d.Title='选择多个视频';$d.Filter='视频|*.mp4;*.mkv;*.mov;*.webm;*.avi;*.flv;*.m4v;*.ts;*.m2ts';if($d.ShowDialog()-eq 'OK'){$d.FileNames|ConvertTo-Json -Compress};$t.Dispose();$d.Dispose()"
+            elif kind=='attachments':
+                command = setup + "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$true;$d.Title='选择要附加给 AI 的文档、图片或音视频';$d.Filter='文档与资料|*.doc;*.docx;*.pdf;*.txt;*.md;*.rtf;*.csv;*.xls;*.xlsx;*.ppt;*.pptx;*.json;*.xml|图片|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.tif;*.tiff;*.heic;*.heif|音视频|*.mp4;*.mov;*.mkv;*.webm;*.avi;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg|所有文件|*.*';if($d.ShowDialog()-eq 'OK'){$d.FileNames|ConvertTo-Json -Compress};$t.Dispose();$d.Dispose()"
             elif kind=='fonts':
                 command = setup + "$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$false;$d.Title='选择字幕字体';$d.Filter='字体文件|*.ttf;*.otf;*.ttc';if($d.ShowDialog()-eq 'OK'){$d.FileNames|ConvertTo-Json -Compress};$t.Dispose();$d.Dispose()"
             else:
@@ -307,7 +309,7 @@ class Sources:
             encoded = base64.b64encode(command.encode('utf-16le')).decode()
             args = [str(Path(os.environ.get('SystemRoot','C:/Windows'))/'System32/WindowsPowerShell/v1.0/powershell.exe'),'-NoProfile','-STA','-EncodedCommand',encoded]
         else:
-            call = 'askopenfilenames' if kind=='files' else 'askdirectory'
+            call = 'askopenfilenames' if kind in ('files','attachments') else 'askdirectory'
             args = [sys.executable,'-c',f'import tkinter as t,json;from tkinter import filedialog;r=t.Tk();r.withdraw();print(json.dumps(filedialog.{call}()));r.destroy()']
         proc = subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         record = self.dialogs[key] = {'status':'pending','paths':[],'process':proc}

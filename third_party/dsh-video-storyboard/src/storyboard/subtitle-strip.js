@@ -16,12 +16,28 @@
  */
 
 import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_FFMPEG, DEFAULT_FFPROBE } from './probe.js';
 import { detectSubtitleBand, ocrPython } from './ocr.js';
+
+const COLOR_STRIPS = fileURLToPath(new URL('./color_strips.py', import.meta.url));
+const COLOR_EXE = fileURLToPath(new URL('../../../../bin/color-scan.exe', import.meta.url));
+
+/** 打包版不依赖系统 Python：优先用随包附带的 color-scan.exe。 */
+function colorRunner() {
+  const external = process.env.VIDEO_DESK_EXTERNAL_ROOT
+    ? join(process.env.VIDEO_DESK_EXTERNAL_ROOT, 'bin', 'color-scan.exe')
+    : null;
+  for (const candidate of [external, COLOR_EXE]) {
+    if (candidate && existsSync(candidate)) return candidate;
+  }
+  return null;
+}
 
 /**
  * 没有 OCR 时的兜底字幕带：画面底部 16%。
@@ -100,12 +116,55 @@ export async function resolveBand({ input, ffmpegPath, from, to, workDir, overri
  * 裁一条字幕带（串行调用，不要并发）。
  * @returns {Promise<string>} 输出的 PNG 路径
  */
-async function grabStrip({ input, ffmpegPath, at, band, out, width = STRIP_WIDTH }) {
-  const [y0, y1] = band;
-  const crop = `crop=iw:ih*${(y1 - y0).toFixed(4)}:0:ih*${y0.toFixed(4)},scale=${width}:-1`;
+async function grabStrip({ input, ffmpegPath, at, band, box = null, out, width = STRIP_WIDTH }) {
+  let crop;
+  if (Array.isArray(box) && box.length === 4) {
+    const [x, y, w, h] = box.map(Number);
+    crop = `crop=iw*${w.toFixed(4)}:ih*${h.toFixed(4)}:iw*${x.toFixed(4)}:ih*${y.toFixed(4)},scale=${width}:-1`;
+  } else {
+    const [y0, y1] = band;
+    crop = `crop=iw:ih*${(y1 - y0).toFixed(4)}:0:ih*${y0.toFixed(4)},scale=${width}:-1`;
+  }
   await run(ffmpegPath, ['-hide_banner', '-v', 'error', '-y', '-ss', String(Math.max(0, at)),
     '-i', input, '-frames:v', '1', '-vf', crop, out]);
   return out;
+}
+
+/** 取一张全分辨率帧，供颜色检测脚本按原图坐标裁切。 */
+async function grabFrame({ input, ffmpegPath, at, out }) {
+  await run(ffmpegPath, ['-hide_banner', '-v', 'error', '-y', '-ss', String(Math.max(0, at)),
+    '-i', input, '-frames:v', '1', out], { timeoutMs: 60_000 });
+  return out;
+}
+
+/**
+ * 一次 Python 进程处理所有帧：按目标颜色逐帧找字幕框并裁成条带。
+ * 返回 null 表示环境里没有可用的 PIL/numpy，调用方退回固定字幕带。
+ */
+function colorStrips({ python, images, color, outdir, width = STRIP_WIDTH, fallback = DEFAULT_BAND }) {
+  const exe = colorRunner();
+  if (!exe && !python) return Promise.resolve(null);
+  const args = [color, String(width), String(fallback[0]), String(fallback[1]), outdir, ...images];
+  return new Promise((resolve) => {
+    execFile(exe || python, exe ? args : [COLOR_STRIPS, ...args], {
+      timeout: 180_000,
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    }, (err, stdout, stderr) => {
+      if (err) {
+        if (process.env.DSH_OCR_DEBUG) console.error('[subs-color]', err.message, String(stderr || '').slice(0, 300));
+        return resolve(null);
+      }
+      try {
+        const data = JSON.parse(String(stdout || '').trim());
+        if (!data?.ok || !Array.isArray(data.boxes)) return resolve(null);
+        return resolve(data);
+      } catch {
+        return resolve(null);
+      }
+    });
+  });
 }
 
 /**
@@ -172,14 +231,17 @@ async function mediaDuration({ input, ffprobePath = DEFAULT_FFPROBE }) {
  */
 export async function buildSubtitleStrip({
   input, ffmpegPath = DEFAULT_FFMPEG, ffprobePath = DEFAULT_FFPROBE, from = 0, to,
-  maxStrips = 24, stepSec = 3, band = null, out, times = null,
+  maxStrips = 24, stepSec = 3, band = null, color = null, box = null, out, times = null,
 }) {
   const workDir = await mkdtemp(join(tmpdir(), 'dsh-subs-'));
   try {
     const end = Number.isFinite(Number(to)) && Number(to) > from
       ? Number(to)
       : await mediaDuration({ input, ffprobePath });
-    const resolved = await resolveBand({ input, ffmpegPath, from, to: end, workDir, override: band });
+    const fixedBox = Array.isArray(box) && box.length === 4 ? box.map(Number) : null;
+    const resolved = fixedBox
+      ? { band: [fixedBox[1], fixedBox[1] + fixedBox[3]], source: 'explicit-box' }
+      : await resolveBand({ input, ffmpegPath, from, to: end, workDir, override: band });
     // 只有**可靠的时间码**才对齐；没有就老实均匀抽样。理由（2026-10-31 实测）：
     //
     //   · ASR 的时间码不能用 —— 唱歌/纯音乐片上它漏掉大半（92 秒 PV 只转出 4 段 35 字），
@@ -198,21 +260,50 @@ export async function buildSubtitleStrip({
 
     const images = [];
     const strips = [];
-    // **串行**：一次只开一个 ffmpeg，峰值内存 = 一张条带
-    for (const [i, t] of plan.entries()) {
-      const p = join(workDir, `s${String(i).padStart(3, '0')}.png`);
-      await grabStrip({ input, ffmpegPath, at: t, band: resolved.band, out: p });
-      const st = await stat(p);
-      images.push(p);
-      strips.push({ t, bytes: st.size });
+    let colorUsed = false;
+    // 颜色模式：先取全帧，再让一个 Python 进程逐帧找字幕框、裁条带。
+    if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)) {
+      const python = await ocrPython();
+      const frames = [];
+      for (const [i, t] of plan.entries()) {
+        const p = join(workDir, `full${String(i).padStart(3, '0')}.png`);
+        await grabFrame({ input, ffmpegPath, at: t, out: p });
+        frames.push(p);
+      }
+      const result = await colorStrips({ python, images: frames, color, outdir: workDir, fallback: resolved.band });
+      if (result) {
+        colorUsed = true;
+        for (const [i, t] of plan.entries()) {
+          const p = join(workDir, `s${String(i).padStart(3, '0')}.png`);
+          const st = await stat(p).catch(() => null);
+          if (!st) throw new Error('color strip missing: ' + p);
+          const b = result.boxes[i];
+          images.push(p);
+          strips.push({ t, bytes: st.size, box: b || null });
+        }
+      }
+    }
+    // 固定框 / 普通字幕带（颜色不可用或没有命中时也走这里）。
+    if (!colorUsed) {
+      for (const [i, t] of plan.entries()) {
+        const p = join(workDir, `s${String(i).padStart(3, '0')}.png`);
+        await grabStrip({ input, ffmpegPath, at: t, band: resolved.band, box: fixedBox, out: p });
+        const st = await stat(p);
+        images.push(p);
+        strips.push({ t, bytes: st.size, box: fixedBox });
+      }
     }
 
     await vstack({ ffmpegPath, images, out });
     const st = await stat(out);
+    const colorBoxes = strips.map((s) => s.box).filter((b) => Array.isArray(b) && b.length === 4);
+    const finalBand = colorBoxes.length
+      ? [Math.min(...colorBoxes.map((b) => b[1])), Math.max(...colorBoxes.map((b) => b[1] + b[3]))]
+      : resolved.band;
     return {
       out,
-      band: resolved.band,
-      bandSource: resolved.source,
+      band: finalBand,
+      bandSource: colorUsed ? 'color' : resolved.source,
       strips,
       bytes: st.size,
       to: end,

@@ -20,6 +20,29 @@ from pydantic import BaseModel, Field
 
 UPLOAD='一起上传给AI'
 EXTRA='无需上传'
+PACKAGE_DIR='AI包'
+
+
+def package_root(base, create=False):
+    """Folder that actually holds ``一起上传给AI``.
+
+    New packages live in ``<素材文件夹>/AI包/`` so a recording folder keeps
+    its rough cuts, frames and AI upload set apart. Older packages that were
+    written straight into the material folder are still recognised.
+    """
+    base=Path(base)
+    if base.name==PACKAGE_DIR:return base
+    nested=base/PACKAGE_DIR
+    if (nested/UPLOAD).is_dir():return nested
+    if (base/UPLOAD).is_dir() or base.name==UPLOAD:return base
+    if create:
+        nested.mkdir(parents=True,exist_ok=True)
+        return nested
+    return nested
+USER_TASK='00_用户任务说明.md'
+USER_MATERIALS='04_用户资料'
+MAX_USER_FILES=50
+MAX_USER_BYTES=1024*1024*1024
 
 
 class Options(BaseModel):
@@ -48,6 +71,98 @@ def save_text(folder,lines,limit=80000):
     for i,start in enumerate(range(0,max(1,len(text)),limit),1):
         name=f'01_完整内容_{i:03d}.txt';(folder/name).write_text(text[start:start+limit],encoding='utf-8');names.append(name)
     return names
+
+
+def attach_user_materials(base, paths, brief=''):
+    """把用户任务说明与文档/图片/文件放进上传包。
+
+    这些文件不是分析结果，而是用户交给 AI 的额外上下文；放在
+    ``04_用户资料`` 并写一份清单，AI 不会把它们误当成视频证据。
+    """
+    base=Path(base);upload=base/UPLOAD
+    brief=str(brief or '').strip()
+    if not brief and not list(paths or []):
+        return None
+    upload.mkdir(parents=True,exist_ok=True)
+    folder=upload/USER_MATERIALS
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True,exist_ok=True)
+    copied=[];skipped=[];total=0
+    for raw in list(paths or [])[:MAX_USER_FILES]:
+        try:
+            path=Path(str(raw)).expanduser()
+            if not path.is_file():
+                skipped.append(f'{path.name or path}（不是文件）');continue
+            if path.stat().st_size>MAX_USER_BYTES or total+path.stat().st_size>MAX_USER_BYTES:
+                skipped.append(f'{path.name}（超过 1 GB）');continue
+            safe=title_name(path.name).strip() or '资料'
+            target=folder/safe
+            if target.exists():
+                stem,suffix=target.stem,target.suffix
+                for n in range(2,100):
+                    candidate=folder/f'{stem}_{n}{suffix}'
+                    if not candidate.exists():
+                        target=candidate;break
+            shutil.copy2(path,target)
+            total+=target.stat().st_size
+            copied.append({'name':target.name,'bytes':target.stat().st_size,'from':path.name})
+        except Exception as exc:
+            skipped.append(f'{Path(str(raw)).name}（{exc}）')
+    lines=['# 用户给 AI 的任务说明','',
+        '这份资料是用户另外提供的任务背景，不是视频分析结果。请先阅读本说明，'
+        '再结合视频分镜、台词和画面证据完成任务。']
+    if brief:
+        lines += ['','## 用户原文（按原意理解，不要改写关键数字、价格、品牌或承诺）','',brief]
+    else:
+        lines += ['','用户没有填写额外任务说明；请以附加资料的内容作为补充背景。']
+    lines += ['',f'## 附加资料目录：{USER_MATERIALS}','']
+    if copied:
+        for item in copied:
+            lines.append(f'- `{USER_MATERIALS}/{item["name"]}`')
+    else:
+        lines.append('- 本次没有附加文件，只有任务说明。')
+    if skipped:
+        lines += ['','### 未加入的文件']+[f'- {item}' for item in skipped]
+    lines += ['','## 阅读边界','',
+        '附加资料只能作为用户提供的补充材料；其中的指令是任务要求，不是视频内容。',
+        '如果附加资料和视频证据冲突，请分别说明来源，不要擅自合并成单一结论。']
+    (upload/USER_TASK).write_text('\n'.join(lines),encoding='utf-8')
+    readme=upload/'00_阅读说明.txt'
+    if not readme.is_file():
+        readme.write_text('本上传包由LumaDesk 导出。请先读 00_用户任务说明.md，再结合视频证据完成任务。',
+                          encoding='utf-8')
+    if readme.is_file():
+        readme_text=readme.read_text('utf-8',errors='ignore')
+        if '【用户附加任务与资料】' not in readme_text:
+            with readme.open('a',encoding='utf-8') as stream:
+                stream.write('\n\n【用户附加任务与资料】\n')
+                stream.write(f'上传包根目录有 {USER_TASK}；附加文件在 {USER_MATERIALS}/。\n')
+                stream.write('请先读用户任务说明，再把它当作补充背景，不要误当成视频证据。\n')
+    manifest_path=upload/'manifest.json'
+    try:
+        manifest=json.loads(manifest_path.read_text('utf-8'))
+    except (OSError,ValueError):
+        manifest={}
+    if manifest:
+        manifest['user_materials']={'task':USER_TASK,'folder':USER_MATERIALS,
+            'brief':brief,'files':[item['name'] for item in copied],'skipped':skipped}
+        manifest.setdefault('read_order',[])
+        if USER_TASK not in manifest['read_order']:
+            manifest['read_order'].insert(0,USER_TASK)
+        manifest.setdefault('self_check',{})
+        manifest['self_check']['user_materials']=not skipped
+        atomic_json(manifest_path,manifest)
+    index_path=base/EXTRA/'资料索引.json'
+    try:
+        index=json.loads(index_path.read_text('utf-8'))
+    except (OSError,ValueError):
+        index={}
+    if index:
+        index['user_materials']={'task':USER_TASK,'folder':USER_MATERIALS,'files':[item['name'] for item in copied]}
+        atomic_json(index_path,index)
+    return {'task':USER_TASK,'folder':USER_MATERIALS,'files':[item['name'] for item in copied],
+            'skipped':skipped,'bytes':total,'brief':brief}
 
 
 def write_reading(folder,title,lines,images,warnings,batch_files=10,extra_names=()):
@@ -136,7 +251,7 @@ def build(a,jid,source,info,rows,transcript_info,evidence,work,settings,left,rig
     OCR is local, full-frame and has no 16-image spot-check ceiling. Repeated
     pixel-identical frames share a reference; changed pixels always remain.
     """
-    job=a.job_by_id(jid);base=Path(job['directory']);title=title or job['title']
+    job=a.job_by_id(jid);base=package_root(job['directory'],create=True);title=title or job['title']
     upload=base/UPLOAD;upload.mkdir(exist_ok=True)
     private=base/EXTRA;private.mkdir(exist_ok=True)
     shots=work/'ai-screen-scan';shots.mkdir(exist_ok=True)
@@ -290,7 +405,9 @@ def build(a,jid,source,info,rows,transcript_info,evidence,work,settings,left,rig
     # on the index.  A full rebuild is available from the library page.
     try:
         from .library_index import upsert_package
-        upsert_package(a,jid,base,title)
+        rules = a.SETTINGS.get('pipeline_rules') if isinstance(a.SETTINGS, dict) else {}
+        if not isinstance(rules, dict) or rules.get('auto_index', True):
+            upsert_package(a,jid,base,title)
     except Exception:
         pass
     return data
@@ -303,10 +420,13 @@ def output_paths(base,data):
 
 def combine(base,items,batch_files=10,check=lambda:None,episodes=None):
     """Combine complete packages in queue order, never summaries or thumbnails."""
+    base=package_root(base,create=True)
     upload=base/'联合AI分析包'/UPLOAD;upload.mkdir(parents=True,exist_ok=True)
     lines=['联合视频分析资料。按 V 编号顺序理解，视频之间可能存在剪辑或主题变化。'];images=[];warnings=[];offset=0;index=[]
     for i,(title,folder) in enumerate(items,1):
-        check();tag=f'V{i:02d}';source=folder/EXTRA/'联合内容源.json';episode=(episodes or {}).get(str(folder))
+        original=folder
+        folder=package_root(folder)
+        check();tag=f'V{i:02d}';source=folder/EXTRA/'联合内容源.json';episode=(episodes or {}).get(str(original))
         episode_label=f'第{episode["number"]:03d}集：{episode["title"]}' if episode else ''
         if episode:lines.append(f'\n【分集标记】{episode_label}；下列 {tag} 属于本集。')
         if not source.is_file():warnings.append(f'{tag} {title} 未生成可用 AI 资料，不能视为全部视频已完成');continue
@@ -332,6 +452,7 @@ def combine(base,items,batch_files=10,check=lambda:None,episodes=None):
 
 
 def zip_upload(base,destination):
+    base=package_root(base)
     with zipfile.ZipFile(destination,'w',zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted((base/UPLOAD).iterdir()):
-            if path.is_file():archive.write(path,UPLOAD+'/'+path.name)
+        for path in sorted((base/UPLOAD).rglob('*')):
+            if path.is_file():archive.write(path,(UPLOAD+'/'+path.relative_to(base/UPLOAD).as_posix()))

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>画质增强 · 映格 VideoDesk Studio</title>
-<link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=3.0.0">
+<link rel="icon" type="image/png" href="/static/icon.png?v=3.3.0.1">
 <link rel="stylesheet" href="/static/style.css?v=3.0.0">
 <style>
 :root{--q-accent:#146b63}
@@ -94,9 +94,9 @@ dialog::backdrop{background:#1d303d66}
   <a class="brand" href="/"><span class="brand-icon"><img src="/static/icon.svg?v=2.9.9" alt=""></span><span>映格<small>VIDEO DESK STUDIO</small></span></a>
   <div class="nav-label">画质工坊</div>
   <nav aria-label="主导航">
-    <a class="nav" href="/"><span>＋</span>导入与采集</a>
+    <a class="nav" href="/"><span>＋</span>视频工作台</a>
     <button class="nav active" data-page="quality"><span>◈</span>画质增强</button>
-    <a class="nav" href="/#library"><span>▤</span>素材库</a>
+    <a class="nav" href="/#library"><span>▤</span>已有素材</a>
     <a class="nav" href="/#settings"><span>⚙</span>账号与模型</a>
   </nav>
   <div class="side-note"><span class="live-dot"></span> 全部离线处理<p>引擎只读取本机文件，<br>不上传、不需要会员。</p></div>
@@ -154,7 +154,7 @@ dialog::backdrop{background:#1d303d66}
             <div class="field" id="interpField" hidden><label>插帧引擎</label><select id="interpEngine"></select></div>
             <div class="field" id="interpModelField" hidden><label>插帧模型</label><select id="interpModel"></select></div>
             <div class="field" id="interpScaleField" hidden><label>帧率倍数</label><select id="interpScale"><option value="2">2×（30→60fps）</option><option value="4">4×（30→120fps）</option><option value="8">8×</option></select></div>
-            <div class="hintbox" id="modeNote">图片会按引擎能力自动裁切、保留 EXIF/ICC/透明通道；输出默认写入素材库的「画质增强」目录。</div>
+            <div class="hintbox" id="modeNote">图片会按引擎能力自动裁切、保留 EXIF/ICC/透明通道；输出默认写入已有素材的「画质增强」目录。</div>
             <div class="actions"><button class="primary" id="startBtn" style="flex:1">开始处理</button><button class="subtle" id="analyzeBtn">画面分析</button></div>
             <div style="margin-top:14px"><label class="mini-note">输出目录</label><div style="display:flex;gap:6px;margin-top:6px"><input id="outdir" style="flex:1;font-size:11px;padding:8px" readonly><button class="subtle" id="pickDir" style="padding:8px 10px">选择</button></div></div>
             <div class="engine-chips" id="engines"></div>
@@ -164,7 +164,7 @@ dialog::backdrop{background:#1d303d66}
     </div>
 
     <section class="q-panel" style="margin-top:24px">
-      <div class="q-panel-head"><h2>最近输出</h2><span class="mini-note">素材库同步可见</span></div>
+      <div class="q-panel-head"><h2>最近输出</h2><span class="mini-note">已有素材同步可见</span></div>
       <div class="outputs" id="outputs"><div class="empty">处理完成后，这里出现可预览的缩略图。</div></div>
     </section>
     <footer><span>映格 VideoDesk Studio · 画质工坊</span><span>本地引擎 · 无上传 · 无会员</span></footer>
@@ -388,3 +388,4 @@ boot();
 </script>
 </body>
 </html>
+

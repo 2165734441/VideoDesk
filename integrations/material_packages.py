@@ -75,6 +75,8 @@ def issue(warning):
 
 def health(folder, fallback=None):
     folder=Path(folder)
+    if folder.name not in (UPLOAD,'AI包') and (folder/'AI包'/UPLOAD).is_dir():
+        folder=folder/'AI包'
     upload=folder if folder.name==UPLOAD else folder/UPLOAD
     base=upload.parent
     report=read_json(base/EXTRA/'资料索引.json',json.loads(json.dumps(fallback or {}))) or {}
@@ -244,7 +246,7 @@ class Materials:
                 root=Path(job['directory'])
                 if job.get('materials_deleted') or job.get('superseded_by'):
                     retired.add(str(root));continue
-                if job.get('ai_package') or (root/UPLOAD).is_dir():
+                if job.get('ai_package') or (ai_package.package_root(root)/UPLOAD).is_dir():
                     key=self.register(root)
                     if key in self.relocations:
                         relocated=self.relocations[key]
@@ -280,6 +282,8 @@ class Materials:
             root=Path(value.strip().strip('"')).expanduser()
             if not root.is_absolute() or not root.is_dir():skipped.append({'path':str(root),'reason':'文件夹不存在'});continue
             if any(linked(p) for p in (root,*root.parents)):skipped.append({'path':str(root),'reason':'不导入链接目录'});continue
+            if (root/UPLOAD).is_dir() or (root/'AI包'/UPLOAD).is_dir():
+                found.append(root);continue
             count=0
             for current,dirs,_ in os.walk(root,followlinks=False):
                 count+=1
@@ -364,7 +368,7 @@ def install(app,a):
         except (ValueError,OSError) as exc:raise HTTPException(422,str(exc))
     @app.get('/api/materials/{key}/preview/{name:path}')
     def preview(key:str,name:str):
-        root=service.get(key);upload=root if root.name==UPLOAD else root/UPLOAD
+        root=ai_package.package_root(service.get(key));upload=root if root.name==UPLOAD else root/UPLOAD
         try:path=safe(upload,name)
         except ValueError as exc:raise HTTPException(400,str(exc))
         if not path.is_file():raise HTTPException(404,'文件不存在')

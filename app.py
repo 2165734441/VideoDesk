@@ -33,10 +33,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import imageio_ffmpeg
-from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, quality
+from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, quality, quicktools, discovery, audio_library, followup
+from integrations.verify_window import raise_window
 
 ROOT = Path(os.environ.get('VIDEO_DESK_APP_ROOT') or Path(__file__).resolve().parent)
 VERSION = json.loads((ROOT/'version.json').read_text('utf-8'))['version']
+FROZEN = bool(getattr(sys, 'frozen', False))
+# 打包后 ROOT 是 _internal（PyInstaller 的 _MEIPASS），用户可见的包根目录是
+# EXTERNAL_ROOT。默认输出必须落在后者，替换 _internal 时才不会连素材一起丢。
+EXTERNAL_ROOT = Path(os.environ.get('VIDEO_DESK_EXTERNAL_ROOT') or ROOT)
+DEFAULT_OUTPUT = Path(os.environ.get('VIDEO_DESK_DEFAULT_OUTPUT') or (EXTERNAL_ROOT / 'output'))
 DATA = Path(os.environ.get('VIDEO_DESK_DATA', str(ROOT / '.local')))
 DATA.mkdir(parents=True, exist_ok=True)
 # A signal left by the previous run must never shut down a fresh process.
@@ -67,8 +73,43 @@ def load_json(path, fallback):
         return fallback
 
 
-SETTINGS = load_json(DATA / 'settings.json', {'output': os.environ.get('VIDEO_DESK_DEFAULT_OUTPUT', str(ROOT / 'output'))})
-for item in load_jobs(DATA,SETTINGS['output']):
+def _portable_path(value):
+    """把旧版写进 _internal 的路径搬回用户可见的包根目录。
+
+    便携包从 3.2.7 起默认输出到包根 output/；旧数据、或用户把包换到别的
+    目录后，settings.json / jobs.json / quality-jobs.json 里仍可能是
+    ...\\_internal\\output\\...。这里只处理仍在当前 _MEIPASS 下的路径，
+    其他绝对路径原样保留。
+    """
+    if not FROZEN or not value:
+        return str(value or '')
+    raw = Path(value).expanduser()
+    try:
+        rel = raw.resolve().relative_to(ROOT.resolve())
+    except (OSError, ValueError):
+        parts = raw.parts
+        if '_internal' not in parts:
+            return str(value)
+        rel = Path(*parts[parts.index('_internal') + 1:])
+    return str(EXTERNAL_ROOT / rel)
+
+
+_settings_raw = load_json(DATA / 'settings.json', {})
+_settings_valid = isinstance(_settings_raw, dict)
+SETTINGS = dict(_settings_raw) if _settings_valid else {}
+# 文件存在但缺 output 时不能 KeyError：load_json 只在文件缺失/损坏时给默认值。
+SETTINGS.setdefault('output', str(DEFAULT_OUTPUT))
+if not str(SETTINGS.get('output') or '').strip():
+    SETTINGS['output'] = str(DEFAULT_OUTPUT)
+SETTINGS['output'] = _portable_path(SETTINGS['output'])
+if _settings_valid and SETTINGS != _settings_raw:
+    try:
+        atomic_json(DATA / 'settings.json', SETTINGS)
+    except Exception:
+        pass
+
+for item in load_jobs(DATA, SETTINGS['output']):
+    item['directory'] = _portable_path(item.get('directory'))
     if item['status'] in ('queued', 'running', 'recording', 'processing', 'waiting', 'waiting_source'):
         item.update(status='interrupted', message='上次服务已关闭。已保存的文件仍保留，可在素材中查看。')
     JOBS[item['id']] = item
@@ -163,13 +204,19 @@ def output_dir(value='') -> Path:
     return resolved
 
 
-def new_job(kind, title, output='', source='', options=None):
+def new_job(kind, title, output='', source='', options=None, directory=None):
     with LOCK:
         if REPAIR_PENDING:raise HTTPException(409,'修复已开始，请等待新的工作台页面打开后再提交任务')
     jid = uuid.uuid4().hex[:12]
     stamp = datetime.now(timezone(timedelta(hours=8))).strftime('%Y%m%d-%H%M%S')
-    dest = output_dir(output) / (stamp + '_' + jid)
-    dest.mkdir()
+    if directory:
+        # A quick tool writes into the material folder's own subfolder instead
+        # of creating a new dated job folder next to the source material.
+        dest = Path(directory)
+        dest.mkdir(parents=True, exist_ok=True)
+    else:
+        dest = output_dir(output) / (stamp + '_' + jid)
+        dest.mkdir()
     job = dict(id=jid, kind=kind, title=title, status='queued', message='排队中', progress=0,
                created=time.time(), updated=time.time(), directory=str(dest), source=source,
                options=options or {}, frames=0, files=[])
@@ -567,7 +614,24 @@ def crawl_platform(jid, req):
                     raise Cancelled()
                 waiting = control_path.is_file()
                 if waiting and job['status'] != 'waiting':
-                    change(jid, status='waiting', message='平台要求人工验证：请在采集浏览器处理后，点击“已完成验证，继续”。')
+                    detail = {}
+                    try:
+                        detail = json.loads(control_path.read_text('utf-8'))
+                    except (OSError, ValueError):
+                        detail = {}
+                    # The engine cannot foreground its own browser window from
+                    # a worker thread reliably; the workbench process can.
+                    try:
+                        raise_window(profile_hint=str(DATA / ('crawler-browser-' + req['platform'])))
+                    except Exception:
+                        pass
+                    if not detail.get('challenge'):
+                        message = ('平台接口要求安全验证，但网页端没有出现验证码。采集浏览器已切到前台：'
+                                   '请在其中登录或打开目标页处理，然后点“我已完成验证，继续”。')
+                    else:
+                        message = ('平台要求人工验证：验证窗口已切到前台，完成滑块后会自动继续；'
+                                   '也可以点“我已完成验证，继续”。')
+                    change(jid, status='waiting', message=message)
                 elif not waiting and job['status'] == 'waiting':
                     change(jid, status='running', message='人工验证后继续采集中')
             check_cancel(jid)
@@ -721,6 +785,11 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost
 
 @app.on_event('shutdown')
 def close_login_browser():
+    if getattr(app.state, 'followup', None):
+        app.state.followup.close()
+    else:
+        try: FOLLOWUP.close()
+        except Exception: pass
     LIVE.close()
     TRANSLATION.close()
     BROWSER.close()
@@ -786,7 +855,9 @@ def runtime_status():
 def runtime_repair():
     global REPAIR_PENDING
     if os.environ.get('VIDEO_DESK_LAUNCHER')!='1':
-        raise HTTPException(409,'请使用新版 EXE 启动器进行检测并修复')
+        mode = '当前便携版没有附带启动器' if FROZEN else '当前由源码启动'
+        raise HTTPException(409,
+            f'{mode}，无法自动检测并修复组件。请使用新版 EXE 启动器，或重新解压完整便携包；账号、设置和素材不会被删除。')
     # The launcher repeats this check immediately before stopping its server.
     with LOCK:
         if any(j['status'] in ('queued','running','recording','processing','waiting','waiting_source') for j in JOBS.values()):
@@ -794,7 +865,7 @@ def runtime_repair():
         if not REPAIR_PENDING:
             (DATA/'repair.request').write_text('repair',encoding='ascii')
             REPAIR_PENDING=True
-    return {'ok':True,'message':'修复将重启工作台并自动打开新页面，请保留系统托盘中的映格。账号、设置与素材会保留。'}
+    return {'ok':True,'message':'修复将重启工作台并自动打开新页面，请保留系统托盘中的LumaDesk。账号、设置与素材会保留。'}
 
 
 @app.get('/api/third-party/mediacrawler-license')
@@ -1099,6 +1170,12 @@ async def pick_video():
     return await legacy_picker('files')
 
 
+@app.post('/api/pick-attachments')
+async def pick_attachments():
+    """给 AI 分析包附加文档、图片、表格或音视频。"""
+    return await legacy_picker('attachments')
+
+
 @app.post('/api/upload-video')
 async def upload_video(file: UploadFile = File(...), output: str = Form('')):
     ext=Path(file.filename or '').suffix.lower()
@@ -1301,11 +1378,32 @@ def resume(jid: str):
         return BATCH_PIPELINE.retry(jid)
     if job['kind'] == 'analysis':
         return ANALYSIS_ENGINE.resume(jid)
+    if job['kind'] == 'collect' and job['status'] == 'waiting':
+        (DATA / 'collect-resume').write_text('resume', encoding='utf-8')
+        return {'message': '已通知采集引擎继续；验证完成后会自动读取'}
     if job['kind'] != 'crawler' or job['status'] != 'waiting':
         raise HTTPException(409, '当前任务没有等待人工验证')
     control_path = DATA / ('crawler-' + jid + '-control.json')
     control_path.with_suffix('.resume').write_text('resume', encoding='utf-8')
     return {'message': '已通知采集引擎继续'}
+
+
+@app.post('/api/jobs/{jid}/verify')
+def verify_window(jid: str):
+    """Raise the browser window that is waiting for a manual platform check."""
+    job = job_by_id(jid)
+    if job['kind'] == 'crawler':
+        platform = (job.get('options') or {}).get('platform', 'dy')
+        found = raise_window(profile_hint=str(DATA / ('crawler-browser-' + platform)))
+        if not found:
+            found = raise_window(title_hint='抖音' if platform == 'dy' else '哔哩哔哩')
+        if not found:
+            raise HTTPException(404, '没有找到采集浏览器窗口；若窗口已关闭，请取消任务后重新创建')
+        return {'message': '已把采集浏览器切到前台；完成验证后点“我已完成验证，继续”。'}
+    try:
+        return BROWSER.focus()
+    except Exception as exc:
+        raise HTTPException(503, '打开验证窗口失败：' + str(exc)[:160])
 
 
 @app.post('/api/jobs/{jid}/open-folder')
@@ -1415,7 +1513,16 @@ MOBILE = mobile.install(app, sys.modules[__name__])
 WORKBENCH = workbench_extra.install(app, sys.modules[__name__])
 QUALITY = quality.install(app, sys.modules[__name__])
 TRANSLATION = translation.install(app, sys.modules[__name__])
+DISCOVERY = discovery.install(app, sys.modules[__name__])
+AUDIO_LIBRARY = audio_library.install(app, sys.modules[__name__])
+FOLLOWUP = followup.install(app, sys.modules[__name__], BATCH_PIPELINE)
+QUICKTOOLS = quicktools.install(app, sys.modules[__name__])
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
+
+
+@app.on_event('startup')
+def start_idle_reaper():
+    quicktools.start_reaper(sys.modules[__name__])
 
 
 if __name__ == '__main__':

@@ -12,11 +12,12 @@ function jobProgress(j){
   if(Number.isFinite(d.completed)&&Number.isFinite(d.total))parts.push(`本步骤 ${d.completed} / ${d.total}`);
   if(Number.isFinite(d.elapsed))parts.push(`本步骤耗时 ${d.elapsed} 秒`);
   if(Number.isFinite(d.eta)&&d.eta>0)parts.push(`本阶段剩余约 ${Math.ceil(d.eta)} 秒`);
-  const label=waiting?(j.status==='waiting_source'?'等待来源 · 重新选择并继续':j.kind==='translation'?'等待检查双语字幕 · 修改后继续':j.kind==='live-recording'?'等待直播连接 · 正在自动重试':'等待网站验证 · 手动处理后继续'):pending?'排队中':j.status==='recording'?'正在录制':unknown?'正在处理 · 当前阶段时长待确定':j.status==='done'?'已完成 100%':`总进度约 ${percent}%`;
+  const label=waiting?(j.status==='waiting_source'?'等待来源 · 重新选择并继续':j.kind==='translation'?'等待检查双语字幕 · 修改后继续':j.kind==='live-recording'?'等待直播连接 · 正在自动重试':['collect','crawler'].includes(j.kind)?'等待平台验证 · 点“打开验证窗口”处理':'等待网站验证 · 手动处理后继续'):pending?'排队中':j.status==='recording'?'正在录制':unknown?'正在处理 · 当前阶段时长待确定':j.status==='done'?'已完成 100%':`总进度约 ${percent}%`;
   return `<div class="task-progress ${unknown&&!waiting?'is-indeterminate':''} ${waiting?'is-paused':''}"><div class="task-progress-label"><strong>${html(label)}</strong><span>${html(parts.join(' · '))}</span></div><div class="progress" role="progressbar" aria-label="任务总进度" aria-valuemin="0" aria-valuemax="100" ${unknown?'':`aria-valuenow="${percent}"`}><span style="width:${unknown?35:percent}%"></span></div></div>`;
 }
 const $ = id => document.getElementById(id);
-let token = '', jobs = [], currentPage = 'import';
+let token = '', jobs = [], currentPage = 'download';
+const collectPages={capture:'capture',download:'download',crawler:'crawler',live:'live',search:'search',follow:'follow'};
 const desktopShell=!!window.__VD_DESKTOP__;
 function desktopMedia(url){
   if(!desktopShell || !url || url.startsWith('blob:') || url.startsWith('data:')) return url;
@@ -69,19 +70,35 @@ async function busy(button, fn) {
   button.disabled = true; const label = button.textContent; button.textContent = '处理中…';
   try {return await fn();} finally {button.disabled = false; button.textContent = label;}
 }
+function showCollectPane(name){
+  const page=$('page-collect');if(!page)return false;
+  page.hidden=false;
+  for(const pane of page.querySelectorAll(':scope > #collectPanes > .page'))pane.hidden=pane.id!==`page-${name}`;
+  for(const tab of page.querySelectorAll('[data-collect-tab]'))tab.classList.toggle('active',tab.dataset.collectTab===name);
+  if(name==='search'&&typeof window.hubShowSearch==='function')window.hubShowSearch();
+  if(name==='follow'&&typeof window.hubShowFollow==='function')window.hubShowFollow();
+  if(name==='live'&&typeof window.load26==='function')window.load26().catch(e=>toast(e.message,true));
+  return true;
+}
 function goto(page) {
-  currentPage = page;
-  document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== `page-${page}`);
-  const parent=({capture:'import',download:'import',crawler:'import',dedup:'library'}[page])||page;
+  const collect=collectPages[page];
+  const target=collect?'collect':page;
+  currentPage=target;
+  document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== `page-${target}`);
+  if(collect)showCollectPane(page);
+  const parent=collect?'download':({dedup:'library'}[page]||page);
   document.querySelectorAll('.nav').forEach(el => el.classList.toggle('active', el.dataset.page === parent));
-  $('breadcrumb').textContent = '工作空间 / ' + ({live:'直播录播与回放',translate:'英文视频转中文',import:'导入与采集',analysis:'AI 看懂视频',subtitles:'字幕区域截图长图',settings:'账号与模型',capture:'网页录制与截图',download:'链接下载',crawler:'平台采集',extract:'视频抽帧',dedup:'照片与截图去重',library:'素材库'}[page]);
+  const label={live:'采集与发现 · 直播采集',collect:'采集与发现',analysis:'AI 视频分析',subtitles:'字幕截图',settings:'账号与模型',capture:'采集与发现 · 网页录制',download:'采集与发现 · 链接采集',crawler:'采集与发现 · 平台采集',search:'采集与发现 · 搜索与标签',follow:'采集与发现 · 追更与关注',extract:'视频抽帧',dedup:'照片与截图去重',library:'已有素材',hub:'音频与自动化'}[page]||'采集与发现';
+  $('breadcrumb').textContent = '工作空间 / ' + label;
   if (page === 'library') {renderJobs();loadLibraryStats();}
   if (page === 'dedup' && typeof refreshDedup === 'function') refreshDedup().catch(e=>toast(e.message,true));
+  if (page === 'hub' && typeof window.hubOnShow === 'function') window.hubOnShow();
   if (typeof onWorkflowPage==='function') onWorkflowPage(page);
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-page]').forEach(el => el.addEventListener('click', () => goto(el.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => goto(el.dataset.goto)));
+document.querySelectorAll('[data-collect-tab]').forEach(el => el.addEventListener('click', () => goto(el.dataset.collectTab)));
 async function refresh() {
   const state = await api('/api/state');if(state.application!=='video-desk')throw new Error('此地址已失效，请从系统托盘重新打开映格工作台。'); token = state.token; jobs = state.jobs.filter(j=>!String(j.title||'').startsWith('测试-'));
   if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('video-desk-state',{detail:state}));
@@ -288,24 +305,47 @@ window.addEventListener('beforeunload',event=>{if(session) {event.preventDefault
 document.addEventListener('visibilitychange',()=>{$('visibilityWarning').hidden=!document.hidden||!session;if(document.hidden&&session&&!session.paused) toast('请将采集工作台保持可见，避免浏览器降低采集频率。',true);});
 
 function frameSettings(prefix='') {
-  const online=$('extractMode').value==='url';
-  const crop=online?($('streamCropEnabled').checked?['X','Y','W','H'].map(k=>Number($('streamCrop'+k).value)/100):null):localRegion;
-  return {mode:$(prefix+'frameMode').value,value:Number($(prefix+'frameValue').value),crop,
+  return {mode:$(prefix+'frameMode').value,value:Number($(prefix+'frameValue').value),crop:localRegion,
     start:Number($('frameStart').value),duration:Number($('frameDuration').value),limit:Number($('frameLimit').value),audio:$('extractAudio').checked};
 }
+function collectSwitch(id){return $(id)?.dataset.value==='yes';}
+function collectFrameOptions(){
+  return {mode:$('downloadFrameMode').value,value:Number($('downloadFrameValue').value)||3,
+    start:Number($('downloadFrameStart').value)||0,duration:Number($('downloadFrameDuration').value)||0,
+    limit:Number($('downloadFrameLimit').value)||2000,audio:$('downloadFrameAudio').checked};
+}
+function syncCollectSwitches(){
+  if(!$('collectExtractSwitch'))return;
+  const extract=collectSwitch('collectExtractSwitch');
+  const noVideo=extract&&collectSwitch('collectNoVideoSwitch');
+  for(const [id,on] of [['collectExtractSwitch',extract],['collectNoVideoSwitch',noVideo]]){
+    const button=$(id);if(!button)continue;button.classList.toggle('on',on);button.setAttribute('aria-checked',on?'true':'false');
+  }
+  $('collectFrameSettings').hidden=!extract;
+  $('collectNoVideoRow').classList.toggle('is-disabled',!extract);
+  const noVideoButton=$('collectNoVideoSwitch');if(noVideoButton)noVideoButton.disabled=!extract;
+  $('downloadBtn').textContent=!extract?'↓ 添加到下载队列':noVideo?'▦ 添加到直接抽帧队列':'↓ 下载并抽帧';
+  $('collectModeNote').textContent=!extract?'当前只保存视频；需要图片时把“是否抽帧”打开。':noVideo?'只保留图片，不保存原视频。':'先保存原视频，再按下方频率抽帧。';
+}
+for(const id of ['collectExtractSwitch','collectNoVideoSwitch']){
+  const button=$(id);if(!button)continue;
+  button.addEventListener('click',()=>{
+    if(button.disabled)return;
+    const next=button.dataset.value!=='yes';button.dataset.value=next?'yes':'no';
+    if(id==='collectExtractSwitch'&&!next){const no=$('collectNoVideoSwitch');if(no)no.dataset.value='no';}
+    syncCollectSwitches();
+  });
+}
+syncCollectSwitches();
 bind('downloadBtn',()=>busy($('downloadBtn'),async()=>{
   const urls=$('downloadUrls').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!urls.length)throw new Error('请先粘贴视频链接');
+  const extract=collectSwitch('collectExtractSwitch'),noVideo=extract&&collectSwitch('collectNoVideoSwitch');
   const result=await api('/api/download',{method:'POST',body:{urls,output:$('output').value,login:$('useLogin').checked,
-    cookie_id:$('downloadCookie')?.value||'',
-    extract:$('downloadExtract').checked,frames_only:$('downloadFramesOnly').checked,
-    frames:{mode:$('downloadFrameMode').value,value:Number($('downloadFrameValue').value),audio:!$('downloadFramesOnly').checked||$('downloadFrameAudio').checked}}});
-  toast(`已添加 ${result.ids.length} 个${$('downloadFramesOnly').checked?'直接抽帧':'下载'}任务`);await refresh();goto('library');
+    cookie_id:$('downloadCookie')?.value||'',max_height:Number($('downloadHeight')?.value)||0,
+    extract:extract&&!noVideo,frames_only:noVideo,frames:extract?collectFrameOptions():null}});
+  toast(`已添加 ${result.ids.length} 个${noVideo?'直接抽帧':extract?'下载并抽帧':'下载'}任务`);await refresh();goto('library');
 }));
-$('downloadFramesOnly').addEventListener('change',()=>{
-  const only=$('downloadFramesOnly').checked;
-  $('downloadExtract').disabled=only;if(only)$('downloadExtract').checked=true;
-  $('downloadAudioRow').hidden=!only;$('downloadBtn').textContent=only?'▦ 添加到直接抽帧队列':'↓ 添加到下载队列';
-});
 async function openLogin(url,button) {
   if (!url) throw new Error('请先填写要登录或打开的视频链接');
   if (button?.dataset.pending==='1') return;
@@ -328,16 +368,16 @@ const localVideo=$('localVideo'),localCanvas=$('localCrop'),localCtx=localCanvas
 let localFrame=null;
 function updateExtractMode() {
   const mode=$('extractMode').value;
-  for(const [id,value] of [['extractLocalPanel','local'],['extractUrlPanel','url'],['extractUploadPanel','upload'],['extractSavedPanel','saved']])$(id).hidden=mode!==value;
+  for(const [id,value] of [['extractLocalPanel','local'],['extractUploadPanel','upload'],['extractSavedPanel','saved']]){const panel=$(id);if(panel)panel.hidden=mode!==value;}
   localVideo.pause();localVideo.hidden=true;$('localCropWrap').hidden=true;localRegion=null;localFrame=null;
-  $('extractSource').hidden=mode==='url';
-  $('extractBtn').textContent=mode==='url'?'▦ 读取链接，直接抽帧':mode==='upload'?'▦ 导入并抽帧':'▦ 直接抽帧';
-  if(mode==='url')$('extractAudio').checked=false;
+  $('extractSource').hidden=false;
+  $('extractBtn').textContent=mode==='upload'?'▦ 导入并抽帧':'▦ 直接抽帧';
+  document.querySelectorAll('#extractSourceCapsules .capsule').forEach(button=>button.classList.toggle('active',button.dataset.extractSource===mode));
   if(mode==='saved'&&savedSource){localVideo.hidden=false;localVideo.src=desktopMedia(`/api/jobs/${savedSource.id}/files/${savedSource.file.split('/').map(encodeURIComponent).join('/')}`);}
 }
 $('extractMode').addEventListener('change',updateExtractMode);
+document.querySelectorAll('#extractSourceCapsules .capsule').forEach(button=>button.addEventListener('click',()=>{$('extractMode').value=button.dataset.extractSource;updateExtractMode();}));
 $('localVideoPath').addEventListener('input',()=>{localRegion=null;localFrame=null;localVideo.pause();localVideo.hidden=true;$('localCropWrap').hidden=true;});
-$('streamCropEnabled').addEventListener('change',()=>{$('streamCropFields').hidden=!$('streamCropEnabled').checked;});
 async function previewLocalPath() {
   const result=await api('/api/local-video/preview',{method:'POST',body:{path:$('localVideoPath').value}});
   if(localObjectUrl){URL.revokeObjectURL(localObjectUrl);localObjectUrl=null;}
@@ -346,13 +386,12 @@ async function previewLocalPath() {
 }
 bind('previewLocalPath',()=>busy($('previewLocalPath'),()=>typeof previewSelected21==='function'?previewSelected21():previewLocalPath()));
 bind('pickVideo',()=>busy($('pickVideo'),async()=>{const result=await api('/api/pick-video',{method:'POST'});if(result.path){$('localVideoPath').value=result.path;await previewLocalPath();}}));
-bind('streamOpenFirst',()=>openLogin($('streamUrls').value.split('\n').find(x=>x.trim())||'',$('streamOpenFirst')));
 function drawLocal() {
   if(!localFrame) return;
   localCtx.clearRect(0,0,localCanvas.width,localCanvas.height);localCtx.drawImage(localFrame,0,0);drawSelection(localCtx,localRegion,localCanvas.width,localCanvas.height);
 }
 function grabLocal() {
-  if(!localVideo.videoWidth||$('extractMode').value==='url') return;
+  if(!localVideo.videoWidth) return;
   localCanvas.width=localVideo.videoWidth;localCanvas.height=localVideo.videoHeight;
   localFrame=document.createElement('canvas');localFrame.width=localCanvas.width;localFrame.height=localCanvas.height;
   localFrame.getContext('2d').drawImage(localVideo,0,0);drawLocal();$('localCropWrap').hidden=false;
@@ -367,15 +406,10 @@ $('videoFile').addEventListener('change',()=>{
 });
 bind('resetLocalCrop',()=>{localRegion=null;drawLocal();});
 bind('extractBtn',()=>busy($('extractBtn'),async()=>{
-  if($('extractMode').value==='local' && typeof submitLocalBatch==='function'){await submitLocalBatch('rules');return;}
-  if($('extractMode').value==='url' && typeof submitRuleLinks25==='function'){await submitRuleLinks25();return;}
+  if($('extractMode').value==='local' && typeof submitLocalBatch==='function' && localSources.length){await submitLocalBatch('rules');return;}
   const opts=frameSettings();
   const mode=$('extractMode').value;
-  if(mode==='url'){
-    const urls=$('streamUrls').value.split('\n').map(s=>s.trim()).filter(Boolean);
-    await api('/api/download',{method:'POST',body:{urls,output:$('output').value,login:$('streamLogin').checked,cookie_id:$('streamCookie')?.value||'',frames_only:true,max_height:Number($('streamHeight').value),frames:opts}});
-  }
-  else if(mode==='local')await api('/api/extract-local',{method:'POST',body:{path:$('localVideoPath').value,output:$('output').value,frames:opts}});
+  if(mode==='local')await api('/api/extract-local',{method:'POST',body:{path:$('localVideoPath').value,output:$('output').value,frames:opts}});
   else if (mode==='saved'&&savedSource) await api(`/api/jobs/${savedSource.id}/extract`,{method:'POST',body:{file:savedSource.file,output:$('output').value,frames:opts}});
   else {
     const file=$('videoFile').files[0];if(!file) throw new Error('请先选择一个视频文件。');
@@ -472,25 +506,37 @@ function renderJobs() {  $('totalJobs').textContent=jobs.length;$('doneJobs').te
   const filter=$('jobFilter').value;
   const category=$('categoryFilter')?.value||'';
   const visible=jobs.filter(j=>($('showCleaned')?.checked||(!j.materials_deleted&&!j.superseded_by))&&(!category||(j.category||'未分类')===category)&&(filter==='all'||(filter==='active'?activeStatus(j.status):filter==='error'?['error','interrupted','cancelled'].includes(j.status):j.status===filter)));
+  if($('cleanupBar'))$('cleanupBar').hidden=!visible.length;
   if(!visible.length) {$('jobs').innerHTML='<div class="jobs-empty"><strong>这里，准备装下你的灵感。</strong>从网页采集、链接下载或导入视频开始，素材会出现在这里。</div>';return;}
   const page=visible.slice(0,jobRenderLimit);
-  $('jobs').innerHTML=page.map(j=>`<article class="job"><div class="job-icon">${{download:'↓',capture:'◉',extract:'▦',crawler:'◈',collect:'⌕',dedup:'▧',stream:'⇣'}[j.kind]||'▤'}</div><div><div class="job-title">${html(shortJobTitle(j.title))}</div><p class="job-message">${html(j.message)}</p>${jobProgress(j)}<div class="job-meta">${new Date(j.created*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})} · ${j.frames||0} 张图片<br>${html(j.directory)}</div></div><div class="job-actions"><span class="status ${html(j.status)}">${j.status==='waiting'&&j.kind==='translation'?'待检查字幕':j.status==='waiting'&&j.kind==='live-recording'?'重连中':statusLabels[j.status]||html(j.status)}</span><button class="text-btn" data-action="folder" data-id="${j.id}">打开目录</button><button class="text-btn" data-action="files" data-id="${j.id}">查看素材</button><select class="text-btn" data-action="category" data-id="${j.id}" aria-label="素材分类">${knownCategories.map(c=>`<option value="${html(c)}" ${((j.category||'未分类')===c)?'selected':''}>${html(c)}</option>`).join('')}</select>${j.status==='done'&&j.kind!=='backup'?`<button class="text-btn" data-action="backup" data-id="${j.id}">备份到目标盘</button>`:''}${j.kind==='dedup'?`<button class="text-btn" data-action="dedup" data-id="${j.id}">查看去重结果</button>`:!activeStatus(j.status)&&j.frames?`<button class="text-btn" data-action="dedup-source" data-id="${j.id}">图片去重</button>`:''}${j.kind==='batch'&&j.counts&&j.counts.error?`<button class="text-btn" data-action="retry-failed" data-id="${j.id}">重试失败项</button>`:''}${['waiting','waiting_source'].includes(j.status)&&j.kind!=='live-recording'?`<button class="subtle" data-action="resume" data-id="${j.id}">${j.kind==='translation'?'检查双语字幕':'重新接管 / 继续'}</button>`:''}${activeStatus(j.status)&&!['recording','transferring'].includes(j.status)?`<button class="text-btn" data-action="cancel" data-id="${j.id}">取消</button>`:''}</div></article>`).join('')+(visible.length>page.length?`<div class="jobs-more"><span>已显示 ${page.length} / ${visible.length} 条</span><button class="subtle" data-jobs-more>继续显示</button></div>`:`<div class="jobs-count-line">共 ${visible.length} 条任务</div>`);
+  $('jobs').innerHTML=page.map(j=>`<article class="job" id="job-${j.id}"><div class="job-icon">${{download:'↓',capture:'◉',extract:'▦',crawler:'◈',collect:'⌕',dedup:'▧',stream:'⇣'}[j.kind]||'▤'}</div><div><div class="job-title">${html(shortJobTitle(j.title))}</div><p class="job-message">${html(j.message)}</p>${jobProgress(j)}<div class="job-meta">${new Date(j.created*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})} · ${j.frames||0} 张图片<br>${html(j.directory)}</div></div><div class="job-actions"><span class="status ${html(j.status)}">${j.status==='waiting'&&j.kind==='translation'?'待检查字幕':j.status==='waiting'&&j.kind==='live-recording'?'重连中':statusLabels[j.status]||html(j.status)}</span><button class="text-btn" data-action="folder" data-id="${j.id}">打开目录</button><button class="text-btn" data-action="files" data-id="${j.id}">查看素材</button><select class="text-btn" data-action="category" data-id="${j.id}" aria-label="素材分类">${knownCategories.map(c=>`<option value="${html(c)}" ${((j.category||'未分类')===c)?'selected':''}>${html(c)}</option>`).join('')}</select>${j.status==='done'&&j.kind!=='backup'?`<button class="text-btn" data-action="backup" data-id="${j.id}">备份到目标盘</button>`:''}${j.kind==='dedup'?`<button class="text-btn" data-action="dedup" data-id="${j.id}">查看去重结果</button>`:!activeStatus(j.status)&&j.frames?`<button class="text-btn" data-action="dedup-source" data-id="${j.id}">图片去重</button>`:''}${j.kind==='batch'&&j.counts&&j.counts.error?`<button class="text-btn" data-action="retry-failed" data-id="${j.id}">重试失败项</button>`:''}${['waiting','waiting_source'].includes(j.status)&&j.kind!=='live-recording'?`${j.status==='waiting'&&['collect','crawler'].includes(j.kind)?`<button class="subtle" data-action="verify" data-id="${j.id}">打开验证窗口</button>`:''}<button class="subtle" data-action="resume" data-id="${j.id}">${j.kind==='translation'?'检查双语字幕':j.status==='waiting'&&['collect','crawler'].includes(j.kind)?'我已完成验证，继续':'重新接管 / 继续'}</button>`:''}${activeStatus(j.status)&&!['recording','transferring'].includes(j.status)?`<button class="text-btn" data-action="cancel" data-id="${j.id}">取消</button>`:''}</div></article>`).join('')+(visible.length>page.length?`<div class="jobs-more"><span>已显示 ${page.length} / ${visible.length} 条</span><button class="subtle" data-jobs-more>继续显示</button></div>`:`<div class="jobs-count-line">共 ${visible.length} 条任务</div>`);
 }
 const isVideo=name=>/\.(mp4|webm|mkv|mov|avi|flv|m4v|ts)$/i.test(name);
+const isImage=name=>/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name);
+function openImagePreview(url,name){
+  const dialog=$('imagePreviewDialog'),image=$('imagePreviewImage');
+  if(!dialog||!image)return;
+  $('imagePreviewTitle').textContent=name||'图片预览';
+  image.src=url;
+  $('imagePreviewOpen').href=url;
+  if(!dialog.open)dialog.showModal();
+}
+if($('imagePreviewClose'))bind('imagePreviewClose',()=>$('imagePreviewDialog').close());
+if($('imagePreviewDialog'))$('imagePreviewDialog').addEventListener('click',event=>{if(event.target===$('imagePreviewDialog'))$('imagePreviewDialog').close();});
 async function showFiles(jid) {
   await refresh();const j=jobs.find(j=>j.id===jid);if(!j) return;
   $('filesTitle').textContent=j.title;
   const files=j.files||[];
   $('filesList').innerHTML=files.length?files.slice(0,350).map(f=>{
     const href=`/api/jobs/${jid}/files/${f.name.split('/').map(encodeURIComponent).join('/')}`;
-    return `<div class="file-row">${/\.(jpg|png)$/i.test(f.name)?`<img loading="lazy" src="${href}" alt="素材预览">`:''}<div><a href="${href}" target="_blank" rel="noopener">${html(f.name)}</a><small>${(f.size/1024/1024).toFixed(2)} MB</small></div>${isVideo(f.name)?`<button class="subtle" data-extract-id="${jid}" data-file="${html(f.name)}">用此视频抽帧</button>`:''}<a download href="${href}">保存</a></div>`;
+    return `<div class="file-row">${isImage(f.name)?`<img loading="lazy" class="file-thumb" src="${href}" data-preview-url="${href}" data-preview-name="${html(f.name)}" alt="${html(f.name)} 预览" title="左键单击查看大图" tabindex="0">`:''}<div><a href="${href}" target="_blank" rel="noopener">${html(f.name)}</a><small>${(f.size/1024/1024).toFixed(2)} MB</small></div>${isVideo(f.name)?`<button class="subtle" data-extract-id="${jid}" data-file="${html(f.name)}">用此视频抽帧</button>`:''}${(isVideo(f.name)||isImage(f.name))?`<button class="subtle" data-quick-id="${jid}" data-quick-file="${html(f.name)}">快速修改</button>`:''}<a download href="${href}">保存</a></div>`;
   }).join('')+(files.length>350?'<p class="mini-note">仅显示前 350 个文件，其余请打开本机素材目录。</p>':''):'<p class="mini-note">暂时没有可展示文件。任务完成或取消后将更新，也可直接打开本机目录。</p>';
   if(!$('filesDialog').open) $('filesDialog').showModal();
 }
 $('jobs').addEventListener('click',event=>{
   const more=event.target.closest('[data-jobs-more]');if(more){jobRenderLimit+=80;renderJobs();return;}
   const b=event.target.closest('button[data-action]');if(!b) return;
-  const handlers={dedup:()=>openDedup(b.dataset.id),'dedup-source':async()=>{await refresh();$('dedupSourceJob').value=b.dataset.id;$('dedupSource').disabled=true;goto('dedup');},folder:()=>api(`/api/jobs/${b.dataset.id}/open-folder`,{method:'POST'}),files:()=>showFiles(b.dataset.id),resume:async()=>{const job=jobs.find(j=>j.id===b.dataset.id);if(job?.kind==='translation'&&job.status==='waiting'){await refresh();goto('translate');$('translateJobSelect').value=job.id;$('translateJobSelect').dispatchEvent(new Event('change'));$('translateLoadRows').click();return;}await api(`/api/jobs/${b.dataset.id}/resume`,{method:'POST'});toast('已通知引擎继续，请等待结果');},'retry-failed':async()=>{await api(`/api/batches/${b.dataset.id}/retry`,{method:'POST'});toast('已把失败的视频重新排入队列，已完成的不重跑');await refresh();},backup:async()=>{const data=await api('/api/workbench/backup',{method:'POST',timeoutMs:60000,body:{job_ids:[b.dataset.id]}});toast(`已建立备份任务：${data.count} 个素材 → ${data.target}`);await refresh();},cancel:async()=>{await api(`/api/jobs/${b.dataset.id}/cancel`,{method:'POST'});toast('已请求取消');await refresh();}};
+  const handlers={dedup:()=>openDedup(b.dataset.id),'dedup-source':async()=>{await refresh();$('dedupSourceJob').value=b.dataset.id;$('dedupSource').disabled=true;goto('dedup');},folder:()=>api(`/api/jobs/${b.dataset.id}/open-folder`,{method:'POST'}),files:()=>showFiles(b.dataset.id),verify:async()=>{const job=jobs.find(j=>j.id===b.dataset.id);const url=job?.kind==='crawler'?`/api/jobs/${b.dataset.id}/verify`:'/api/collect/verify';const data=await api(url,{method:'POST',timeoutMs:30000});toast(data.message||'已把验证窗口切到前台');},resume:async()=>{const job=jobs.find(j=>j.id===b.dataset.id);if(job?.kind==='translation'&&job.status==='waiting'){toast('英文视频转中文已移至外部工作台，请在那里继续。',true);return;}if(job?.kind==='collect'&&job.status==='waiting'){await api('/api/collect/resume',{method:'POST'});toast('已通知采集引擎继续；验证完成后会自动读取');return;}await api(`/api/jobs/${b.dataset.id}/resume`,{method:'POST'});toast('已通知引擎继续，请等待结果');},'retry-failed':async()=>{await api(`/api/batches/${b.dataset.id}/retry`,{method:'POST'});toast('已把失败的视频重新排入队列，已完成的不重跑');await refresh();},backup:async()=>{const data=await api('/api/workbench/backup',{method:'POST',timeoutMs:60000,body:{job_ids:[b.dataset.id]}});toast(`已建立备份任务：${data.count} 个素材 → ${data.target}`);await refresh();},cancel:async()=>{await api(`/api/jobs/${b.dataset.id}/cancel`,{method:'POST'});toast('已请求取消');await refresh();}};
   handlers[b.dataset.action]().catch(e=>toast(e.message,true));
 });
 $('jobs').addEventListener('change',async event=>{
@@ -501,12 +547,20 @@ $('jobs').addEventListener('change',async event=>{
   }catch(error){toast(error.message,true);}
 });
 
-$('filesList').addEventListener('click',event=>{const b=event.target.closest('[data-extract-id]');if(b) useSavedVideo(b.dataset.extractId,b.dataset.file);});
+$('filesList').addEventListener('click',event=>{
+  const thumb=event.target.closest('img[data-preview-url]');
+  if(thumb){openImagePreview(thumb.dataset.previewUrl,thumb.dataset.previewName);return;}
+  const quick=event.target.closest('[data-quick-id]');
+  if(quick){if(typeof openQuickTool==='function')openQuickTool({job_id:quick.dataset.quickId,file:quick.dataset.quickFile});else toast('快速修改还没有加载完成，请刷新后再试',true);return;}
+  const b=event.target.closest('[data-extract-id]');if(b) useSavedVideo(b.dataset.extractId,b.dataset.file);});
+$('filesList').addEventListener('keydown',event=>{
+  const thumb=event.target.closest('img[data-preview-url]');
+  if(thumb&&['Enter',' '].includes(event.key)){event.preventDefault();openImagePreview(thumb.dataset.previewUrl,thumb.dataset.previewName);}
+});
 bind('closeFiles',()=>$('filesDialog').close());bind('refreshJobs',refresh);$('jobFilter').addEventListener('change',()=>{jobRenderLimit=60;renderJobs();});
 bind('saveCategoryRules',()=>busy($('saveCategoryRules'),saveCategoryRules));
 bind('saveBackupRoot',()=>busy($('saveBackupRoot'),saveBackupRoot));
 bind('backupDone',()=>busy($('backupDone'),backupDone));
-bind('enhanceRun',()=>busy($('enhanceRun'),buildEnhance));
 if($('categoryFilter')) $('categoryFilter').addEventListener('change',()=>renderJobs());
 bind('libraryStatsReload',loadLibraryStats);
 bind('librarySearchBtn',searchLibrary);
@@ -543,6 +597,16 @@ const COLLECT_MODE_TEXT={
   'package-combined':['下载并生成合并 AI 包','所有选中的视频合并分析，生成一份 AI 阅读包。'],
 };
 function collectModeText(mode){return COLLECT_MODE_TEXT[mode]||COLLECT_MODE_TEXT.video;}
+async function focusCollectVerify(button){
+  if(button.dataset.pending==='1')return;
+  button.dataset.pending='1';button.disabled=true;const old=button.textContent;button.textContent='正在切到前台…';
+  try{
+    const data=await api('/api/collect/verify',{method:'POST',timeoutMs:30000});
+    toast(data.message||'浏览器窗口已切到前台，请完成验证后重新读取。');
+  }catch(err){toast(err.message,true);}
+  finally{delete button.dataset.pending;button.disabled=false;button.textContent=old;}
+}
+if($('collectVerifyBtn')) $('collectVerifyBtn').addEventListener('click',()=>focusCollectVerify($('collectVerifyBtn')));
 
 // 两个平台的“喜欢/点赞”“收藏/收藏夹”叫法不一样，按平台把文案和选项都换掉，
 // 避免用户把“喜欢”（点赞）当成“收藏”。
@@ -616,7 +680,7 @@ async function collectReadList(folder='',folderName='',folderIndex=null){
       sort:source==='search'?$('collectSort').value:'',
       page:source==='search'?Number($('collectPage').value)||1:1,
       publish:source==='search'?$('collectPublish').value:''};
-    const data=await api('/api/collect/list',{method:'POST',timeoutMs:180000,body});
+    const data=await api('/api/collect/list',{method:'POST',timeoutMs:240000,body});
     collectItems=data.items||[];
     $('collectResult').innerHTML=`<p class="mini-note">${html(data.hint||'')}</p>
       <div class="button-row"><button class="text-btn" data-collect="all">全选</button><button class="text-btn" data-collect="none">全不选</button><button class="text-btn" data-collect="invert">反选</button></div>
@@ -624,7 +688,8 @@ async function collectReadList(folder='',folderName='',folderIndex=null){
       <button class="primary wide" data-collect="download">${collectModeText($('collectMode').value)[0]}</button>
       <p class="mini-note" id="collectDownloadHint">${collectModeText($('collectMode').value)[1]}</p>`;
   }catch(error){
-    $('collectResult').innerHTML=`<p class="mini-note">${html(error.message)}</p>`;
+    const needsVerify=/验证码|验证|登录/.test(error.message||'');
+    $('collectResult').innerHTML=`<p class="mini-note">${html(error.message)}</p>${needsVerify?'<button class="subtle" data-collect="verify">打开验证窗口（浏览器）</button>':''}`;
     throw error;
   }finally{
     button.disabled=false;button.textContent=label;
@@ -668,7 +733,7 @@ if($('autoSearchBtn')) $('autoSearchBtn').addEventListener('click',async()=>{
       pages:1,
       sort,publish,mode:($('collectMode').value==='video'?'video':'package'),incremental,keep_video:keepVideo,output:$('output').value
     }});
-    toast(`已加入关键词批量任务：${keyword}。到素材库查看读取与生成进度。`);
+    toast(`已加入关键词批量任务：${keyword}。到已有素材查看读取与生成进度。`);
     await refresh();goto('library');
   }catch(err){toast(err.message,true);}
   finally{delete button.dataset.pending;button.disabled=false;button.textContent=old;}
@@ -728,6 +793,10 @@ if($('collectResult')) $('collectResult').addEventListener('click',async e=>{
     collectBoxes().forEach(x=>{x.checked=action==='all'?true:action==='none'?false:!x.checked;});
     return;
   }
+  if(action==='verify'){
+    await focusCollectVerify(b);
+    return;
+  }
   if(action!=='download')return;
   const picked=collectBoxes().filter(x=>x.checked).map(x=>collectItems[Number(x.dataset.collectIndex)]).filter(Boolean);
   if(!picked.length){toast('请至少勾选一条视频',true);return;}
@@ -735,7 +804,7 @@ if($('collectResult')) $('collectResult').addEventListener('click',async e=>{
   try{
     const mode=$('collectMode').value||'video';
     const job=await api('/api/collect/download',{method:'POST',timeoutMs:60000,body:{items:picked.map(i=>({url:i.url,title:i.title||'',kind:i.kind||'video'})),mode,output:$('output').value}});
-    if(job.mode==='video')toast(`已建立 ${job.count} 个视频下载任务，完成后在素材库查看；未生成 AI 包`);
+    if(job.mode==='video')toast(`已建立 ${job.count} 个视频下载任务，完成后在已有素材查看；未生成 AI 包`);
     else toast(`已建立任务：${job.count} 期${job.combined?'，完成后合并成一份 AI 包':'，每期各一份 AI 包'}`);
     await refresh();goto('library');
   }catch(err){toast(err.message,true);}finally{delete b.dataset.pending;}
@@ -743,6 +812,7 @@ if($('collectResult')) $('collectResult').addEventListener('click',async e=>{
 refresh().catch(e=>{markReady();toast(e.message,true);});
 let statePollPending=false,stateNextCheck=0,stateBackoff=2500;
 setInterval(async()=>{if(document.hidden||statePollPending||Date.now()<stateNextCheck)return;statePollPending=true;try{await refresh();stateBackoff=jobs.some(j=>activeStatus(j.status))?2500:7000;}catch(e){$('connectionText').textContent=e.connection?'本机服务已断开':'本机服务响应异常';$('connectionBadge').classList.add('disconnected');stateBackoff=Math.min(30000,stateBackoff*2);}finally{statePollPending=false;stateNextCheck=Date.now()+stateBackoff;}},2500);
+
 
 
 

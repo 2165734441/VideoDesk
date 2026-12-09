@@ -44,6 +44,7 @@ class Engine:
         self.model = None; self.kind = None; self.device = 'cpu'; self.verified = set()
 
     def reset(self, kind):
+        if kind in ('tts', 'tts_batch'): kind = 'tts'
         if self.kind == kind: return
         self.model = None; self.kind = kind; gc.collect()
         torch = sys.modules.get('torch')
@@ -52,10 +53,11 @@ class Engine:
     def call(self, req):
         kind = req['stage']; self.reset(kind)
         folder = Path(req['models']); requested = req.get('device', 'auto')
-        key = {'asr': 'english-asr', 'translate': 'english-chinese', 'tts': 'chinese-voice', 'separate': 'background'}[kind]
+        key = {'asr': 'english-asr', 'translate': 'english-chinese', 'tts': 'chinese-voice',
+               'tts_batch': 'chinese-voice', 'separate': 'background'}[kind]
         if key not in self.verified:
             # 自定义音色目录已由 API 校验；没有官方 chinese-voice 时也应能直接用它。
-            if not (kind == 'tts' and req.get('voice_model')):
+            if not (kind in ('tts', 'tts_batch') and req.get('voice_model')):
                 from integrations.translation_components import verify
                 verify(folder.parent, key)
             self.verified.add(key)
@@ -111,6 +113,36 @@ class Engine:
                     row['zh'] = target_tokenizer.decode([t for t in output.hypotheses[0] if t not in ('</s>', '<s>', '<pad>')]).strip()
                 emit({'progress': f'已翻译 {min(offset+8, len(rows))} / {len(rows)} 句'})
             return rows
+        if kind == 'tts_batch':
+            import sherpa_onnx
+            model = Path(req['voice_model']) if req.get('voice_model') else folder/'chinese-voice'
+            if not model.is_dir(): raise ValueError('音色模型目录不存在，请重新导入')
+            model_files = sorted(model.glob('*.onnx'))
+            model_file = model/'model.onnx' if (model/'model.onnx').is_file() else (
+                next((p for p in model_files if p.name != 'model.int8.onnx'), model_files[0] if model_files else None))
+            if model_file is None: raise ValueError('音色目录缺少 .onnx 模型')
+            if self.model is None:
+                os.chdir(model)
+                vits = sherpa_onnx.OfflineTtsVitsModelConfig(model=model_file.name, lexicon='lexicon.txt',
+                    tokens='tokens.txt', dict_dir='dict')
+                config = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=vits, num_threads=req.get('threads', 2), provider='cpu'),
+                    rule_fsts=','.join(name for name in ('date.fst', 'number.fst') if (model/name).is_file()))
+                if not config.validate(): raise ValueError('中文配音模型配置无效')
+                self.model = sherpa_onnx.OfflineTts(config)
+            out = Path(req['output']); out.mkdir(exist_ok=True)
+            texts = [str(text).strip() for text in req.get('texts', []) if str(text).strip()]
+            if not texts: raise ValueError('没有可配音的文字')
+            speed = min(2.0, max(0.5, float(req.get('speed', 1.0) or 1.0)))
+            items = []
+            for i, text in enumerate(texts):
+                if len(text) > 2000: raise ValueError('第 %d 条文字过长，请拆分到 2000 字以内' % (i+1))
+                generated = self.model.generate(text, sid=0, speed=speed)
+                path = out/f'voice-{i:05d}.wav'
+                write_wav(path, generated.samples, generated.sample_rate)
+                items.append({'index': i, 'text': text, 'path': str(path),
+                              'duration': len(generated.samples)/generated.sample_rate})
+                emit({'progress': f'已配音 {i+1} / {len(texts)} 条'})
+            return {'items': items}
         if kind == 'tts':
             import sherpa_onnx
             model = Path(req['voice_model']) if req.get('voice_model') else folder/'chinese-voice'

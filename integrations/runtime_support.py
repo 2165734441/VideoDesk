@@ -1,6 +1,7 @@
 """Read startup capability metadata without loading any optional native engine."""
 import json
 import os
+import sys
 from pathlib import Path
 
 
@@ -59,6 +60,14 @@ def status():
     for name,label in LABELS.items():
         if not available(name) and name not in known:
             components.append({'id':name,'name':label,'ready':False,'message':'组件暂不可用，请检测并修复'})
-    return {'managed':os.environ.get('VIDEO_DESK_LAUNCHER')=='1',
-            'degraded':any(not v['ready'] for v in components), 'components':components,
-            'repair_hint':'从系统托盘打开“检测并修复”。修复保留账号、设置和素材。'}
+    managed = os.environ.get('VIDEO_DESK_LAUNCHER') == '1'
+    packaged = bool(getattr(sys, 'frozen', False))
+    mode = 'launcher' if managed else ('portable' if packaged else 'source')
+    hint = ('从系统托盘打开“检测并修复”。修复保留账号、设置和素材。'
+            if managed else
+            ('便携版未附带启动器，无法自动修复；组件缺失时请重新解压完整包。'
+             if packaged else
+             '源码模式在使用时检查组件；重新运行 setup.ps1 可补齐依赖。'))
+    return {'managed': managed, 'packaged': packaged, 'mode': mode,
+            'degraded': any(not v['ready'] for v in components), 'components': components,
+            'repair_hint': hint}

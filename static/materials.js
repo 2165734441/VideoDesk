@@ -3,22 +3,29 @@
 let materialRows=[],materialQueue=[],materialLoading=false,materialRequest=null,materialPicker=null;
 const materialHealthCache=new Map();
 const materialHost=document.createElement('section');materialHost.className='material-browser';
-materialHost.innerHTML=`<div class="material-toolbar"><input id="materialSearch" type="search" placeholder="搜索素材标题" aria-label="搜索已有素材"><button id="materialImport" class="subtle">导入素材文件夹</button><button id="materialRefresh" class="text-btn">刷新</button><button id="materialCancelPicker" class="text-btn" hidden>取消选择</button></div><details><summary>粘贴文件夹位置</summary><textarea id="materialPaths" rows="3" placeholder="每行一个素材文件夹，也可选包含多份资料的上级目录"></textarea><button id="materialImportPaths" class="subtle">加入文件夹</button></details><p id="materialNotice" class="mini-note" role="status">正在读取已有资料…</p><div id="materialList" class="material-list"></div><h3>待合并顺序</h3><div id="materialQueue"></div><label class="field">合集名称<input id="materialTitle" value="联合AI分析资料" maxlength="120"></label><p class="mini-note">保留每集标题与分界，直接复用已有资料，另存新文件夹。无需重新采集或解析视频。</p><button id="materialMerge" class="primary wide">合并所选 AI 资料</button>`;
-$('analysisJobField').before(materialHost);$('analysisJobField').hidden=true;
-const materialLegacy=document.createElement('details');materialLegacy.innerHTML='<summary>已有视频：重新分析</summary>';
-materialHost.append(materialLegacy);materialLegacy.append($('analysisJobField'));$('analysisJobField').hidden=false;
+materialHost.innerHTML=`<details class="advanced material-merge-details"><summary>合并已有 AI 资料（可选）</summary><div class="material-toolbar"><input id="materialSearch" type="search" placeholder="搜索素材标题" aria-label="搜索已有素材"><button id="materialImport" class="subtle">导入素材文件夹</button><button id="materialRefresh" class="text-btn">刷新</button><button id="materialCancelPicker" class="text-btn" hidden>取消选择</button></div><details><summary>粘贴文件夹位置</summary><textarea id="materialPaths" rows="3" placeholder="每行一个素材文件夹，也可选包含多份资料的上级目录"></textarea><button id="materialImportPaths" class="subtle">加入文件夹</button></details><p id="materialNotice" class="mini-note" role="status">正在读取已有资料…</p><div id="materialList" class="material-list"></div><h3>待合并顺序</h3><div id="materialQueue"></div><label class="field">合集名称<input id="materialTitle" value="联合AI分析资料" maxlength="120"></label><p class="mini-note">保留每集标题与分界，直接复用已有资料，另存新文件夹。无需重新采集或解析视频。</p><button id="materialMerge" class="primary wide">合并所选 AI 资料</button></details>`;
+$('analysisJobField').before(materialHost);
+const analysisJobField=$('analysisJobField');materialHost.before(analysisJobField);analysisJobField.hidden=false;
 const materialHealthDialog=document.createElement('dialog');materialHealthDialog.className='material-health-dialog';materialHealthDialog.innerHTML='<div class="panel-head"><h2>AI 资料检查</h2><button class="text-btn" data-material-close>关闭 ×</button></div><div class="padded" data-material-report></div>';document.body.append(materialHealthDialog);
 materialHealthDialog.querySelector('[data-material-close]').onclick=()=>materialHealthDialog.close();
 
 function materialLayout(){
-  const mode=$('analysisSource').value==='job',merge=mode&&!materialLegacy.open;
+  const mode=$('analysisSource').value==='job',merge=false;
   document.querySelector('.analysis-layout').classList.toggle('material-merge-mode',merge);
   const purpose=document.querySelector('.purpose-picker');purpose.hidden=true;purpose.previousElementSibling.hidden=true;
-  $('analysisImmediate').hidden=merge;$('analysisStart').hidden=merge;
+  $('analysisImmediate').hidden=false;$('analysisStart').hidden=false;
   const shortcut=document.querySelector('[data-import-folder="analysisSource"]');if(shortcut)shortcut.hidden=mode;
 }
-function materialMode(){const mode=$('analysisSource').value==='job';materialHost.hidden=!mode;$('analysisJobField').hidden=false;materialLayout();if(mode)refreshMaterials().catch(e=>toast(e.message,true));}
-$('analysisSource').addEventListener('change',materialMode);materialLegacy.addEventListener('toggle',materialLayout);
+function materialMode(){
+  const mode=$('analysisSource').value==='job';
+  materialHost.hidden=!mode;
+  $('analysisJobField').hidden=!mode;
+  const merge=materialHost.querySelector('.material-merge-details');
+  if(mode&&merge&&materialQueue.length)merge.open=true;
+  materialLayout();
+  if(mode)refreshMaterials().catch(e=>toast(e.message,true));
+}
+$('analysisSource').addEventListener('change',materialMode);
 function renderMaterialList(){
   const query=$('materialSearch').value.trim().toLowerCase();
   const rows=materialRows.filter(m=>m.title.toLowerCase().includes(query));

@@ -14,7 +14,7 @@
   box.innerHTML = `
     <div class="collection-record-head">
       <div><strong>整个合集 / 多 P 一起录</strong>
-        <p class="mini-note">先读取目录，确认分集后再加入下载；每个视频单独保存在素材库，之后可从“已有素材”直接生成 AI 包。</p></div>
+        <p class="mini-note">先读取目录，确认分集后再加入下载；每个视频单独保存在已有素材，之后可从“已有素材”直接生成 AI 包。</p></div>
       <label class="checkbox-line"><input id="downloadCollectionMode" type="checkbox"> 开启合集模式</label>
     </div>
     <div id="downloadCollectionBody" hidden>
@@ -144,6 +144,7 @@
   startButton.addEventListener('click', () => busy(startButton, async () => {
     const picked = selected();
     if (!picked.length) throw new Error('请至少勾选一个视频');
+    const extract=collectSwitch('collectExtractSwitch'),noVideo=extract&&collectSwitch('collectNoVideoSwitch');
     const result = await api('/api/download', {
       method: 'POST', timeoutMs: 60000,
       body: {
@@ -153,14 +154,14 @@
         // 的签名地址会让个别分 P 失败，已实测。其他平台仍沿用页面开关。
         login: picked.every(x => /bilibili\.com/i.test(x.url)) ? false : document.getElementById('useLogin').checked,
         cookie_id: document.getElementById('downloadCookie')?.value || '',
-        extract: document.getElementById('downloadExtract').checked,
-        frames_only: false,
-        max_height: 0,
-        frames: { mode: document.getElementById('downloadFrameMode').value,
-                  value: Number(document.getElementById('downloadFrameValue').value) || 3, audio: true }
+        extract: extract&&!noVideo,
+        frames_only: noVideo,
+        max_height: Number(document.getElementById('downloadHeight')?.value)||0,
+        frames: extract ? collectFrameOptions() : null
       }
     });
-    toast(`已把 ${result.ids.length} 个视频加入下载队列；完成后可在素材库逐个生成 AI 包`);
+    toast(`已把 ${result.ids.length} 个视频加入下载队列；完成后可在已有素材逐个生成 AI 包`);
     await refresh(); goto('library');
   }).catch(error => toast(error.message, true)));
 })();
+

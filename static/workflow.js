@@ -1,6 +1,7 @@
 'use strict';
 let analysisId='',analysisData=null,workflowRefreshing=false,lastEvidence='',analysisTab='board';
 let analysisExportRequest=null;
+let analysisAttachmentPaths=[];
 const fileUrl=(id,name)=>`/api/jobs/${id}/files/${name.split('/').map(encodeURIComponent).join('/')}`;
 const secondsLabel=n=>`${Math.floor(Number(n)/60)}:${(Number(n)%60).toFixed(2).padStart(5,'0')}`;
 function numberValue(id){const n=Number($(id).value);if(!Number.isFinite(n))throw new Error('请输入有效数字');return n;}
@@ -16,10 +17,21 @@ function refreshAnalysisSources(){
   if(select.dataset.signature!==signature){select.innerHTML='<option value="">请选择包含视频的素材</option>'+candidates.map(j=>`<option value="${j.id}">${html(j.title)}</option>`).join('');select.value=value;select.dataset.signature=signature;}
 }
 function updateAnalysisSource(){
-  const mode=$('analysisSource').value;
-  $('analysisInputField').hidden=mode!=='url';if($('analysisLocalSources'))$('analysisLocalSources').hidden=mode!=='local';$('analysisJobField').hidden=mode!=='job';$('analysisOnline').hidden=mode!=='url';$('analysisPick').hidden=mode!=='local';
-  $('analysisInputLabel').textContent=mode==='local'?'本机视频完整路径':'视频链接';
-  $('analysisInput').placeholder=mode==='local'?'例如 D:\\视频\\讲座.mp4':'粘贴抖音、B站或 YouTube 视频链接';
+  let mode=$('analysisSource').value;if(!['local','job'].includes(mode)){mode='local';$('analysisSource').value=mode;}
+  $('analysisInputField').hidden=true;$('analysisOnline').hidden=true;$('analysisPick').hidden=true;
+  if($('analysisLocalSources'))$('analysisLocalSources').hidden=mode!=='local';
+  $('analysisJobField').hidden=mode!=='job';
+  document.querySelectorAll('#analysisSourceCapsules .capsule').forEach(button=>button.classList.toggle('active',button.dataset.analysisSource===mode));
+  if(typeof materialMode==='function')materialMode();
+}
+document.querySelectorAll('#analysisSourceCapsules .capsule').forEach(button=>button.addEventListener('click',()=>{$('analysisSource').value=button.dataset.analysisSource;updateAnalysisSource();}));
+function renderAnalysisAttachments(){
+  const host=$('analysisAttachments');if(!host)return;
+  if(!analysisAttachmentPaths.length){host.textContent='尚未添加。支持 Word、PDF、TXT、Markdown、表格、图片和音视频；会一起放进 AI 包。';return;}
+  host.innerHTML=analysisAttachmentPaths.map((path,index)=>{
+    const name=path.split(/[\\/]/).pop()||path;
+    return `<div class="attachment-row" title="${html(path)}"><span>${html(name)}</span><button type="button" class="text-btn" data-attachment-index="${index}" aria-label="移除 ${html(name)}">移除</button></div>`;
+  }).join('')+`<div class="mini-note">共 ${analysisAttachmentPaths.length} 个文件；导出时复制到 AI 包的“04_用户资料”。</div>`;
 }
 $('analysisSource').addEventListener('change',updateAnalysisSource);
 $('analysisMode').addEventListener('change',()=>{$('analysisModeNote').textContent=$('analysisMode').value==='direct'?'不写入视频。重新细看时需要再次读取原链接，仍消耗流量。':'下载受管理的分析副本，可在设置中清理。';});
@@ -27,11 +39,27 @@ $('analysisPreset').addEventListener('change',()=>{$('analysisStrategy').value=$
 $('analysisStrategy').addEventListener('change',()=>{if(['compact','brief','full'].includes($('analysisStrategy').value))$('analysisPreset').value=$('analysisStrategy').value;});
 document.querySelectorAll('[name="analysisPurpose"]').forEach(r=>r.addEventListener('change',()=>{$('analysisStart').textContent=r.value==='board'?'▦ 生成分镜与台词':r.value==='rules'?'▦ 打开完整规则抽帧':'▤ 生成字幕长图';}));
 bind('analysisPick',()=>busy($('analysisPick'),async()=>{const result=await api('/api/pick-video',{method:'POST'});if(result.path)$('analysisInput').value=result.path;}));
+bind('analysisAddDocs',()=>busy($('analysisAddDocs'),async()=>{
+  const result=await api('/api/pick-attachments',{method:'POST'});
+  const added=(result.paths||[]).filter(Boolean);
+  for(const path of added){if(!analysisAttachmentPaths.includes(path))analysisAttachmentPaths.push(path);}
+  renderAnalysisAttachments();
+  if(!added.length)toast('没有选择文件',true);
+}));
+bind('analysisClearDocs',()=>{analysisAttachmentPaths=[];const brief=$('analysisAiBrief');if(brief)brief.value='';renderAnalysisAttachments();toast('已清空附加资料');});
+$('analysisAttachments').addEventListener('click',event=>{
+  const button=event.target.closest('[data-attachment-index]');if(!button)return;
+  analysisAttachmentPaths.splice(Number(button.dataset.attachmentIndex),1);renderAnalysisAttachments();
+});
+renderAnalysisAttachments();
 bind('analysisOpenLogin',()=>openLogin($('analysisInput').value.trim().split(/\r?\n/)[0]||(typeof effectiveEpisodes==='function'?effectiveEpisodes()[0]?.input:''),$('analysisOpenLogin')));
 function routeRules(start=null,duration=null){
   const source=$('analysisSource').value;
-  if(source==='url'){$('extractMode').value='url';updateExtractMode();$('streamUrls').value=$('analysisInput').value;$('streamLogin').checked=$('analysisLogin').checked;}
-  else if(source==='local'){$('extractMode').value='local';updateExtractMode();$('localVideoPath').value=$('analysisInput').value;}
+  if(source==='url'){
+    $('downloadUrls').value=$('analysisInput').value;$('useLogin').checked=$('analysisLogin').checked;
+    goto('download');toast('链接已带到“采集与发现”；打开“是否抽帧”后即可设置频率。');return;
+  }
+  else if(source==='local'){const first=typeof localSources!=='undefined'?localSources.find(s=>s.status!=='invalid'):null;$('extractMode').value='local';updateExtractMode();$('localVideoPath').value=first?.path||'';}
   else {const j=jobs.find(j=>j.id===$('analysisSourceJob').value),f=j?.files.find(f=>isVideo(f.name));if(!j||!f)throw new Error('请选择包含视频的素材');useSavedVideo(j.id,f.name);}
   $('frameStart').value=start??$('analysisStartTime').value;$('frameDuration').value=duration??$('analysisDuration').value;goto('extract');
 }
@@ -57,7 +85,7 @@ bind('analysisStart',()=>busy($('analysisStart'),async()=>{
   const job=await api('/api/analysis',{method:'POST',body});
   $('analysisImmediate').textContent='任务已加入队列，结果与进度显示在下方。';await refresh();await openAnalysis(job.id);toast('分析任务已创建');
 }));
-async function openAnalysis(id){analysisId=id;lastEvidence='';$('analysisResult').hidden=false;goto('analysis');await refreshAnalysis();$('analysisResult').scrollIntoView({behavior:'smooth',block:'start'});}
+async function openAnalysis(id){if(analysisId!==id){analysisAttachmentPaths=[];if($('analysisAiBrief'))$('analysisAiBrief').value='';renderAnalysisAttachments();}analysisId=id;lastEvidence='';$('analysisResult').hidden=false;goto('analysis');await refreshAnalysis();$('analysisResult').scrollIntoView({behavior:'smooth',block:'start'});}
 async function refreshAnalysis(){
   if(!analysisId||workflowRefreshing)return;workflowRefreshing=true;
   try{
@@ -93,7 +121,7 @@ async function zoomAnalysis(body){const j=await api(`/api/analysis/${analysisId}
 bind('analysisManualZoom',()=>busy($('analysisManualZoom'),()=>zoomAnalysis({start:numberValue('analysisZoomStart'),duration:numberValue('analysisZoomDuration')})));
 bind('analysisLocate',()=>busy($('analysisLocate'),async()=>{if(!$('analysisSearch').value.trim()){renderTranscript(analysisData.transcript,analysisData.transcript_info);return;}const result=await api(`/api/analysis/${analysisId}/locate`,{method:'POST',body:{query:$('analysisSearch').value}});renderTranscript(result.matches,{warning:result.matches.length?`找到 ${result.matches.length} 段匹配台词。点击时间可细看。`:'没有找到匹配，试试原句中的较短关键词。'});}));
 bind('analysisRules',()=>{if(!analysisData)return;const opts=analysisData.job.options;$('analysisSource').value=opts.source_job?'job':opts.input.startsWith('http')?'url':'local';$('analysisInput').value=opts.input;$('analysisSourceJob').value=opts.source_job||'';updateAnalysisSource();routeRules(numberValue('analysisZoomStart'),numberValue('analysisZoomDuration'));});
-bind('analysisExport',()=>busy($('analysisExport'),async()=>{const body={output:$('output').value,frames:$('analysisExportFrames').checked,audio:$('analysisExportAudio').checked,video:$('analysisExportVideo').checked};const signature=JSON.stringify({id:analysisId,...body});if(analysisExportRequest?.signature!==signature)analysisExportRequest={signature,id:crypto.randomUUID()};await api(`/api/analysis/${analysisId}/export`,{method:'POST',body:{...body,request_id:analysisExportRequest.id}});await refresh();goto('library');toast('正在打包 AI 分析包，完成后可查看文件或打开目录');}));
+bind('analysisExport',()=>busy($('analysisExport'),async()=>{const body={output:$('output').value,frames:$('analysisExportFrames').checked,audio:$('analysisExportAudio').checked,video:$('analysisExportVideo').checked,brief:($('analysisAiBrief')?.value||'').trim(),attachments:[...analysisAttachmentPaths]};const signature=JSON.stringify({id:analysisId,...body});if(analysisExportRequest?.signature!==signature)analysisExportRequest={signature,id:crypto.randomUUID()};await api(`/api/analysis/${analysisId}/export`,{method:'POST',body:{...body,request_id:analysisExportRequest.id}});await refresh();goto('library');toast('正在打包 AI 分析包，完成后可查看文件或打开目录');}));
 $('analysisResult').addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{if(b.dataset.zoomCell)await busy(b,()=>zoomAnalysis({cell:Number(b.dataset.zoomCell)}));else if(b.dataset.zoomStart){$('analysisZoomStart').value=b.dataset.zoomStart;$('analysisZoomDuration').value=Math.max(.1,Number(b.dataset.zoomEnd)-Number(b.dataset.zoomStart));toast('已选择这段台词，可点击“生成片段细看”');}else if(b.hasAttribute('data-analysis-cancel')){await api(`/api/jobs/${analysisId}/cancel`,{method:'POST'});await refreshAnalysis();}else if(b.hasAttribute('data-analysis-resume')){await api(`/api/analysis/${analysisId}/resume`,{method:'POST'});toast('已通知任务重试');}}catch(e){toast(e.message,true);}});
 
 async function loadAnalysisSettings(){
@@ -106,7 +134,7 @@ async function loadAnalysisSettings(){
   $('asrBackend').value=data.settings.asr;$('asrBase').value=data.settings.base_url;$('asrModel').value=data.settings.model;$('asrKey').placeholder=data.settings.key_present?'已保存密钥，留空保留':'未配置密钥';
   const options='<option value="">使用浏览器登录态</option>'+data.cookies.map(c=>`<option value="${c.id}">${html(c.name)} · ${html((c.domains||[]).slice(0,2).join(', '))}</option>`).join('');
   ['analysisCookies','downloadCookie','streamCookie','crawlerCookie'].forEach(id=>{const e=$(id);if(e){const v=e.value;e.innerHTML=options;e.value=v;}});
-  $('cookieList').textContent=data.cookies.length?data.cookies.map(c=>`${c.name}：${(c.domains||[]).join(', ')}`).join('\n'):'尚未导入 Cookie 文件';
+  $('cookieList').textContent=data.cookies.length?data.cookies.map(c=>`${c.name||c.id||'未命名凭据'}：${(c.domains||[]).join(', ')}`).join('\n'):'尚未导入 Cookie 文件';
   const cache=await api('/api/media-cache');$('cacheStatus').textContent=`分析缓存 ${(cache.bytes/1048576).toFixed(1)} MB · ${cache.entries.length} 个视频。位置：${cache.path}。清理仅处理应用的分析副本，原视频和正式素材保留。`;
 }
 bind('cookieImport',()=>busy($('cookieImport'),async()=>{const f=$('cookieFile').files[0];if(!f)throw new Error('请选择 Cookie 文件');await api('/api/cookies/import',{method:'POST',body:{name:f.name,text:await f.text()}});$('cookieFile').value='';await loadAnalysisSettings();toast('Cookie 已检查并导入，仅保存在本机');}));
@@ -121,15 +149,15 @@ bind('forceShutdownApp',async()=>{
   await api('/api/shutdown',{method:'POST',body:{force:true},timeoutMs:60000});
   toast('正在保存进度并退出后台服务，请稍等…');
 });
-for(const [id,parent] of [['downloadCookie','downloadUrls'],['streamCookie','streamUrls'],['crawlerCookie','crawlerQuery']]){
+for(const [id,parent] of [['downloadCookie','downloadUrls'],['crawlerCookie','crawlerQuery']]){
   const label=document.createElement('label');label.className='field';label.innerHTML=`Cookie 文件（可选，优先于浏览器账号）<select id="${id}"><option value="">使用浏览器登录态</option></select>`;$(parent).closest('label').after(label);
 }
 // One task source of truth: the library opens the exact same result view.
 const originalRenderJobs=renderJobs;
-renderJobs=function(){originalRenderJobs();document.querySelectorAll('#jobs .job').forEach(article=>{const id=article.querySelector('[data-id]')?.dataset.id,j=jobs.find(j=>j.id===id);if(!j)return;const actions=article.querySelector('.job-actions');if(j.kind==='analysis'){const b=document.createElement('button');b.className='subtle';b.textContent='查看分镜与台词';b.addEventListener('click',()=>openAnalysis(id).catch(e=>toast(e.message,true)));actions.prepend(b);}else if(!activeStatus(j.status)&&(j.files||[]).some(f=>isVideo(f.name))){const b=document.createElement('button');b.className='subtle';b.textContent='生成 AI 分镜';b.addEventListener('click',()=>{refreshAnalysisSources();$('analysisSource').value='job';$('analysisSourceJob').value=id;updateAnalysisSource();goto('analysis');});actions.prepend(b);}});};
-// Keep contextual exits available without expanding the main navigation.
-for(const page of ['capture','download','crawler','extract','dedup']){const e=$('page-'+page),bar=document.createElement('div');bar.className='context-back';bar.innerHTML='<button class="text-btn">← 返回工作台</button>';bar.querySelector('button').onclick=()=>goto(page==='extract'?'analysis':page==='dedup'?'library':'import');e.prepend(bar);}
+renderJobs=function(){originalRenderJobs();document.querySelectorAll('#jobs .job').forEach(article=>{const id=article.querySelector('[data-id]')?.dataset.id,j=jobs.find(j=>j.id===id);if(!j)return;const actions=article.querySelector('.job-actions');if(j.kind==='analysis'){const b=document.createElement('button');b.className='subtle';if(j.options?.kind==='subtitles'){b.textContent='查看字幕截图';b.addEventListener('click',()=>showFiles(id));}else{b.textContent='查看分镜与台词';b.addEventListener('click',()=>openAnalysis(id).catch(e=>toast(e.message,true)));}actions.prepend(b);}else if(!activeStatus(j.status)&&(j.files||[]).some(f=>isVideo(f.name))){const b=document.createElement('button');b.className='subtle';b.textContent='生成 AI 分镜';b.addEventListener('click',()=>{refreshAnalysisSources();$('analysisSource').value='job';$('analysisSourceJob').value=id;updateAnalysisSource();goto('analysis');});actions.prepend(b);}});};
+// Keep contextual exits on the standalone pages; the three collection modes now live in one page.
+for(const page of ['extract','dedup']){const e=$('page-'+page),bar=document.createElement('div');bar.className='context-back';bar.innerHTML='<button class="text-btn">← 返回工作台</button>';bar.querySelector('button').onclick=()=>goto(page==='extract'?'download':'library');e.prepend(bar);}
 const dedupShortcut=document.createElement('button');dedupShortcut.className='subtle';dedupShortcut.textContent='照片与截图去重';dedupShortcut.onclick=()=>goto('dedup');$('refreshJobs').before(dedupShortcut);
 setInterval(()=>{refreshAnalysisSources();if(currentPage==='analysis'&&analysisId)refreshAnalysis().catch(()=>{});},2500);
 loadAnalysisSettings().catch(e=>toast('分析组件状态读取失败：'+e.message,true));
-goto('import');
+goto('download');

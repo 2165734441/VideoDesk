@@ -6,7 +6,33 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from .verify_window import raise_window
 from .video_sources import douyin_video_id
+
+
+def bring_page_to_front(page, profile=''):
+    """Raise the browser tab and, on Windows, its top-level window.
+
+    Playwright's ``bring_to_front`` activates the tab inside Chromium.  On a
+    desktop where the app window is larger than the browser, that alone can
+    leave the verification page behind it, so the native window is restored
+    and foregrounded too.  This is presentation only; it never reads or
+    answers a captcha.
+    """
+    try:
+        page.bring_to_front()
+    except Exception:
+        pass
+    if os.name != 'nt':
+        return
+    try:
+        title = str(page.title() or '').strip()
+    except Exception:
+        title = ''
+    try:
+        raise_window(title_hint=title, profile_hint=profile)
+    except Exception:
+        pass
 
 
 def detail_media(payload, video_id):
@@ -31,6 +57,8 @@ def detail_media(payload, video_id):
 class LoginBrowser:
     def __init__(self, data):
         self.data=Path(data)
+        self.profile=str(self.data/'browser-profile')
+        self.last_title=''
         # One worker is not a tuning choice: Playwright's sync API and the
         # persistent context belong to the thread that created them. Every
         # caller therefore shares a queue, and the queue depth has to be
@@ -44,6 +72,9 @@ class LoginBrowser:
         # about:blank instead of being left on a Douyin page, which otherwise
         # keeps several hundred MB alive per anchor for as long as the app runs.
         self.scratch=set()
+        # When a tab was parked on about:blank, so idle ones can be closed
+        # without touching a tab that is about to be reused.
+        self.parked={}
         self.queue_lock=threading.Lock()
         self.queued=0
         self.busy=False
@@ -68,6 +99,10 @@ class LoginBrowser:
 
     def depth(self):
         with self.queue_lock: return self.queued
+
+    def remember_title(self, title):
+        """Remember the visible tab title for a non-queued window raise."""
+        self.last_title = str(title or '')[:200]
 
     def observe(self,page):
         if page in self.observed:return
@@ -129,7 +164,7 @@ class LoginBrowser:
         for options in choices:
             try:
                 self.context=self.engine.chromium.launch_persistent_context(
-                    str(self.data/'browser-profile'),**options,headless=bool(headless),viewport=None,accept_downloads=False,
+                    self.profile,**options,headless=bool(headless),viewport=None,accept_downloads=False,
                     args=['--disable-session-crashed-bubble','--hide-crash-restore-bubble','--no-first-run'])
                 self.headless=bool(headless)
                 self.details.clear();self.observed.clear()
@@ -137,7 +172,7 @@ class LoginBrowser:
                 self.context.on('page',self.observe)
                 return self.context
             except Exception:pass
-        raise RuntimeError('登录浏览器未能打开。请关闭上次映格的登录窗口后重试，或安装 Edge / Chrome。')
+        raise RuntimeError('登录浏览器未能打开。请关闭上次LumaDesk的登录窗口后重试，或安装 Edge / Chrome。')
 
     def page_for(self,url,navigate=False,headless=None):
         context=self.ensure(headless=headless);vid=douyin_video_id(url)
@@ -150,6 +185,7 @@ class LoginBrowser:
             page=next((p for p in pages if p.url=='about:blank' and p in self.scratch),None)
             if page is None:
                 page=context.new_page();self.scratch.add(page);self.observe(page)
+            self.parked.pop(page,None)
             if navigate:
                 try:page.goto(url,wait_until='domcontentloaded',timeout=30000)
                 except Exception:pass
@@ -169,6 +205,7 @@ class LoginBrowser:
                 try:page.evaluate('() => { try { window.__vd_seen = null } catch (e) {} }')
                 except Exception:pass
                 for key in [k for k in self.details if k[0] is page]:self.details.pop(key,None)
+                self.parked[page]=time.time()
                 return
             except Exception:pass
         try:
@@ -180,7 +217,42 @@ class LoginBrowser:
             except Exception:pass
             return
         self.scratch.discard(page);self.observed.discard(page)
+        self.parked.pop(page,None)
         for key in [k for k in self.details if k[0] is page]:self.details.pop(key,None)
+
+    def trim_idle(self, idle_seconds=600, force=False, keep_warm=True):
+        """Close check tabs that have sat on about:blank doing nothing.
+
+        Memory is held by live renderers, not by their tab handles: an idle
+        about:blank renderer still costs ~60-100MB. Closing one that has been
+        unused for ``idle_seconds`` gives that memory back without touching a
+        run in progress, and the next check simply opens a fresh tab. A single
+        warm tab is kept unless ``force`` is set (the explicit “释放内存”
+        action closes every idle tab).
+        """
+        now=time.time()
+        closed=0
+        warm_kept=False
+        for page in list(self.scratch):
+            try:
+                if page.is_closed():
+                    self.scratch.discard(page);self.observed.discard(page)
+                    self.parked.pop(page,None)
+                    continue
+                parked_for=now-self.parked.get(page,now)
+                if not force and parked_for < max(30,int(idle_seconds)):
+                    continue
+                if not force and keep_warm and not warm_kept and page.url=='about:blank':
+                    warm_kept=True
+                    continue
+            except Exception:
+                pass
+            try:
+                self.release(page)
+                closed += 1
+            except Exception:
+                pass
+        return closed
 
     def recycle(self):
         """Close every check tab this module opened; used before a new sweep.
@@ -200,7 +272,7 @@ class LoginBrowser:
     def open(self,url):
         def action():
             page=self.page_for(url,navigate=False,headless=False)
-            page.bring_to_front()
+            bring_page_to_front(page, self.profile)
             # Show the window immediately and wait only for the navigation
             # commit.  Waiting for the whole Douyin/Bilibili page (and its
             # challenge scripts) made the login button look stuck for 30s.
@@ -215,7 +287,7 @@ class LoginBrowser:
                     escaped=(url.replace('&','&amp;').replace('<','&lt;')
                              .replace('>','&gt;').replace('"','&quot;'))
                     page.set_content(
-                        '<meta charset="utf-8"><title>映格登录窗口</title>'
+                        '<meta charset="utf-8"><title>LumaDesk登录窗口</title>'
                         '<body style="font:15px/1.7 system-ui;padding:36px;color:#233">'
                         '<h2>登录页没有加载出来</h2>'
                         '<p>请检查网络后关闭这个窗口，回到工作台再点一次登录。</p>'
@@ -242,6 +314,37 @@ class LoginBrowser:
         done=concurrent.futures.Future()
         done.set_result({'message':'登录窗口正在打开（约 3–15 秒）。若没有出现，请检查网络后再点一次。'})
         return done
+
+    def focus(self):
+        """Bring the visible browser window to the front without navigating.
+
+        The list scanner calls this from its own worker when it detects a
+        captcha; the HTTP fallback uses it too when the user asks to reopen the
+        verification window.  While a scan is waiting for verification the
+        single browser worker is busy, so that case raises the window directly
+        by its profile instead of queueing behind the scan.
+        """
+        if self.busy:
+            try:
+                if raise_window(title_hint=self.last_title, profile_hint=self.profile):
+                    return {'message': '已把验证窗口切到前台；完成验证后会继续，若没有自动继续请点“我已完成验证，继续”。'}
+            except Exception:
+                pass
+            # The single browser worker is reading/holding the challenge page.
+            # Queueing behind it can only time out, so answer at once and tell
+            # the user where the window is instead of spinning for 20 seconds.
+            return {'message': '采集浏览器正在等待验证，窗口可能被其他窗口挡住；请在任务栏找到标题含“抖音”或“验证”的 Edge 窗口，完成滑块后点“我已完成验证，继续”。'}
+        def action():
+            context = self.ensure(headless=False)
+            pages = [p for p in context.pages if not p.is_closed()]
+            page = next((p for p in reversed(pages) if p.url != 'about:blank'), None)
+            if page is None:
+                page = context.new_page()
+                self.scratch.add(page)
+                self.observe(page)
+            bring_page_to_front(page, self.profile)
+            return {'message': '已把验证窗口切到前台；请完成平台验证后回到工作台，点“我已完成验证，继续”。'}
+        return self.submit(action).result(timeout=20)
 
     def cookies(self,url):
         # Reopen the saved profile after service restart, instead of returning

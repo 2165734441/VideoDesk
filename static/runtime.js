@@ -18,8 +18,15 @@
     banner.hidden = !failed.length;
     banner.innerHTML = `<strong>部分功能暂不可用：</strong>${failed.map(c=>html(c.name)).join('、')}。其他功能可继续使用。<button class="text-btn" id="runtimeShowSettings">查看原因与修复</button>`;
     banner.querySelector('button').onclick = () => {goto('settings'); card.scrollIntoView({behavior:'smooth',block:'center'});};
-    $('runtimeComponents').innerHTML = (runtime.components || []).map(c => `<p><strong>${html(c.name)}</strong> · ${c.ready?'已就绪':html(c.message||'暂不可用')}</p>`).join('') || '<p class="mini-note">当前由源码启动；组件在使用时检查。可使用新版 EXE 获取自动检测与修复。</p>';
-    $('runtimeRepair').disabled = !runtime.managed;
+    $('runtimeComponents').innerHTML = (runtime.components || []).map(c => `<p><strong>${html(c.name)}</strong> · ${c.ready?'已就绪':html(c.message||'暂不可用')}</p>`).join('') || `<p class="mini-note">${runtime.mode==='portable'?'便携版：组件在使用时检查；该包未附带启动器，不能自动修复。':'当前由源码启动；组件在使用时检查。'}</p>`;
+    const canRepair = !!runtime.managed;
+    $('runtimeRepair').hidden = !canRepair;
+    $('runtimeRepair').disabled = !canRepair;
+    if (!canRepair) {
+      $('runtimeRepairNote').textContent = runtime.mode==='portable'
+        ? '便携版未附带启动器，无法自动检测并修复；组件缺失时请重新解压完整包。'
+        : '源码模式不提供自动修复；请重新运行 setup.ps1 补齐依赖。';
+    }
     const failedOcr=failed.some(c=>c.id==='ocr'),failedAsr=failed.some(c=>c.id==='asr');
     if(failedOcr || failedAsr) $('runtimeRepairNote').textContent='识别未完成的内容会在资料包中明确标注；请修复后重新生成，或提供现成字幕。';
   }

@@ -59,6 +59,8 @@ class AnalysisRequest(BaseModel):
     kind: str = 'board'
     performance: str = 'auto'
     band: list[float] | None = None
+    subtitle_color: str = Field(default='',max_length=16)
+    subtitle_box: list[float] | None = None
     strip_step: float = Field(default=3,ge=.5,le=3600)
     strip_count: int = Field(default=24,ge=1,le=100)
     ai_package: AIPackageOptions = Field(default_factory=AIPackageOptions)
@@ -374,7 +376,8 @@ class Engine:
                 a.change(jid,message='裁剪字幕带并拼接长图',progress=35)
                 result=self.node(jid,{'command':'subtitles','input':source,'out':str(base/'subtitle-strip.jpg'),
                     'options':{'from':req['start'],'to':req['start']+req['duration'] if req['duration'] else probe['duration'],
-                        'band':req.get('band'),'stepSec':req['strip_step'],'maxStrips':req['strip_count']}},direct)
+                        'band':req.get('band'),'color':req.get('subtitle_color') or None,'box':req.get('subtitle_box'),
+                        'stepSec':req['strip_step'],'maxStrips':req['strip_count']}},direct)
                 result['out']='subtitle-strip.jpg'
                 if req.get('ocr'):
                     try:a.atomic_json(base/'字幕OCR.json',ai_models.ocr_image(base/'subtitle-strip.jpg'))
@@ -470,6 +473,8 @@ class Engine:
         if req.transcript not in ('auto','off','subtitles') or req.kind not in ('board','zoom','probe','subtitles'):raise HTTPException(400,'未知分析方式')
         if req.language not in ('auto','zh','en','ja','ko','yue'):raise HTTPException(400,'本地模型不支持所选语言')
         if req.band is not None and (len(req.band)!=2 or not 0<=req.band[0]<req.band[1]<=1):raise HTTPException(400,'字幕带应为 0–1 范围的上下边界')
+        if req.subtitle_color and not re.fullmatch(r'#[0-9a-fA-F]{6}',req.subtitle_color):raise HTTPException(400,'字幕颜色应为 #RRGGBB')
+        if req.subtitle_box is not None and (len(req.subtitle_box)!=4 or not all(0<=v<=1 for v in req.subtitle_box) or req.subtitle_box[2]<=0 or req.subtitle_box[3]<=0):raise HTTPException(400,'字幕区域应为 0–1 范围的左、上、宽、高')
         value=req.model_dump()
         if value['input'].startswith(('http://','https://')):value['input']=self.a.normalized_url(value['input'])
         else:
@@ -534,18 +539,23 @@ def install(app,a):
 
     def export_once(jid:str,req:dict):
         source=a.job_by_id(jid);base=Path(source['directory'])
-        if source['kind']=='batch-video':return a.BATCH_PIPELINE.export(jid,{'request_id':req.get('request_id') or uuid.uuid4().hex,'output':req.get('output',''),'outputs':{'frames':req.get('frames',False),'audio':req.get('audio',False),'puzzles':True,'transcript':True,'ai':True,'zip':True}})
+        if source['kind']=='batch-video':return a.BATCH_PIPELINE.export(jid,{'request_id':req.get('request_id') or uuid.uuid4().hex,'output':req.get('output',''),'outputs':{'frames':req.get('frames',False),'audio':req.get('audio',False),'puzzles':True,'transcript':True,'ai':True,'zip':True},'attachments':req.get('attachments') or [],'brief':req.get('brief') or ''})
         if source['status']!='done':raise HTTPException(409,'请等待分析完成后导出')
         child=a.new_job('export','AI 分析包 · '+source['title'],req.get('output',''),source['source'])
         def work():
             dest=Path(child['directory'])/'AI分析包.zip'
+            # 用户可以在导出时追加任务说明和文档/图片/文件；放进上传包，
+            # ZIP 会自然带上，且不会被误当成视频证据。
+            user_materials=ai_package.attach_user_materials(
+                ai_package.package_root(base,create=True),req.get('attachments') or [],str(req.get('brief') or '')[:12000])
+            package_base=ai_package.package_root(base,create=True)
             with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as z:
                 for path in base.rglob('*'):
                     a.check_cancel(child['id'])
                     if not path.is_file() or not path.resolve().is_relative_to(base.resolve()):continue
                     relative=path.relative_to(base)
                     if any(p.startswith('.') for p in relative.parts):continue
-                    if (base/ai_package.UPLOAD).is_dir() and relative.parts[0]!=ai_package.UPLOAD:
+                    if not path.resolve().is_relative_to(package_base.resolve()):
                         optional=(relative.parts[0]=='frames' and req.get('frames')) or (path.suffix.lower() in ('.m4a','.wav','.mp3') and req.get('audio')) or (path.suffix.lower() in video_sources.VIDEO_EXTENSIONS and req.get('video'))
                         if not optional:continue
                     if relative.parts[0]=='frames' and not req.get('frames',False):continue
@@ -582,8 +592,20 @@ def install(app,a):
     @app.get('/api/analysis-settings')
     def settings():
         cfg=engine.settings();cfg['key_present']=bool(cfg.pop('api_key',''))
+        cookies=[]
+        for path in engine.credentials.glob('*.json'):
+            # credentials 目录还放手机配对、翻译服务等 JSON，不能一律当 Cookie。
+            # Cookie 元信息文件名是 24 位十六进制，且含 id/name/domains。
+            if not re.fullmatch('[a-f0-9]{24}', path.stem):
+                continue
+            value=a.load_json(path,{})
+            if not isinstance(value,dict):
+                continue
+            if not value.get('id') or not value.get('name') or not isinstance(value.get('domains'),list):
+                continue
+            cookies.append(value)
         return {'settings':cfg,'components':ai_models.state(a.DATA),
-                'cookies':[a.load_json(p,{}) for p in engine.credentials.glob('*.json')],
+                'cookies':cookies,
                 'engine':{'ready':bool(engine.probe.is_file() and video_sources.node_path()),'commit':engine.commit}}
 
     @app.post('/api/analysis-settings')

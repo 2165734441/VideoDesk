@@ -38,6 +38,8 @@ export async function execute(ctx, args) {
       maxStrips: args.maxStrips ?? 24,
       stepSec: args.stepSec ?? 3,
       band: Array.isArray(args.band) ? args.band : null,
+      color: typeof args.color === 'string' ? args.color : null,
+      box: Array.isArray(args.box) ? args.box : null,
       times: Array.isArray(args.times) ? args.times : null,
       out,
     });

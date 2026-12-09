@@ -705,8 +705,24 @@ def install(app, a):
 
     @app.post('/api/live/following')
     def following():
-        try: return live_browser.import_following(a.BROWSER)
-        except Exception: raise HTTPException(400, '关注列表未读取成功，请在登录浏览器打开关注列表，完成登录后重试')
+        try:
+            result = live_browser.import_following(a.BROWSER)
+            if isinstance(result, dict) and result.get('users'):
+                # Keep a local snapshot so a restart does not lose the list;
+                # profiles are public URLs, no cookies or tokens are written.
+                a.atomic_json(Path(a.DATA) / 'douyin-following.json',
+                              {'updated': time.time(), 'users': result['users'],
+                               'message': result.get('message') or '',
+                               'complete': bool(result.get('complete'))})
+            return result
+        except Exception:
+            raise HTTPException(400, '关注列表未读取成功，请在登录浏览器打开关注列表，完成登录后重试')
+
+    @app.get('/api/following/cache')
+    def following_cache():
+        value = a.load_json(Path(a.DATA) / 'douyin-following.json', {})
+        return {'users': value.get('users') or [], 'updated': value.get('updated') or 0,
+                'message': value.get('message') or '', 'complete': bool(value.get('complete'))}
 
     @app.get('/api/live/replays')
     def replays():

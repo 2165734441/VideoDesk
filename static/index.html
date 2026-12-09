@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>映格 · 视频采集工作台</title>
+  <title>LumaDesk · 采集与发现工作台</title>
   <script>
     (function(){
       var query = new URLSearchParams(location.search).get('vd_theme');
@@ -10,54 +10,129 @@
       document.documentElement.dataset.vdTheme = theme;
     })();
   </script>
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=2.9.9">
-  <link rel="stylesheet" href="/static/style.css?v=2.9.9">
-  <link rel="stylesheet" href="/static/workflow.css?v=2.9.9">
-<link rel="stylesheet" href="/static/local_sources.css?v=2.9.9">
-<link rel="stylesheet" href="/static/enhancements.css?v=2.9.9">
-<link rel="stylesheet" href="/static/materials.css?v=2.9.9">
-<link rel="stylesheet" href="/static/workflows25.css?v=2.9.9">
-<link rel="stylesheet" href="/static/media26.css?v=2.9.9">
-<link rel="stylesheet" href="/static/ui-refresh.css?v=2.9.9">
-<link rel="stylesheet" href="/static/collection-record.css?v=2.9.9">
-<link rel="stylesheet" href="/static/vd-dark.css?v=3.0.0">
+  <link rel="icon" type="image/png" href="/static/icon.png?v=3.3.0.6">
+  <link rel="stylesheet" href="/static/style.css?v=3.3.0.6">
+  <link rel="stylesheet" href="/static/workflow.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/local_sources.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/hub.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/enhancements.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/materials.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/workflows25.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/media26.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/ui-refresh.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/collection-record.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/workbench-redesign.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/vd-dark.css?v=3.3.0.6">
+<link rel="stylesheet" href="/static/quicktools.css?v=3.3.0.6">
 </head>
 <body>
-<div id="appSplash" role="status" aria-live="polite"><div class="splash-card"><div class="splash-mark">◈</div><h2>映格</h2><p>正在连接本机工作台…</p><div class="splash-bar"><span></span></div></div></div>
+<div id="appSplash" role="status" aria-live="polite"><div class="splash-card"><div class="splash-mark">◈</div><h2>LumaDesk</h2><p>正在连接本机工作台…</p><div class="splash-bar"><span></span></div></div></div>
 <script>setTimeout(function(){document.body.classList.add('ui-ready')},3000)</script>
 <aside class="sidebar">
-  <a class="brand" href="/"><span class="brand-icon"><img src="/static/icon.svg?v=2.9.9" alt=""></span><span>映格<small>VIDEO DESK</small></span></a>
+  <a class="brand" href="/"><span class="brand-icon"><img src="/static/icon.png?v=3.3.0.6" alt=""></span><span>LumaDesk<small>VIDEO DESK STUDIO</small></span></a>
   <div class="nav-label">工作空间</div>
   <nav aria-label="主导航">
-    <button class="nav active" data-page="import"><span>＋</span>导入与采集</button>
-    <button class="nav" data-page="extract"><span>▧</span>视频抽帧</button><button class="nav" data-page="analysis"><span>▦</span>AI 看懂视频</button><button class="nav" data-page="subtitles"><span>▤</span>字幕区域截图长图</button>
-    <button class="nav" data-page="library"><span>▤</span>素材库<span id="jobCount" class="count">0</span></button>
-    <a class="nav" href="/quality"><span>◈</span>画质增强</a>
+    <button class="nav active" data-page="download"><span>＋</span>采集与发现</button>
+    <button class="nav" data-page="extract"><span>▧</span>视频抽帧</button><button class="nav" data-page="analysis"><span>▦</span>AI 视频分析</button><button class="nav" data-page="subtitles"><span>▤</span>字幕截图</button>
+    <button class="nav" data-page="library"><span>▤</span>已有素材<span id="jobCount" class="count">0</span></button>
+    <button class="nav" data-page="hub"><span>♫</span>音频与自动化</button>
     <button class="nav" data-page="settings"><span>⚙</span>账号与模型</button>
   </nav>
   <div class="side-note"><span class="live-dot"></span> 本机工作空间<p>视频、图片和登录资料<br>保存在这台电脑。</p></div>
-  <div class="side-bottom">为看懂每一段视频而准备<small>LOCAL FIRST · v2.6</small></div>
+  <div class="side-bottom">为看懂每一段视频而准备<small>LOCAL FIRST · v3.3.0</small></div>
 </aside>
 <main>
-  <header class="topbar"><span id="breadcrumb">工作空间 / 网页采集</span><span id="connectionBadge" class="local-badge"><i></i> <span id="connectionText">连接本机服务中</span></span></header>
+  <header class="topbar"><span id="breadcrumb">工作空间 / 采集与发现</span><div class="topbar-tools"><div class="global-search"><input id="globalSearch" placeholder="搜功能、素材或标签，回车打开" aria-label="全局搜索"><button id="globalSearchBtn" aria-label="搜索">⌕</button></div><button id="quickOpen" class="subtle quick-open">快速修改</button><button id="memoryOpen" class="subtle">内存</button></div><span id="connectionBadge" class="local-badge"><i></i> <span id="connectionText">连接本机服务中</span></span></header>
   <div class="content">
     <section class="savebar" aria-label="保存设置"><span>▱</span><label for="output">保存位置</label><input id="output" placeholder="例如 D:\视频素材"><button id="pickDir" class="text-btn">选择文件夹</button><button id="saveDir" class="subtle">保存设置</button></section>
 
-    <section id="page-import" class="page">
-      <div class="page-heading"><div><div class="eyebrow">ONE WORKSPACE, EVERY MOMENT</div><h1>把视频，变成看得懂的内容。</h1><p>选一个来源。采集、分镜与台词，都在同一个工作台完成。</p></div><span class="badge">映格 × Storyboard</span></div>
-      <section class="panel padded welcome-panel"><div><span class="eyebrow">从这里开始</span><h2>一个链接，或一段本机视频。</h2><p class="muted">生成带时间和台词的分镜图，交给 AI 分析。也可以按自己的频率抽图。</p><button class="primary" data-goto="analysis">选择视频，开始分析 →</button></div><div class="board-illustration" aria-hidden="true"><span>01<small>00:00</small></span><span>02<small>00:12</small></span><span>03<small>00:28</small></span><span>04<small>00:46</small></span></div></section>
-      <div class="source-cards"><button class="panel source-card" data-goto="capture"><b>◉</b><strong>网页录制与截图</strong><span>选择播放标签页，框选区域、录声音，或定时截图。</span><small>打开录制 →</small></button><button class="panel source-card" data-goto="download"><b>↓</b><strong>批量视频链接</strong><span>抖音、B站、YouTube；保存视频，或直接抽帧。</span><small>粘贴链接 →</small></button><button class="panel source-card" data-goto="crawler"><b>◈</b><strong>平台内容采集</strong><span>按关键词、作者或指定作品采集，保留评论与元数据。</span><small>设置采集 →</small></button></div>
-      <div class="button-row section-actions"><button class="subtle" data-goto="dedup">▧ 照片与截图去重</button><button class="text-btn" data-goto="library">查看已有素材 ↗</button></div>
+    <section id="page-collect" class="page">
+      <div class="page-heading"><div><div class="eyebrow">COLLECT · DISCOVER · CAPTURE</div><h1>采集与发现</h1><p>链接、平台、直播、网页录制和追更都在这里；是否抽帧、是否保存原片，由你决定。</p></div><span class="badge">本机处理 · 不自动跳转</span></div>
+      <div class="collect-tabs" role="tablist" aria-label="采集方式">
+        <button class="collect-tab active" data-collect-tab="download"><span>↓</span>链接采集</button>
+        <button class="collect-tab" data-collect-tab="crawler"><span>◈</span>平台采集</button>
+        <button class="collect-tab" data-collect-tab="capture"><span>◉</span>网页录制</button>
+        <button class="collect-tab" data-collect-tab="live"><span>◉</span>直播采集</button>
+        <button class="collect-tab" data-collect-tab="search"><span>⌕</span>搜索与标签</button>
+        <button class="collect-tab" data-collect-tab="follow"><span>↻</span>追更与关注</button>
+      </div>
+      <div id="collectPanes"></div>
     </section>
 
     <section id="page-analysis" class="page" hidden>
-      <div class="page-heading"><div><div class="eyebrow">LESS UPLOADING, MORE UNDERSTANDING</div><h1>先看全貌，再追问细节。</h1><p>分镜、台词和时间互相对应。重要片段可以继续放大看。</p></div><span class="badge" id="analysisEngineStatus">检查分镜组件…</span></div>
-      <div class="analysis-layout"><section class="panel padded"><h2>1. 选择视频来源</h2><label class="field">来源<select id="analysisSource"><option value="url">视频链接</option><option value="local">选择本机视频</option><option value="job">已有素材</option></select></label><label class="field" id="analysisInputField"><span id="analysisInputLabel">视频链接</span><div class="inline-inputs"><textarea id="analysisInput" rows="3" placeholder="粘贴抖音、B站或 YouTube 视频链接；多条链接每行一条"></textarea><button id="analysisPick" class="subtle" hidden>选择视频</button></div></label><label class="field" id="analysisJobField" hidden>选择素材<select id="analysisSourceJob"><option value="">请选择包含视频的素材</option></select></label><div id="analysisOnline"><label class="field">在线处理方式<select id="analysisMode"><option value="cache">缓存分析 · 适合反复细看</option><option value="direct">直接读取 · 不保存视频</option></select><small id="analysisModeNote">下载受管理的分析副本，可在设置中清理。</small></label><label class="checkbox-line"><input id="analysisLogin" type="checkbox" checked>使用专用登录浏览器的账号</label><label class="field">网站登录凭据文件（可选）<select id="analysisCookies"><option value="">使用浏览器登录态</option></select></label><button id="analysisOpenLogin" class="text-btn">打开当前链接，手动登录 / 验证 ↗</button></div><h2 class="section-space">2. 这次想做什么</h2><div class="purpose-picker"><label><input type="radio" name="analysisPurpose" value="board" checked><span><strong>给 AI 看懂视频</strong><small>镜头分镜 + 对齐台词 + 分析包</small></span></label><label><input type="radio" name="analysisPurpose" value="rules"><span><strong>按频率抽帧</strong><small>按秒、每秒 N 张、每隔 N 帧、全部帧</small></span></label><label><input type="radio" name="analysisPurpose" value="subtitles"><span><strong>字幕区域截图长图</strong><small>自动字幕带 / 手动指定，拼接成长图</small></span></label></div><button id="analysisStart" class="primary wide">▦ 生成分镜与台词</button><p class="mini-note" id="analysisImmediate" role="status">本机文件不会被修改；直接模式不会保存视频。</p></section>
-      <section class="panel padded"><h2>推荐设置，随时可改。</h2><label class="field">分镜清晰度<select id="analysisPreset"><option value="compact">日常分析 · 平衡图片数与细节</option><option value="brief">快速概览 · 每段尽量一张图</option><option value="full">看清细节 · 更多、更大的画面</option></select></label><label class="field">台词来源<select id="analysisTranscript"><option value="auto">优先字幕，没有时语音识别</option><option value="subtitles">只使用现成字幕</option><option value="off">关闭台词，仅分析画面</option></select></label><label class="field">现成字幕文件（可选）<input id="analysisTranscriptFile" placeholder="完整的 .srt / .vtt / .json 文件路径"></label><div class="inline-fields"><label class="field">起始秒数<input id="analysisStartTime" type="number" value="0" min="0" step="0.1"></label><label class="field">处理时长（秒）<input id="analysisDuration" type="number" value="0" min="0" step="0.1"><small>0 为到视频末尾</small></label></div><label class="checkbox-line"><input id="analysisKeepFrames" type="checkbox" checked>保留原分辨率单图，方便检查细节</label><label class="checkbox-line"><input id="analysisAudio" type="checkbox">另存音轨</label><details class="advanced"><summary>高级设置 · 完整策略与字幕带</summary><label class="field">完整分镜策略<select id="analysisStrategy"><option value="compact">compact · 日常分析</option><option value="full">full · 细节优先</option><option value="standard">standard · 标准</option><option value="skim">skim · 快速浏览</option><option value="brief">brief · 单图概览</option></select></label><label class="field">代表帧选择<select id="analysisPickMode"><option value="mid">镜头中点</option><option value="sharp">清晰帧（三候选，更慢）</option><option value="thumb">典型帧</option></select></label><div class="inline-fields"><label class="field">每段最多帧<input id="analysisMaxFrames" type="number" value="120" min="0" max="10000"><small>0 不限制</small></label><label class="field">每段最多拼图<input id="analysisMaxSheets" type="number" value="12" min="0" max="64"><small>0 不限制；限额可能合并镜头</small></label></div><label class="field">长视频每段秒数<input id="analysisBatch" type="number" value="300" min="0" max="3600"><small>0 不分段</small></label><label class="field">在线清晰度<select id="analysisHeight"><option value="720">720p</option><option value="1080">1080p</option><option value="0">最高可用</option><option value="480">480p</option></select></label><label class="field">台词明细<select id="analysisDetail"><option value="med">适中</option><option value="high">详细（便于引用）</option><option value="low">简短</option></select></label><label class="checkbox-line"><input id="analysisOCR" type="checkbox">用硬字幕 OCR 抽查校正台词（非全片校对）</label><label class="field">热词（兼容 ASR 服务使用）<input id="analysisHotwords" placeholder="人名、术语等；本地 SenseVoice 不支持热词偏置"></label><label class="field">术语替换（JSON，可选）<input id="analysisTerms" placeholder='{"错误术语":"正确术语"}'></label><label class="checkbox-line"><input id="analysisIntegral" type="checkbox" checked>长镜头内按连续变化补帧</label><div class="inline-fields"><label class="field">变化累计秒数<input id="analysisIntegralSeconds" type="number" value="6" min="1" max="30"></label><label class="field">切点最小间隔<input id="analysisScanGap" type="number" value="0" min="0" step="0.1"></label></div><label class="field">格子档位映射（JSON，可选）<input id="analysisTierMap" placeholder='{"5":4,"6":4}'></label><label class="field">字幕带<select id="analysisBandMode"><option value="auto">自动检测，失败时使用底部区域</option><option value="manual">手动指定上下边界</option></select></label><div class="inline-fields"><label class="field">顶部 %<input id="analysisBandTop" type="number" value="70" min="0" max="99"></label><label class="field">底部 %<input id="analysisBandBottom" type="number" value="96" min="1" max="100"></label></div><div class="inline-fields"><label class="field">字幕截图间隔（秒）<input id="analysisStripStep" type="number" value="3" min="0.5" step="0.5"></label><label class="field">字幕长图最多条数<input id="analysisStripCount" type="number" value="24" min="1" max="100"></label></div></details><div class="notice" id="analysisModelNote">检查字幕与语音组件…</div></section></div>
-      <section class="panel analysis-result" id="analysisResult" hidden><div class="panel-head"><h2 id="analysisResultTitle">分析结果</h2><button id="analysisResultFolder" class="text-btn">打开目录 ↗</button></div><div class="padded"><div id="analysisJobStatus" role="status"></div><div class="result-toolbar"><button class="subtle" id="analysisTabBoard">分镜与片段</button><button class="subtle" id="analysisTabTranscript">完整台词</button><button class="text-btn" id="analysisFiles">原图与文件</button><button class="text-btn" id="analysisRetry">重新处理</button></div><div id="analysisSheets"></div><div id="analysisCells" class="analysis-cells"></div><div id="analysisTranscriptPanel" hidden><div class="inline-inputs"><input id="analysisSearch" placeholder="输入台词关键词，定位时间"><button id="analysisLocate" class="subtle">查找台词</button></div><div id="analysisTranscriptRows"></div></div><div class="manual-zoom"><strong>手动指定片段细看</strong><input id="analysisZoomStart" type="number" value="0" min="0" aria-label="细看起始秒数"><input id="analysisZoomDuration" type="number" value="10" min="0.1" aria-label="细看时长"><button id="analysisManualZoom" class="subtle">生成片段细看</button><button id="analysisRules" class="text-btn">用规则抽帧处理片段 ↗</button></div><div class="export-panel"><div><strong>导出 AI 分析包</strong><p class="mini-note">默认含分镜、台词、证据索引和提示词。选择需要附加的素材。</p></div><label class="checkbox-line"><input id="analysisExportFrames" type="checkbox">高清单图</label><label class="checkbox-line"><input id="analysisExportAudio" type="checkbox">已有音轨</label><label class="checkbox-line"><input id="analysisExportVideo" type="checkbox">已有视频</label><button id="analysisExport" class="primary">打包导出</button></div></div></section>
+      <div class="page-heading"><div><div class="eyebrow">AI VIDEO ANALYSIS</div><h1>AI 视频分析</h1><p>本机素材与已有素材直接选；需要视频链接时，先在“采集与发现”里下载或抽帧。</p></div><span class="badge" id="analysisEngineStatus">检查分镜组件…</span></div>
+      <div class="analysis-layout"><section class="panel padded"><h2>1. 选择视频来源</h2>
+        <select id="analysisSource" hidden><option value="local">选择本机视频</option><option value="job">已有素材</option></select>
+        <div class="capsule-tabs" id="analysisSourceCapsules" role="tablist" aria-label="AI 视频分析来源"><button type="button" class="capsule active" data-analysis-source="local">本机素材</button><button type="button" class="capsule" data-analysis-source="job">已有素材</button></div><label class="field" id="analysisInputField" hidden><span id="analysisInputLabel">视频链接</span><div class="inline-inputs"><textarea id="analysisInput" rows="3" placeholder="粘贴抖音、B站或 YouTube 视频链接；多条链接每行一条"></textarea><button id="analysisPick" class="subtle" hidden>选择视频</button></div></label><label class="field" id="analysisJobField" hidden>选择素材<select id="analysisSourceJob"><option value="">请选择包含视频的素材</option></select></label><div id="analysisOnline" hidden><label class="field">在线处理方式<select id="analysisMode"><option value="cache">缓存分析 · 适合反复细看</option><option value="direct">直接读取 · 不保存视频</option></select><small id="analysisModeNote">下载受管理的分析副本，可在设置中清理。</small></label><label class="checkbox-line"><input id="analysisLogin" type="checkbox" checked>使用专用登录浏览器的账号</label><label class="field">网站登录凭据文件（可选）<select id="analysisCookies"><option value="">使用浏览器登录态</option></select></label><button id="analysisOpenLogin" class="text-btn">打开当前链接，手动登录 / 验证 ↗</button></div><h2 class="section-space">2. 这次想做什么</h2><div class="purpose-picker"><label><input type="radio" name="analysisPurpose" value="board" checked><span><strong>生成 AI 视频资料</strong><small>镜头分镜 + 对齐台词 + 分析包</small></span></label><label><input type="radio" name="analysisPurpose" value="rules"><span><strong>按频率抽帧</strong><small>按秒、每秒 N 张、每隔 N 帧、全部帧</small></span></label><label><input type="radio" name="analysisPurpose" value="subtitles"><span><strong>字幕截图长图</strong><small>按颜色自动定位，拼成长图</small></span></label></div><button id="analysisStart" class="primary wide">▦ 生成分镜与台词</button><p class="mini-note" id="analysisImmediate" role="status">本机文件不会被修改；分析副本按需读取。</p></section>
+      <section class="panel padded"><h2>推荐设置，随时可改。</h2><label class="field">分镜清晰度<select id="analysisPreset"><option value="compact">日常分析 · 平衡图片数与细节</option><option value="brief">快速概览 · 每段尽量一张图</option><option value="full">看清细节 · 更多、更大的画面</option></select></label><label class="field">台词来源<select id="analysisTranscript"><option value="auto">优先字幕，没有时语音识别</option><option value="subtitles">只使用现成字幕</option><option value="off">关闭台词，仅分析画面</option></select></label><label class="field">现成字幕文件（可选）<input id="analysisTranscriptFile" placeholder="完整的 .srt / .vtt / .json 文件路径"></label><div class="inline-fields"><label class="field">起始秒数<input id="analysisStartTime" type="number" value="0" min="0" step="0.1"></label><label class="field">处理时长（秒）<input id="analysisDuration" type="number" value="0" min="0" step="0.1"><small>0 为到视频末尾</small></label></div><label class="checkbox-line"><input id="analysisKeepFrames" type="checkbox" checked>保留原分辨率单图，方便检查细节</label><label class="checkbox-line"><input id="analysisAudio" type="checkbox">另存音轨</label><details class="advanced" id="analysisAdvanced"><summary>高级设置 · 完整策略与字幕带</summary><label class="field">完整分镜策略<select id="analysisStrategy"><option value="compact">compact · 日常分析</option><option value="full">full · 细节优先</option><option value="standard">standard · 标准</option><option value="skim">skim · 快速浏览</option><option value="brief">brief · 单图概览</option></select></label><label class="field">代表帧选择<select id="analysisPickMode"><option value="mid">镜头中点</option><option value="sharp">清晰帧（三候选，更慢）</option><option value="thumb">典型帧</option></select></label><div class="inline-fields"><label class="field">每段最多帧<input id="analysisMaxFrames" type="number" value="120" min="0" max="10000"><small>0 不限制</small></label><label class="field">每段最多拼图<input id="analysisMaxSheets" type="number" value="12" min="0" max="64"><small>0 不限制；限额可能合并镜头</small></label></div><label class="field">长视频每段秒数<input id="analysisBatch" type="number" value="300" min="0" max="3600"><small>0 不分段</small></label><label class="field">在线清晰度<select id="analysisHeight"><option value="720">720p</option><option value="1080">1080p</option><option value="0">最高可用</option><option value="480">480p</option></select></label><label class="field">台词明细<select id="analysisDetail"><option value="med">适中</option><option value="high">详细（便于引用）</option><option value="low">简短</option></select></label><label class="checkbox-line"><input id="analysisOCR" type="checkbox">用硬字幕 OCR 抽查校正台词（非全片校对）</label><label class="field">热词（兼容 ASR 服务使用）<input id="analysisHotwords" placeholder="人名、术语等；本地 SenseVoice 不支持热词偏置"></label><label class="field">术语替换（JSON，可选）<input id="analysisTerms" placeholder='{"错误术语":"正确术语"}'></label><label class="checkbox-line"><input id="analysisIntegral" type="checkbox" checked>长镜头内按连续变化补帧</label><div class="inline-fields"><label class="field">变化累计秒数<input id="analysisIntegralSeconds" type="number" value="6" min="1" max="30"></label><label class="field">切点最小间隔<input id="analysisScanGap" type="number" value="0" min="0" step="0.1"></label></div><label class="field">格子档位映射（JSON，可选）<input id="analysisTierMap" placeholder='{"5":4,"6":4}'></label><div class="legacy-subtitle-band" hidden><label class="field">字幕带<select id="analysisBandMode"><option value="auto">自动检测，失败时使用底部区域</option><option value="manual">手动指定上下边界</option></select></label><div class="inline-fields"><label class="field">顶部 %<input id="analysisBandTop" type="number" value="70" min="0" max="99"></label><label class="field">底部 %<input id="analysisBandBottom" type="number" value="96" min="1" max="100"></label></div><div class="inline-fields"><label class="field">字幕截图间隔（秒）<input id="analysisStripStep" type="number" value="3" min="0.5" step="0.5"></label><label class="field">字幕长图最多条数<input id="analysisStripCount" type="number" value="24" min="1" max="100"></label></div></div></details><div class="notice" id="analysisModelNote">检查字幕与语音组件…</div></section></div>
+      <section class="panel analysis-result" id="analysisResult" hidden><div class="panel-head"><h2 id="analysisResultTitle">分析结果</h2><button id="analysisResultFolder" class="text-btn">打开目录 ↗</button></div><div class="padded"><div id="analysisJobStatus" role="status"></div><div class="result-toolbar"><button class="subtle" id="analysisTabBoard">分镜与片段</button><button class="subtle" id="analysisTabTranscript">完整台词</button><button class="text-btn" id="analysisFiles">原图与文件</button><button class="text-btn" id="analysisRetry">重新处理</button></div><div id="analysisSheets"></div><div id="analysisCells" class="analysis-cells"></div><div id="analysisTranscriptPanel" hidden><div class="inline-inputs"><input id="analysisSearch" placeholder="输入台词关键词，定位时间"><button id="analysisLocate" class="subtle">查找台词</button></div><div id="analysisTranscriptRows"></div></div><div class="manual-zoom"><strong>手动指定片段细看</strong><input id="analysisZoomStart" type="number" value="0" min="0" aria-label="细看起始秒数"><input id="analysisZoomDuration" type="number" value="10" min="0.1" aria-label="细看时长"><button id="analysisManualZoom" class="subtle">生成片段细看</button><button id="analysisRules" class="text-btn">用规则抽帧处理片段 ↗</button></div><div class="export-panel"><div><strong>导出 AI 分析包</strong><p class="mini-note">默认含分镜、台词、证据索引和提示词。选择需要附加的素材。</p></div><label class="checkbox-line"><input id="analysisExportFrames" type="checkbox">高清单图</label><label class="checkbox-line"><input id="analysisExportAudio" type="checkbox">已有音轨</label><label class="checkbox-line"><input id="analysisExportVideo" type="checkbox">已有视频</label><button id="analysisExport" class="primary">打包导出</button><details class="advanced export-extra"><summary>给 AI 的任务说明与附加资料（可选）</summary><label class="field">这次想让 AI 做什么<textarea id="analysisAiBrief" rows="4" placeholder="例如：提取卖点并逐条对应画面；把口播整理成可发布的文案；检查字幕与画面是否一致。"></textarea></label><div class="inline-inputs"><button id="analysisAddDocs" type="button" class="subtle">添加文档 / 图片 / 文件</button><button id="analysisClearDocs" type="button" class="text-btn">清空</button></div><div id="analysisAttachments" class="mini-note">尚未添加。支持 Word、PDF、TXT、Markdown、表格、图片和音视频；会一起放进 AI 包。</div></details></div></div></section>
     </section>
 
-    <section id="page-settings" class="page" hidden><div class="page-heading"><div><div class="eyebrow">READY WHEN YOU NEED IT</div><h1>账号、模型，准备一次就好。</h1><p>本地组件自动管理；登录资料、密钥不会放进 AI 导出包。</p></div></div><div class="two-columns"><section class="panel padded"><h2>本地语音与画面文字</h2><p id="modelStatus" role="status">检查模型状态…</p><div class="button-row"><button id="modelInstall" class="primary">安装本地语音模型</button><button id="modelExport" class="subtle">导出离线模型包</button></div><label class="field section-space">导入官方离线模型包<input id="modelOfflinePath" placeholder="完整的 .tar.bz2 文件路径"></label><button id="modelImport" class="subtle">验证并导入</button><p class="mini-note">本地 SenseVoice 支持中、英、日、韩、粤语，首次下载显示大小与进度。OCR 引擎和文字模型随完整 EXE 提供。</p><h2 class="section-space">语音转写方式</h2><label class="field">后端<select id="asrBackend"><option value="local">本地 SenseVoice（离线）</option><option value="service">兼容 ASR 服务（需自行配置）</option></select></label><label class="field">服务地址<input id="asrBase" placeholder="https://你的服务/v1"></label><label class="field">模型名称<input id="asrModel" placeholder="服务支持的模型名称"></label><label class="field">API Key<input id="asrKey" type="password" autocomplete="new-password" placeholder="留空保留已有密钥"></label><button id="asrSave" class="subtle">保存转写设置</button></section><section class="panel padded"><h2>账号与网站登录凭据</h2><p class="mini-note">一般先使用软件登录浏览器；遇到特定采集问题再导入 Netscape 格式登录凭据。只保存在本机，不进入分享包或 AI 资料包。平台验证由你手动完成。</p><div class="button-row"><button class="subtle login-btn" data-url="https://www.douyin.com/">登录抖音</button><button class="subtle login-btn" data-url="https://www.bilibili.com/">登录 B站</button><button class="subtle login-btn" data-url="https://www.youtube.com/">登录 YouTube</button></div><label class="field section-space">网站登录凭据文件（可选）<input id="cookieFile" type="file" accept=".txt"></label><button id="cookieImport" class="subtle">导入并检查</button><div id="cookieList" class="mini-note"></div><h2 class="section-space">分析缓存</h2><p id="cacheStatus" class="mini-note"></p><button id="cacheClear" class="subtle">清理分析视频缓存</button><h2 class="section-space">命令行与 AI 工具</h2><p class="mini-note">同一套素材可通过网页、命令行或 DSH 插件处理。随分享包提供命令行入口、插件安装包和使用说明。</p><div class="button-row"><button id="shutdownApp" class="subtle">正常退出后台服务</button><button id="forceShutdownApp" class="danger">强制退出（保存进度）</button></div><p class="mini-note">正常退出会先检查任务：有录制或任务时会提示。强制退出会停止正在录制的直播并保存已写入的分段，未完成的下载/分析任务可在下次重新开始；不会删除原素材。</p></section></div></section>
+    <section id="page-hub" class="page" hidden>
+      <div class="page-heading"><div><div class="eyebrow">AUDIO · AUTOMATION</div><h1>音频与自动化</h1><p>批量配音、音频库和流水线规则集中在这里。搜索、追更和关注已经并入“采集与发现”。</p></div><span class="badge">本机处理 · 不上传</span></div>
+      <div class="hub-tabs" role="tablist" aria-label="音频与自动化分区">
+        <button class="hub-tab active" data-hub-tab="audio">♫ 音频库与批量配音</button>
+        <button class="hub-tab" data-hub-tab="rules">⚙ 流水线规则</button>
+      </div>
+
+      <section class="hub-panel" id="hub-search">
+        <section class="panel padded hub-search-box">
+          <div class="hub-search-line"><input id="hubQuery" placeholder="例如：咖啡卖点 / 分镜 / 批量配音 / #常用" aria-label="搜索功能或素材"><button id="hubSearchBtn" class="primary">搜索</button><button id="hubSearchClear" class="text-btn">清空</button></div>
+          <p class="mini-note">输入一句需求，会同时查“功能说明”和已完成 AI 包的台词 / 画面文字；两字短词也能查。带 # 时优先当标签。</p>
+          <div id="hubTagCloud" class="hub-tag-cloud" aria-label="功能标签"></div>
+        </section>
+        <div class="hub-grid">
+          <section class="panel padded"><div class="panel-head"><h2>功能</h2><span id="hubFeatureCount" class="mini-note"></span></div><div id="hubFeatures" class="hub-feature-list"><p class="muted">正在读取功能区…</p></div></section>
+          <section class="panel padded"><div class="panel-head"><h2>素材命中</h2><span id="hubMaterialCount" class="mini-note"></span></div><div id="hubMaterials" class="hub-material-list"><p class="muted">输入关键词后显示台词、画面文字和素材任务。</p></div></section>
+        </div>
+        <section class="panel padded" id="hub-tags"><div class="panel-head"><h2>功能标签</h2><span class="mini-note">标签保存在本机设置里，重开软件仍保留。</span></div><p class="mini-note">在功能卡片上点“贴标签”，或者在这里一次编辑全部标签。标签用逗号或空格分隔。</p><div id="hubTagEditor" class="hub-tag-editor"></div><div class="button-row"><button id="hubTagSaveAll" class="primary">保存全部标签</button><button id="hubTagReset" class="text-btn">恢复默认（清空）</button></div></section>
+      </section>
+
+      <section class="hub-panel" id="hub-follow" hidden>
+        <div class="two-columns">
+          <section class="panel padded">
+            <div class="panel-head"><h2>采集追更计划</h2><span class="mini-note">到点自动检查，只处理新增</span></div>
+            <p class="mini-note">关键词、博主主页、收藏夹都可以追。第一次运行会记录当前清单并处理；之后只处理新增视频。总开关在“流水线规则”里，关闭时不会自动运行，手动“立即运行”仍可用。</p>
+            <div id="followRuleNotice" class="notice">检查流水线规则…</div>
+            <form id="followForm" class="hub-form">
+              <input id="followId" type="hidden">
+              <div class="inline-fields"><label class="field">来源<select id="followSource"><option value="keyword">关键词搜索</option><option value="creator">博主主页 / 作品页</option><option value="fav">我的收藏夹</option></select></label><label class="field">平台<select id="followPlatform"><option value="dy">抖音</option><option value="bili">B 站</option></select></label></div>
+              <div class="inline-fields"><label class="field">计划名称<input id="followName" placeholder="例如：每周咖啡教程"></label><label class="field">检查间隔（分钟）<input id="followInterval" type="number" min="10" max="10080" value="60"></label></div>
+              <label class="field">关键词 / 主页地址 / 收藏夹地址<input id="followTarget" placeholder="关键词，或 https://www.douyin.com/user/…，或收藏夹地址"></label>
+              <div class="inline-fields"><label class="field">每次最多读取<input id="followLimit" type="number" min="1" max="100" value="20"></label><label class="field">B 站页数<input id="followPages" type="number" min="1" max="10" value="1"></label></div>
+              <label class="field">收藏夹文件夹 ID（可选）<input id="followFolder" placeholder="只追某个收藏夹时填写；不清楚就留空"></label>
+              <div class="inline-fields"><label class="field">处理方式<select id="followMode"><option value="package">生成 AI 资料包</option><option value="video">只下载视频</option></select></label><label class="field">保存位置（可选）<input id="followOutput" placeholder="留空使用顶部保存位置"></label></div>
+              <label class="checkbox-line"><input id="followKeepVideo" type="checkbox" checked> AI 包也保留原视频</label>
+              <label class="checkbox-line"><input id="followEnabled" type="checkbox" checked>启用这个计划</label>
+              <div class="button-row"><button id="followSave" class="primary" type="submit">保存追更计划</button><button id="followCancel" class="text-btn" type="button">清空表单</button></div>
+            </form>
+            <div id="followPlans" class="hub-plan-list"><p class="muted">还没有追更计划。</p></div>
+          </section>
+          <section class="panel padded">
+            <div class="panel-head"><h2>抖音关注名单</h2><span class="mini-note">读取本机登录账号</span></div>
+            <p class="mini-note">读取自己在专用浏览器里登录的抖音关注列表；可以打开主页、加入追更、导出名单。平台上的关注 / 取关按钮仍建议在打开的主页里手动确认，避免误操作。</p>
+            <div class="button-row"><button id="followingLoad" class="primary">读取我的抖音关注</button><button id="followingExport" class="subtle" disabled>导出 CSV</button><span id="followingStatus" class="mini-note">尚未读取</span></div>
+            <div id="followingList" class="following-list"><p class="muted">点击“读取我的抖音关注”后显示名单。</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="hub-panel" id="hub-audio" hidden>
+        <div class="two-columns">
+          <section class="panel padded"><div class="panel-head"><h2>批量配音</h2><span class="mini-note">一行一条，离线生成</span></div><p class="mini-note">默认使用 Windows 自带中文音色，不用下载模型；也可以在“账号与模型”安装本地中文配音组件后选“内置中文女声”。生成文件会自动进入音频库。一次最多 200 行，每行最多 2000 字符。</p><label class="field">要配音的文字<textarea id="audioText" rows="9" placeholder="第一条口播文案&#10;第二条口播文案&#10;……"></textarea></label><div class="inline-fields"><label class="field">音色<select id="audioVoice"><option value="">正在读取音色…</option></select></label><label class="field">引擎<select id="audioEngine"><option value="auto">自动（按音色选择）</option><option value="sapi">Windows 系统语音</option><option value="sherpa">本地 sherpa 模型</option></select></label></div><div class="inline-fields"><label class="field">语速<input id="audioSpeed" type="number" min="0.5" max="2" step="0.05" value="1"></label><label class="field">文件名前缀<input id="audioPrefix" placeholder="留空自动按日期命名"></label></div><label class="field">标签（逗号分隔）<input id="audioTags" placeholder="例如：口播, 产品A"></label><div class="button-row"><button id="audioBatch" class="primary">生成全部配音</button><button id="audioOpenFolder" class="subtle">打开音频库目录</button></div><p id="audioBatchStatus" class="mini-note" role="status">还没有提交配音任务。</p></section>
+          <section class="panel padded"><div class="panel-head"><h2>音频库</h2><button id="audioRefresh" class="text-btn">刷新</button></div><div class="inline-inputs"><input id="audioSearch" placeholder="搜文件名或文案"><button id="audioSearchBtn" class="subtle">查找</button></div><div id="audioTagCloud" class="hub-tag-cloud"></div><div id="audioLibrary" class="audio-library"><p class="muted">还没有音频。先在上方生成一条。</p></div></section>
+        </div>
+      </section>
+
+      <section class="hub-panel" id="hub-rules" hidden>
+        <div class="two-columns">
+          <section class="panel padded"><div class="panel-head"><h2>流水线规则</h2><span id="ruleBadge" class="badge">默认关闭</span></div><p class="mini-note">这些开关决定采集、追更、分析是否自动串联。关闭总开关后，所有自动追更暂停；手动运行不受影响。不会降低画质或线程数。</p><label class="checkbox-line hub-switch"><input id="ruleEnabled" type="checkbox"><strong>启用自动流水线（总开关）</strong></label><label class="checkbox-line"><input id="ruleCollectAi" type="checkbox">采集后默认生成 AI 资料包（关闭则只下载视频）</label><label class="checkbox-line"><input id="ruleFrames" type="checkbox">采集后自动抽帧（仅对支持抽帧的下载任务生效）</label><label class="checkbox-line"><input id="ruleKeepVideo" type="checkbox">AI 包保留原视频</label><label class="checkbox-line"><input id="ruleAutoIndex" type="checkbox">任务完成后自动更新素材索引</label><div class="inline-fields"><label class="field">追更默认间隔（分钟）<input id="ruleFollowMinutes" type="number" min="10" max="10080"></label><label class="field">默认配音引擎<select id="ruleAudioEngine"><option value="sapi">Windows 系统语音</option><option value="sherpa">本地 sherpa 模型</option><option value="auto">自动</option></select></label></div><div class="button-row"><button id="ruleSave" class="primary">保存规则</button><button id="ruleReload" class="subtle">重新读取</button></div><p id="ruleStatus" class="mini-note" role="status"></p></section>
+          <section class="panel padded"><h2>这些规则怎么用</h2><div class="hub-rule-explain"><div><b>01</b><strong>采集后分析</strong><span>开启时，追更默认走 AI 资料包；关闭时只保存视频，后续可在已有素材手动分析。</span></div><div><b>02</b><strong>追更间隔</strong><span>每个计划可以在表单里单独设置；这里只是新建计划时的默认值。</span></div><div><b>03</b><strong>内存按需释放</strong><span>内存优化独立工作：关闭闲置浏览器标签、回收空闲对象，不降画质、不砍线程。</span></div><div><b>04</b><strong>失败不会丢任务</strong><span>规则只改变默认流程；已经建立的任务仍按原参数执行，可在已有素材查看。</span></div></div><button id="ruleMemory" class="subtle wide">打开内存面板</button></section>
+        </div>
+      </section>
+    </section>
+
+    <section id="page-settings" class="page" hidden><div class="page-heading"><div><div class="eyebrow">READY WHEN YOU NEED IT</div><h1>账号、模型，准备一次就好。</h1><p>本地组件自动管理；登录资料、密钥不会放进 AI 导出包。</p></div></div><div class="two-columns"><section class="panel padded"><h2>本地语音与画面文字</h2><p id="modelStatus" role="status">检查模型状态…</p><div class="button-row"><button id="modelInstall" class="primary">安装本地语音模型</button><button id="modelExport" class="subtle">导出离线模型包</button></div><label class="field section-space">导入官方离线模型包<input id="modelOfflinePath" placeholder="完整的 .tar.bz2 文件路径"></label><button id="modelImport" class="subtle">验证并导入</button><p class="mini-note">本地 SenseVoice 支持中、英、日、韩、粤语，首次下载显示大小与进度。OCR 引擎和文字模型随完整 EXE 提供。</p><h2 class="section-space">语音转写方式</h2><label class="field">后端<select id="asrBackend"><option value="local">本地 SenseVoice（离线）</option><option value="service">兼容 ASR 服务（需自行配置）</option></select></label><label class="field">服务地址<input id="asrBase" placeholder="https://你的服务/v1"></label><label class="field">模型名称<input id="asrModel" placeholder="服务支持的模型名称"></label><label class="field">API Key<input id="asrKey" type="password" autocomplete="new-password" placeholder="留空保留已有密钥"></label><button id="asrSave" class="subtle">保存转写设置</button></section><section class="panel padded"><h2>账号与网站登录凭据</h2><p class="mini-note">一般先使用软件登录浏览器；遇到特定采集问题再导入 Netscape 格式登录凭据。只保存在本机，不进入分享包或 AI 资料包。平台验证由你手动完成。</p><div class="button-row"><button class="subtle login-btn" data-url="https://www.douyin.com/">登录抖音</button><button class="subtle login-btn" data-url="https://www.bilibili.com/">登录 B站</button><button class="subtle login-btn" data-url="https://www.youtube.com/">登录 YouTube</button></div><label class="field section-space">网站登录凭据文件（可选）<input id="cookieFile" type="file" accept=".txt"></label><button id="cookieImport" class="subtle">导入并检查</button><div id="cookieList" class="mini-note"></div><h2 class="section-space">分析缓存</h2><p id="cacheStatus" class="mini-note"></p><button id="cacheClear" class="subtle">清理分析视频缓存</button><h2 class="section-space">命令行与 AI 工具</h2><p class="mini-note">同一套素材可通过网页、命令行或 DSH 插件处理。随分享包提供命令行入口、插件安装包和使用说明。</p><div class="button-row"><button id="shutdownApp" class="subtle">正常退出后台服务</button><button id="forceShutdownApp" class="danger">强制退出（保存进度）</button></div><p class="mini-note">正常退出会先检查任务：有录制或任务时会提示。强制退出会停止正在录制的直播并保存已写入的分段，未完成的下载/分析任务可在下次重新开始；不会删除原素材。</p></section></div><section class="panel padded" style="margin-top:24px"><div class="panel-head"><h2>流水线规则</h2><span class="badge">默认关闭</span></div><p class="mini-note">决定采集、追更、分析是否自动串联；总开关关闭时不会自动追更。画质和线程数不受影响。</p><button class="subtle" data-goto-hub-rules>打开流水线规则 →</button></section></section>
 
     <section id="page-capture" class="page" hidden>
       <div class="page-heading"><div><div class="eyebrow">CAPTURE YOUR RESEARCH</div><h1>把视频，变成可分析的素材。</h1><p>打开平台网页，选择画面区域。录下声音与画面，或按你的节奏截取图片。</p></div><span class="step-tag">01 / 采集</span></div>
@@ -93,7 +168,20 @@
 
     <section id="page-download" class="page" hidden>
       <div class="page-heading"><div><div class="eyebrow">COLLECT FROM LINKS</div><h1>一次收集，多段视频。</h1><p>粘贴抖音、B 站或 YouTube 链接，选择保存视频，或直接抽帧只留图片。</p></div><span class="step-tag">02 / 下载</span></div>
-      <div class="two-columns"><section class="panel padded"><h2>添加视频链接</h2><label class="field">每行一个链接，也支持分享文本<textarea id="downloadUrls" rows="9" placeholder="https://www.bilibili.com/video/BV…&#10;https://www.douyin.com/video/…&#10;https://v.douyin.com/…&#10;https://www.youtube.com/watch?v=…&#10;https://youtu.be/…"></textarea></label><label class="checkbox-line"><input id="useLogin" type="checkbox" checked> 使用本工具登录浏览器的登录态</label><label class="checkbox-line"><input id="downloadFramesOnly" type="checkbox"> 直接抽帧，只保存图片，不保存视频</label><label id="downloadAudioRow" class="checkbox-line" hidden><input id="downloadFrameAudio" type="checkbox"> 另外保存声音，便于 AI 分析口述内容</label><label class="checkbox-line"><input id="downloadExtract" type="checkbox"> 下载后自动抽帧（使用下方频率）</label><div class="inline-inputs"><select id="downloadFrameMode"><option value="seconds">每隔几秒一张</option><option value="fps">每秒几张</option><option value="frames">每隔 N 帧一张</option><option value="all">每一帧</option></select><input id="downloadFrameValue" type="number" value="3" min="0.1" step="0.1"></div><p class="mini-note">自动抽帧默认上限 2000 张；高级区域 / 时间设置请下载后到素材列表二次抽帧。单个下载默认只取第一条视频；要整段合集或多 P，请勾选下方“开启合集模式”。直接抽帧仍需网络读取视频数据；不支持的流不会自动改为保存视频。</p><button id="downloadBtn" class="primary wide">↓ 添加到下载队列</button></section>
+      <div class="two-columns"><section class="panel padded"><h2>添加视频链接</h2><label class="field">每行一个链接，也支持分享文本<textarea id="downloadUrls" rows="8" placeholder="https://www.bilibili.com/video/BV…&#10;https://www.douyin.com/video/…&#10;https://v.douyin.com/…&#10;https://www.youtube.com/watch?v=…&#10;https://youtu.be/…"></textarea></label>
+        <div class="collect-switch-block">
+          <div class="collect-switch-row"><div><strong>是否抽帧</strong><small>开启后才会出现频率、时间范围和数量设置。</small></div><button type="button" class="toggle-switch" id="collectExtractSwitch" data-value="no" role="switch" aria-checked="false" aria-label="是否抽帧"><span></span></button></div>
+          <div class="collect-switch-row" id="collectNoVideoRow"><div><strong>是否不保存视频</strong><small>开启后只保留图片；关闭则先保存视频再抽帧。</small></div><button type="button" class="toggle-switch" id="collectNoVideoSwitch" data-value="no" role="switch" aria-checked="false" aria-label="是否不保存视频"><span></span></button></div>
+        </div>
+        <div id="collectFrameSettings" class="collect-subsettings" hidden>
+          <div class="inline-inputs"><select id="downloadFrameMode"><option value="seconds">每隔几秒一张</option><option value="fps">每秒几张</option><option value="frames">每隔 N 帧一张</option><option value="all">每一帧</option></select><input id="downloadFrameValue" type="number" value="3" min="0.1" step="0.1" aria-label="抽帧频率数值"></div>
+          <div class="inline-fields"><label class="field">起始秒数<input id="downloadFrameStart" type="number" value="0" min="0" step="0.1"></label><label class="field">截取时长（秒）<input id="downloadFrameDuration" type="number" value="0" min="0" step="0.1"><small>0 为到视频末尾</small></label></div>
+          <div class="inline-fields"><label class="field">最多导出图片<input id="downloadFrameLimit" type="number" value="2000" min="1" max="100000"></label><label class="field">画面清晰度上限<select id="downloadHeight"><option value="1080">1080p</option><option value="720">720p</option><option value="0">原始最高画质</option></select></label></div>
+          <label class="checkbox-line"><input id="downloadFrameAudio" type="checkbox"> 另外保存声音，便于 AI 分析口述内容</label>
+          <p class="mini-note">不保存视频时仍会读取网络视频流；不支持的流不会自动改成保存视频。合集与多 P 可在下方“合集模式”中一次排队。</p>
+        </div>
+        <label class="checkbox-line"><input id="useLogin" type="checkbox" checked> 使用本工具登录浏览器的登录态</label>
+        <button id="downloadBtn" class="primary wide">↓ 添加到下载队列</button><p class="mini-note" id="collectModeNote">当前只保存视频；需要图片时把“是否抽帧”打开。</p></section>
       <section class="panel padded"><div class="panel-head"><h2>登录与人工验证</h2><span class="badge">Edge / Chrome</span></div><div class="login-art">◈</div><p>需要登录或遇到人机验证时，打开平台登录窗口，由你手动操作。登录资料保存在本机专用浏览器中，之后可继续使用。</p><div class="button-row"><button class="subtle login-btn" data-url="https://www.douyin.com/">打开抖音登录</button><button class="subtle login-btn" data-url="https://www.bilibili.com/">打开 B 站登录</button></div><div class="button-row"><button class="subtle login-btn" data-url="https://www.youtube.com/">打开 YouTube 登录</button></div><button id="openFirstUrl" class="text-btn wide">在登录浏览器中打开第一个链接 ↗</button><div class="notice">平台改版、Cookie 或账号权限可能导致链接下载失败。完成验证后重新添加链接，或切换到网页录制。</div><h3>复用开源下载引擎</h3><span id="youtubeStatus" class="badge">正在检测 YouTube 组件</span><p class="mini-note">基于 yt-dlp + 官方 yt-dlp-ejs，已启用 Node.js 以支持 YouTube；FFmpeg 负责音视频合并与直连抽帧。可下载的字幕也会随视频保存。不会自动识别或破解验证码。</p></section></div>
     </section>
 
@@ -101,7 +189,7 @@
       <div class="page-heading"><div><div class="eyebrow">POWERED BY MEDIACRAWLER</div><h1>选一个入口，先读清单，再下载。</h1><p>关键词、博主主页、我的喜欢、我的收藏都从这里开始。先勾选要的几期，再决定直接保存视频，或生成 AI 包。</p></div><span id="engineStatus" class="badge">正在检测引擎</span></div>
       <section class="panel padded" id="collectPanel">
         <div class="panel-head"><h2>① 找视频</h2><span class="mini-note">同一个入口，不再重复填关键词</span></div>
-        <div class="collect-login-row"><strong>需要登录？</strong><button class="subtle login-btn" data-url="https://www.douyin.com/">登录抖音</button><button class="subtle login-btn" data-url="https://www.bilibili.com/">登录 B 站</button><span class="mini-note">登录窗口保持打开，扫码或完成验证后回来读取。窗口没弹出时再点一次。</span></div>
+        <div class="collect-login-row"><strong>需要登录？</strong><button class="subtle login-btn" data-url="https://www.douyin.com/">登录抖音</button><button class="subtle login-btn" data-url="https://www.bilibili.com/">登录 B 站</button><button id="collectVerifyBtn" class="text-btn">切到验证窗口</button><span class="mini-note">遇到滑块/验证码时，验证窗口会自动切到前台；批量任务会暂停等待，完成后自动继续，也可在任务卡上点“我已完成验证，继续”。窗口没弹出时点一次“切到验证窗口”。</span></div>
         <div class="inline-fields">
           <label class="field">视频平台<select id="collectPlatform"><option value="dy">抖音</option><option value="bili">哔哩哔哩</option></select></label>
           <label class="field">来源<select id="collectSource"><option value="creator">博主主页</option><option value="liked">我的喜欢（点赞）</option><option value="fav">我的收藏夹</option><option value="search">关键词搜索</option></select></label>
@@ -156,12 +244,13 @@
     </section>
 
 <section id="page-extract" class="page" hidden>
-      <div class="page-heading"><div><div class="eyebrow">DIRECT TO FRAMES</div><h1>跳过视频保存，直接留下画面。</h1><p>从视频链接读取画面，或直接处理本机原文件；只输出图片、时间索引与可选音轨。</p></div><span class="step-tag">03 / 直接抽帧</span></div>
-      <div class="two-columns"><section class="panel padded"><h2>选择视频来源</h2><label class="field">来源方式<select id="extractMode"><option value="local">选择本机视频</option><option value="url">视频链接 · 直连抽帧，不保存视频</option><option value="upload">上传视频 · 兼容方式，保留副本</option><option value="saved" disabled>已有素材视频</option></select></label>
+      <div class="page-heading"><div><div class="eyebrow">DIRECT TO FRAMES</div><h1>视频抽帧</h1><p>从本机、上传副本或已有素材里取画面；只输出图片、时间索引与可选音轨。</p></div><span class="step-tag">03 / 直接抽帧</span></div>
+      <div class="two-columns"><section class="panel padded"><h2>选择视频来源</h2>
+        <select id="extractMode" hidden><option value="local">选择本机视频</option><option value="upload">上传视频 · 兼容方式，保留副本</option><option value="saved" disabled>已有素材视频</option></select>
+        <div class="capsule-tabs" id="extractSourceCapsules" role="tablist" aria-label="视频抽帧来源"><button type="button" class="capsule active" data-extract-source="local">本机素材</button><button type="button" class="capsule" data-extract-source="saved">已有素材</button><button type="button" class="capsule" data-extract-source="upload">上传副本</button></div>
       <div id="extractLocalPanel"><label class="field">本机视频完整路径<input id="localVideoPath" placeholder="例如 D:\视频\我的视频.mp4"></label><div class="button-row"><button id="pickVideo" class="subtle">选择本机视频</button><button id="previewLocalPath" class="subtle">加载预览 / 框选区域</button></div><p class="mini-note">直接读取原文件，不上传、不复制、不修改原视频。报告与图片保存到页面顶部指定的位置。</p></div>
-      <div id="extractUrlPanel" hidden><label class="field">视频链接 · 每行一个<textarea id="streamUrls" rows="5" placeholder="https://www.youtube.com/watch?v=…&#10;https://www.bilibili.com/video/BV…&#10;https://www.douyin.com/video/…"></textarea></label><label class="field">画面清晰度上限<select id="streamHeight"><option value="1080">1080p</option><option value="720">720p</option><option value="0">原始最高画质</option></select></label><label class="checkbox-line"><input id="streamLogin" type="checkbox" checked> 使用本工具登录浏览器的登录态</label><div class="button-row"><button class="subtle login-btn" data-url="https://www.youtube.com/">登录 YouTube</button><button id="streamOpenFirst" class="subtle">打开第一个链接登录 / 验证</button></div><div class="notice">支持 yt-dlp 能解析的公开视频和当前账号可访问的视频。直接读取视频流，不生成视频文件；仍消耗网络流量。需要本机网络能够访问平台。直播或仅提供特殊分段列表的视频，可使用网页定时截图。</div><label class="checkbox-line"><input id="streamCropEnabled" type="checkbox"> 按百分比裁剪画面</label><div id="streamCropFields" class="inline-fields" hidden><label class="field">左侧 %<input id="streamCropX" type="number" value="0" min="0" max="99"></label><label class="field">顶部 %<input id="streamCropY" type="number" value="0" min="0" max="99"></label><label class="field">宽度 %<input id="streamCropW" type="number" value="100" min="1" max="100"></label><label class="field">高度 %<input id="streamCropH" type="number" value="100" min="1" max="100"></label></div></div>
-      <div id="extractUploadPanel" hidden><label class="upload-area" for="videoFile"><span>▧</span><strong id="fileLabel">点击选择视频文件</strong><small>MP4、WebM、MKV、MOV、AVI、FLV、TS</small></label><input id="videoFile" type="file" accept="video/*,.mkv,.flv,.ts" hidden><p class="mini-note">兼容原来的上传方式，会在素材目录保留一份视频。需要跳过保存时，请使用本机直接读取或视频链接模式。</p></div><div id="extractSavedPanel" hidden><p id="savedVideoName" class="mini-note">从素材列表选择视频后使用，无需再复制。</p></div>
-      <video id="localVideo" controls hidden></video><div id="localCropWrap" hidden><p class="mini-note">在静态画面拖动框选；裁剪坐标按原视频尺寸计算。</p><canvas id="localCrop"></canvas><button id="resetLocalCrop" class="text-btn">重置抽帧区域</button></div><p id="extractSource" class="mini-note">选择本机视频后可以预览并框选区域；也可从素材列表直接送去抽帧。</p></section>
+      <div id="extractUploadPanel" hidden><label class="upload-area" for="videoFile"><span>▧</span><strong id="fileLabel">点击选择视频文件</strong><small>MP4、WebM、MKV、MOV、AVI、FLV、TS</small></label><input id="videoFile" type="file" accept="video/*,.mkv,.flv,.ts" hidden><p class="mini-note">兼容原来的上传方式，会在素材目录保留一份视频。需要跳过保存时，请使用本机直接读取。</p></div><div id="extractSavedPanel" hidden><p class="mini-note">直接使用软件里已经完成的任务文件，不复制、不重复下载。</p><label class="field">选择已有素材<select id="extractSavedJob"><option value="">请选择包含视频的素材</option></select></label><button id="extractLoadSaved" class="subtle wide">载入这个视频</button><p id="savedVideoName" class="mini-note">载入后可预览并框选区域。</p></div>
+      <video id="localVideo" controls hidden></video><div id="localCropWrap" hidden><p class="mini-note">在静态画面单击即可出框；拖动可微调。裁剪坐标按原视频尺寸计算。</p><canvas id="localCrop"></canvas><button id="resetLocalCrop" class="text-btn">重置抽帧区域</button></div><p id="extractSource" class="mini-note">先点上面的胶囊打开来源；选择视频后可以预览并框选区域。</p></section>
       <section class="panel padded"><h2>抽帧设置</h2><div class="field"><span>抽帧方式</span><div class="inline-inputs"><select id="frameMode"><option value="seconds">每隔几秒一张</option><option value="fps">每秒几张</option><option value="frames">每隔 N 帧一张</option><option value="all">每一帧</option></select><input id="frameValue" type="number" value="3" min="0.1" step="0.1"></div></div><div class="inline-fields"><label class="field">起始秒数<input id="frameStart" type="number" value="0" min="0" step="0.1"></label><label class="field">截取时长（秒）<input id="frameDuration" type="number" value="0" min="0" step="0.1"><small>0 为到视频末尾</small></label></div><label class="field">最多导出图片数<input id="frameLimit" type="number" value="2000" min="1" max="100000"></label><label class="checkbox-line"><input id="extractAudio" type="checkbox" checked> 同时提取声音，便于 AI 分析口述内容</label><div class="notice">“每一帧”可能产生大量图片。30 帧 / 秒的 1 分钟视频约为 1800 张；建议先从每 3 秒一张开始。</div><button id="extractBtn" class="primary wide">▦ 直接抽帧</button></section></div>
     </section>
 
@@ -173,8 +262,8 @@
     </section>
 
     <section id="page-library" class="page" hidden>
-      <div class="page-heading"><div><div class="eyebrow">YOUR RESEARCH LIBRARY</div><h1>素材已就位，开始理解。</h1><p>查看采集与下载进度，打开本机目录，把需要的素材交给 AI。</p></div><button id="refreshJobs" class="subtle">↻ 刷新任务</button></div>
-      <div class="library-summary"><div><span>全部任务</span><strong id="totalJobs">0</strong></div><div><span>已完成</span><strong id="doneJobs">0</strong></div><div><span>截图 / 抽帧</span><strong id="totalFrames">0</strong></div></div>
+      <div class="page-heading"><div><div class="eyebrow">YOUR RESEARCH LIBRARY</div><h1>已有素材</h1><p>软件里完成的所有任务都在这里：视频、抽帧图片、音频、分镜、字幕长图和画质结果。</p></div><button id="refreshJobs" class="subtle">↻ 刷新任务</button></div>
+      <div class="library-summary"><div><span>全部任务</span><strong id="totalJobs">0</strong></div><div><span>已完成</span><strong id="doneJobs">0</strong></div><div><span>截图 / 抽帧</span><strong id="totalFrames">0</strong></div></div>      <section class="panel"><div class="panel-head"><h2>软件内完成的所有素材</h2><select id="jobFilter"><option value="all">全部任务</option><option value="active">进行中</option><option value="done">已完成</option><option value="error">失败 / 中断</option></select></div><div id="jobs"></div></section>
       <section class="panel padded library-search-panel">
         <div class="panel-head"><h2>跨视频检索</h2><div class="button-row" style="margin:0"><button id="libraryRebuild" class="text-btn">重建索引</button><button id="libraryStatsReload" class="text-btn">刷新统计</button></div></div>
         <p class="mini-note">在已完成 AI 包的台词与画面文字里查找卖点、产品名或一句话，直接回到原片时间。索引只保存在本机，不上传。</p>
@@ -183,43 +272,147 @@
         <div id="libraryResults"></div>
       </section>
       <section class="panel padded" id="workbenchPanel">
-        <div class="panel-head"><h2>分类、视频增强与备份</h2><span class="mini-note">只处理本机素材；长任务单独排队，不会打断直播录制</span></div>
+        <details class="advanced"><summary>分类与备份（可选）</summary>
+        <span class="mini-note">只处理本机素材；长任务单独排队，不会打断直播采集</span>
         <div class="inline-fields"><label class="field">自定义分类（一行一个）<textarea id="categoryRules" rows="3" placeholder="例如：口播素材 / 产品特写 / 直播复盘"></textarea></label><button id="saveCategoryRules" class="subtle">保存分类</button></div>
         <div class="inline-fields"><label class="field">备份目标盘<input id="backupRoot" placeholder="例如 K:\VideoDesk备份"></label><button id="saveBackupRoot" class="subtle">保存目录</button><button id="backupDone" class="subtle">备份全部已完成任务</button></div>
         <label class="checkbox-line"><input id="backupAfterDone" type="checkbox"> 任务完成后自动复制一份到备份盘（复制，不移动原文件）</label>
-        <p class="mini-note">备份是复制，不移动原文件；输入盘和输出盘可以是不同磁盘。</p>
-        <div class="inline-fields">
-          <label class="field">增强素材<select id="enhanceJob"></select></label>
-          <label class="field">任务内相对文件（可留空）<input id="enhanceFile" placeholder="留空则自动选择最大的视频"></label>
-          <label class="field">目标宽<input id="enhanceWidth" type="number" min="0" max="7680" placeholder="1920"></label>
-          <label class="field">目标高<input id="enhanceHeight" type="number" min="0" max="4320" placeholder="1080"></label>
-          <label class="field">目标帧率<input id="enhanceFps" type="number" min="0" max="120" step="0.01" placeholder="60"></label>
-          <label class="field">码率<input id="enhanceBitrate" placeholder="例如 2M"></label>
-          <label class="field">开始时间<input id="enhanceSchedule" type="datetime-local"></label>
-          <button id="enhanceRun" class="primary">建立增强任务</button>
-        </div>
-        <p class="mini-note">缩放/插帧是本地 FFmpeg 处理，不冒充 AI 模型；开始时间留空表示立即处理，任务可取消但不会中断正在录制的直播。</p>
+        <p class="mini-note">备份是复制，不移动原文件；输入盘和输出盘可以是不同磁盘。画质增强是独立工坊，不在视频工作台里。</p>
+      </details>
       </section>
-      <section class="panel"><div class="panel-head"><h2>采集记录</h2><select id="jobFilter"><option value="all">全部任务</option><option value="active">进行中</option><option value="done">已完成</option><option value="error">失败 / 中断</option></select></div><div id="jobs"></div></section>
+
     </section>
-    <footer>映格 · 让视频研究更有条理 <span>yt-dlp + MediaCrawler © relakkes · 非商业学习研究</span></footer>
+    <footer>LumaDesk · 让视频研究更有条理 <span>yt-dlp + MediaCrawler © relakkes · 非商业学习研究</span></footer>
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
 <dialog id="filesDialog"><div class="panel-head"><h2 id="filesTitle">素材文件</h2><button id="closeFiles" class="text-btn">关闭 ×</button></div><div id="filesList"></div></dialog>
+<dialog id="imagePreviewDialog" class="image-preview-dialog" aria-label="图片大图预览"><div class="panel-head"><h2 id="imagePreviewTitle">图片预览</h2><div class="button-row" style="margin:0"><a id="imagePreviewOpen" class="subtle" target="_blank" rel="noopener">打开原图 ↗</a><button id="imagePreviewClose" class="text-btn">关闭 ×</button></div></div><div class="image-preview-stage"><img id="imagePreviewImage" alt="图片大图预览"></div><p class="image-preview-note">左键单击素材缩略图即可直接打开这里；滚轮和浏览器缩放可看细节，原文件不会被修改。</p></dialog>
+<div id="qtDrop" class="qt-drop" hidden><div><b>松手就开始粗剪</b><span>视频、图片都可以直接拖进来</span></div></div>
+
+<dialog id="quickDialog" class="qt-dialog">
+  <div class="qt-head">
+    <div><h2 id="qtFileName">快速修改</h2><p id="qtFileMeta" class="mini-note"></p></div>
+    <button id="qtClose" class="text-btn" aria-label="关闭">关闭 ×</button>
+  </div>
+  <div class="qt-body">
+    <section class="qt-stage">
+      <div class="qt-tabs" id="qtTabs"><button data-qt-mode="video" class="active">视频粗剪</button><button data-qt-mode="image">图片粗修</button></div>
+      <div id="qtVideoPane">
+        <div id="qtVideoWrap" class="qt-media">
+          <video id="qtVideo" playsinline preload="metadata"></video>
+          <div id="qtTimeline" class="qt-timeline">
+            <div id="qtMarkRange" class="qt-mark-range"></div>
+            <div id="qtMarkIn" class="qt-mark in"></div>
+            <div id="qtMarkOut" class="qt-mark out"></div>
+            <div id="qtPlayhead" class="qt-playhead"></div>
+          </div>
+          <div id="qtCropBoxVideo" class="qt-cropbox" hidden></div>
+        </div>
+        <div class="qt-transport">
+          <button id="qtPlay" class="subtle">播放 / 暂停 <kbd>空格</kbd></button>
+          <span id="qtTime" class="qt-time">00:00.0 / 00:00.0</span>
+          <label class="qt-inline">音量 <input id="qtVolume" type="range" min="0" max="200" step="1" value="100"><span id="qtVolumeLabel">100%</span></label>
+        </div>
+        <div class="qt-cutbar">
+          <label class="qt-inline">入点<input id="qtIn" type="number" step="0.1" min="0"></label>
+          <label class="qt-inline">出点<input id="qtOut" type="number" step="0.1" min="0"></label>
+          <button id="qtInBtn" class="subtle">设为入点 <kbd>I</kbd></button>
+          <button id="qtOutBtn" class="subtle">设为出点 <kbd>O</kbd></button>
+          <button id="qtAddRange" class="subtle">保留这段</button>
+          <button id="qtSplit" class="subtle">分割 <kbd>S</kbd></button>
+          <button id="qtDeleteSeg" class="subtle">删除片段 <kbd>Del</kbd></button>
+        </div>
+        <div id="qtSegments" class="qt-chips"></div>
+        <p class="mini-note">保留片段按先后顺序自动排列；重复的区间会自动去重。删除后仍可重新加入。</p>
+      </div>
+      <div id="qtImagePane" hidden>
+        <div id="qtImageWrap" class="qt-media"><img id="qtImage" alt="图片粗修预览"><div id="qtCropBoxImage" class="qt-cropbox" hidden></div></div>
+        <div class="qt-cutbar">
+          <button id="qtRotate" class="subtle">向右转 90°</button>
+          <label class="qt-inline">亮度 <input id="qtBrightness" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+          <label class="qt-inline">对比度 <input id="qtContrast" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+          <label class="qt-inline">饱和度 <input id="qtSaturation" type="range" min="0" max="2.5" step="0.05" value="1"></label>
+          <label class="qt-inline">锐化 <input id="qtSharpen" type="range" min="0" max="2" step="0.05" value="0"></label>
+          <button id="qtExternal" class="subtle">打开 Photopea 精修</button>
+        </div>
+        <div class="qt-cutbar"><label class="field" style="flex:1">外部精修工具（可选，填 exe 路径或网址；留空用 Photopea）<input id="qtExternalPath" placeholder="例如 C:\Tools\PhotoDemon.exe 或 https://viliusle.github.io/miniPaint/"></label></div>
+        <p class="mini-note">图片粗修只放最常用的几项：转角、裁切、亮度/对比度/饱和度、锐化、加一行字。要图层和蒙版时再点“打开 Photopea”。</p>
+      </div>
+      <div class="qt-crop-controls">
+        <label class="checkbox-line"><input id="qtCropOn" type="checkbox"> 裁切画面</label>
+        <label class="qt-inline">左 <input id="qtCropX" type="range" min="0" max="90" value="0"></label>
+        <label class="qt-inline">上 <input id="qtCropY" type="range" min="0" max="90" value="0"></label>
+        <label class="qt-inline">宽 <input id="qtCropW" type="range" min="10" max="100" value="100"></label>
+        <label class="qt-inline">高 <input id="qtCropH" type="range" min="10" max="100" value="100"></label>
+      </div>
+    </section>
+    <section class="qt-panel">
+      <div class="qt-block">
+        <h3>保存位置与命名</h3>
+        <p class="mini-note" id="qtFolderHint">保存到素材文件夹的「剪辑」子文件夹</p>
+        <p class="mini-note qt-base" id="qtBase"></p>
+        <label class="field">文件名（可留空）<input id="qtName" placeholder="留空自动带秒级时间"></label>
+        <button id="qtInsertTime" class="subtle">插入当前时间（到秒）</button>
+      </div>
+      <div class="qt-block">
+        <h3>快速加文字</h3>
+        <textarea id="qtText" rows="2" maxlength="200" placeholder="例如：这款是 500ml 大瓶装"></textarea>
+        <div class="qt-cutbar">
+          <label class="qt-inline">位置<select id="qtTextPos"><option value="bottom">底部</option><option value="top">顶部</option><option value="center">居中</option></select></label>
+          <label class="qt-inline">字号<input id="qtTextSize" type="number" min="12" max="120" value="42"></label>
+          <span id="qtTextSecondsWrap" class="qt-inline">显示<input id="qtTextSeconds" type="number" min="0.5" max="60" step="0.5" value="3">秒</span>
+          <button id="qtAddText" class="subtle">加入文字</button>
+        </div>
+        <div id="qtTextList" class="qt-chips"></div>
+      </div>
+      <div class="qt-block">
+        <h3>导出与替换</h3>
+        <label class="checkbox-line"><input id="qtReplace" type="checkbox"> 导出后替换原片（原片先备份到 剪辑\原片备份）</label>
+        <button id="qtFrame" class="subtle">当前帧存成图片 <kbd>F</kbd></button>
+        <img id="qtFramePreview" alt="当前帧" hidden>
+        <button id="qtReplacePick" class="subtle" hidden>用另一个文件替换原片</button>
+        <div class="qt-progress" id="qtProgress" hidden><span></span></div>
+        <p id="qtJobStatus" class="mini-note"></p>
+        <div class="qt-actions"><button id="qtExport" class="primary">导出粗剪</button><button id="qtCancel" class="subtle">关闭</button></div>
+        <p class="mini-note">快捷键：I 入点 · O 出点 · S 分割 · Del 删除 · F 当前帧 · Ctrl+Enter 导出 · 空格 播放。只有正在预览的这一条视频会占内存；导出由 ffmpeg 流式处理。</p>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="memoryDialog" class="qt-dialog memory-dialog">
+  <div class="qt-head"><div><h2>内存占用</h2><p class="mini-note">不使用的东西不该一直占着内存；这里只释放闲置标签，不降低画质和线程数。</p></div><button id="memoryClose" class="text-btn">关闭 ×</button></div>
+  <div class="qt-body single">
+    <div id="memoryList" class="memory-list">正在读取…</div>
+    <div class="qt-actions"><button id="memoryRelease" class="primary">释放闲置内存</button><button id="memoryRefresh" class="subtle">刷新</button></div>
+    <p class="mini-note">释放会把停在空白页的浏览器标签关掉，并回收 Python 空闲对象；下次用到时会自动重新打开，不影响正在录制的直播和正在处理的画质任务。</p>
+  </div>
+</dialog>
+
 <video id="sourceVideo" autoplay muted playsinline hidden></video>
-<script src="/static/app.js?v=2.9.9"></script>
-<script src="/static/collection-record.js?v=2.9.9"></script>
-<script src="/static/dedup.js?v=2.9.9"></script>
-<script src="/static/workflow.js?v=2.9.9"></script>
-<script src="/static/local_sources.js?v=2.9.9"></script>
-<script src="/static/enhancements.js?v=2.9.9"></script>
-<script src="/static/episodes.js?v=2.9.9"></script>
-<script src="/static/materials.js?v=2.9.9"></script>
-<script src="/static/workflows25.js?v=2.9.9"></script>
-<script src="/static/runtime.js?v=2.9.9"></script>
-<script src="/static/media26.js?v=2.9.9"></script>
+<script src="/static/i18n-dict.js?v=3.3.0.6"></script>
+<script src="/static/i18n.js?v=3.3.0.6"></script>
+<script src="/static/app.js?v=3.3.0.6"></script>
+<script src="/static/collection-record.js?v=3.3.0.6"></script>
+<script src="/static/dedup.js?v=3.3.0.6"></script>
+<script src="/static/workflow.js?v=3.3.0.6"></script>
+<script src="/static/local_sources.js?v=3.3.0.6"></script>
+<script src="/static/enhancements.js?v=3.3.0.6"></script>
+<script src="/static/episodes.js?v=3.3.0.6"></script>
+<script src="/static/materials.js?v=3.3.0.6"></script>
+<script src="/static/workflows25.js?v=3.3.0.6"></script>
+<script src="/static/runtime.js?v=3.3.0.6"></script>
+<script src="/static/media26.js?v=3.3.0.6"></script>
+<script src="/static/quicktools.js?v=3.3.0.6"></script>
+<script src="/static/hub.js?v=3.3.0.6"></script>
 </body></html>
+
+
+
+
+
+
 
 
 

@@ -1,9 +1,9 @@
-"""映格 VideoDesk Studio · 桌面原生入口。
+"""LumaDesk Studio · 桌面原生入口。
 
 一个窗口里同时装两套能力：
 - 「画质增强」：原生 Qt 页面，直接复用 AI 画质工作台 v3.2 的 TaskPanel，
   不经过浏览器；
-- 「视频工作台」：内嵌本机服务页面，保留映格 2.9.9 的全部采集、抽帧、
+- 「视频工作台」：内嵌本机服务页面，保留LumaDesk 2.9.9 的全部采集、抽帧、
   AI 资料包、字幕长图、素材库、直播录播等功能。
 
 服务只监听 127.0.0.1 的随机端口，网页不暴露到局域网；关闭窗口时一起退出。
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import base64
 import socket
 import sys
 import threading
@@ -23,6 +24,8 @@ import subprocess
 import tempfile
 import shutil
 from pathlib import Path
+
+from desktop import maintenance, i18n
 
 LOG_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoDesk"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -66,6 +69,7 @@ from PySide6.QtWidgets import (
     QLabel, QStackedWidget, QFrame, QMessageBox, QSystemTrayIcon, QMenu,
     QDialog, QFormLayout, QLineEdit, QDialogButtonBox, QCheckBox, QComboBox,
     QFileDialog, QSizePolicy, QSlider, QTextBrowser, QScrollArea,
+    QGroupBox, QSpinBox,
 )
 
 try:
@@ -84,9 +88,9 @@ except Exception as exc:  # 安装缺失时仍可用画质页
     WEBENGINE = False
     WEBENGINE_ERROR = str(exc)
 
-APP_NAME = "映格 VideoDesk Studio"
-APP_VERSION = "3.0.0"
-ORG = "VideoDesk"
+APP_NAME = "LumaDesk Studio"
+APP_VERSION = "3.3.0"
+ORG = "LumaDesk"
 
 SHELL_QSS = """
 QMainWindow { background:#14161b; }
@@ -146,7 +150,7 @@ _RESTORE_SERVER = None
 
 def _restore_pipe_name() -> str:
     user = "".join(ch for ch in os.environ.get("USERNAME", "user") if ch.isalnum() or ch in "-_")
-    return f"VideoDeskStudio3-restore-{user or 'user'}"
+    return f"LumaDeskStudio3-restore-{user or 'user'}"
 
 
 def _notify_existing_instance() -> bool:
@@ -245,7 +249,7 @@ def _pid_alive(pid: int) -> bool:
 
 
 def choose_data_dir(root: Path) -> tuple[Path, str]:
-    """优先沿用已安装映格的素材/任务库；服务占用时退回独立桌面数据。"""
+    """优先沿用已安装LumaDesk的素材/任务库；服务占用时退回独立桌面数据。"""
     env = os.environ.get("VIDEO_DESK_DATA")
     if env:
         return Path(env), "环境变量"
@@ -259,7 +263,7 @@ def choose_data_dir(root: Path) -> tuple[Path, str]:
         except Exception:
             pid = 0
         if not _pid_alive(pid):
-            return installed, "沿用已安装映格的素材与任务库"
+            return installed, "沿用已安装LumaDesk的素材与任务库"
     fallback = root / ".local" / "desktop-data"
     fallback.mkdir(parents=True, exist_ok=True)
     return fallback, "独立桌面数据目录（已安装版正在运行或尚未安装）"
@@ -271,6 +275,156 @@ def free_port() -> int:
     port = s.getsockname()[1]
     s.close()
     return port
+
+
+def _desktop_dir() -> Path:
+    """桌面目录优先走 Windows Shell，兼容 OneDrive 重定向。"""
+    try:
+        path = QStandardPaths.writableLocation(QStandardPaths.DesktopLocation)
+        if path:
+            return Path(path)
+    except Exception:
+        pass
+    return Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
+
+
+def _shortcut_target(link: Path) -> str:
+    """读取 .lnk 的目标；读不到返回空串。只用于判断是否还是当前版本。"""
+    script = (
+        "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+        "$ws = New-Object -ComObject WScript.Shell; "
+        "$lnk = $ws.CreateShortcut($env:VD_LINK); "
+        "Write-Output $lnk.TargetPath"
+    )
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    env = os.environ.copy()
+    env["VD_LINK"] = str(link)
+    try:
+        completed = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+             "-EncodedCommand", encoded],
+            env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            timeout=20,
+        )
+    except Exception:
+        return ""
+    if completed.returncode != 0:
+        return ""
+    for line in (completed.stdout or "").splitlines():
+        value = line.strip()
+        if value:
+            return value
+    return ""
+
+
+def _write_shortcut(exe: Path, workdir: Path, desktop_dir: Path | None = None,
+                    name: str = "LumaDesk Studio.lnk", force: bool = False) -> tuple[bool, str]:
+    """用系统自带的 WScript.Shell 创建 .lnk，避免依赖 pywin32。"""
+    exe = Path(exe)
+    workdir = Path(workdir)
+    desktop = Path(desktop_dir) if desktop_dir else _desktop_dir()
+    if not exe.exists():
+        return False, f"程序不存在：{exe}"
+    if not desktop.is_dir():
+        try:
+            desktop.mkdir(parents=True, exist_ok=True)
+        except Exception as exc:
+            return False, f"无法创建桌面目录：{exc}"
+    link = desktop / name
+    if link.exists() and not force:
+        current = _shortcut_target(link)
+        try:
+            current_path = Path(current).resolve() if current else None
+        except Exception:
+            current_path = None
+        if current_path and current_path == exe.resolve():
+            return True, f"快捷方式已存在：{link}"
+        # 旧版的快捷方式仍指向 3.2.4 等旧目录，必须自动改正，否则用户从
+        # 桌面图标启动看到的永远是旧版本。
+        force = True
+
+    # 用 EncodedCommand 传路径，避免中文/空格/单引号在命令行里转义出错。
+    script = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        "$lnk = $ws.CreateShortcut([System.IO.Path]::Combine($env:VD_DESKTOP, $env:VD_NAME)); "
+        "$lnk.TargetPath = $env:VD_TARGET; "
+        "$lnk.WorkingDirectory = $env:VD_WORKDIR; "
+        "$lnk.IconLocation = $env:VD_TARGET + ',0'; "
+        f"$lnk.Description = 'LumaDesk Studio {APP_VERSION}'; "
+        "$lnk.Save()"
+    )
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    env = os.environ.copy()
+    env.update({
+        "VD_DESKTOP": str(desktop),
+        "VD_TARGET": str(exe),
+        "VD_WORKDIR": str(workdir),
+        "VD_NAME": name,
+    })
+    try:
+        completed = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+             "-EncodedCommand", encoded],
+            env=env, capture_output=True, text=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            timeout=20,
+        )
+    except Exception as exc:
+        return False, f"创建快捷方式失败：{exc}"
+    if completed.returncode != 0:
+        raw = completed.stderr or completed.stdout or b""
+        try:
+            detail = raw.decode("utf-8", errors="ignore").strip()
+        except Exception:
+            detail = ""
+        return False, f"创建快捷方式失败（退出码 {completed.returncode}）" + (f"：{detail[:240]}" if detail else "")
+    if not link.exists():
+        return False, "PowerShell 返回成功，但没有找到快捷方式文件。"
+    return True, f"已创建快捷方式：{link}"
+
+
+def create_desktop_shortcut(force: bool = False,
+                            desktop_dir: Path | None = None) -> tuple[bool, str]:
+    """仅打包版创建指向当前 exe 的快捷方式；源码模式不乱建。"""
+    if not getattr(sys, "frozen", False):
+        return False, "源码/开发模式不自动创建快捷方式，打包版首次启动会自动创建。"
+    return _write_shortcut(
+        Path(sys.executable), EXTERNAL_ROOT,
+        desktop_dir=desktop_dir, force=force,
+    )
+
+
+def _cleanup_keep_days(cfg: dict) -> float:
+    """保留天数允许 0；不要用 or 把 0 误判成默认 7。"""
+    raw = cfg.get("cleanup_keep_days", 7)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 7.0
+    return max(0.0, min(60.0, value))
+
+
+def _maybe_auto_clean(win, phase: str) -> None:
+    """启动/退出时清理用户勾选的固定缓存目标，失败只写日志，不阻塞退出。"""
+    try:
+        if not bool(win.cfg.get("auto_clean", True)):
+            return
+        when = str(win.cfg.get("cleanup_when") or "startup")
+        if when == "manual":
+            return
+        if phase == "startup" and when not in ("startup", "both"):
+            return
+        if phase == "exit" and when not in ("exit", "both"):
+            return
+        keys = maintenance.normalize_keys(win.cfg.get("cleanup_targets"))
+        if not keys:
+            return
+        targets = maintenance.build_targets(win.data_dir, LOG_DIR, Path(tempfile.gettempdir()))
+        results = maintenance.clean_targets(targets, keys, _cleanup_keep_days(win.cfg))
+        log(f"auto clean {phase}: " + maintenance.summarize_results(results))
+    except Exception as exc:
+        log(f"auto clean {phase} failed: {exc}")
 
 
 class ServerThread(threading.Thread):
@@ -325,6 +479,45 @@ def wait_server(port: int, thread=None, timeout: float = 60.0) -> bool:
 
 
 class WebView(QWebEngineView):
+    """Web view that also accepts a file dropped anywhere on this window.
+
+    QtWebEngine swallows drag events for file drops by default, so a video
+    dropped on any page inside the shell would otherwise do nothing. The
+    native path is forwarded to the quick tool, which can open a local file
+    without uploading a copy.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.on_drop = None
+        self.setAcceptDrops(True)
+
+    def _paths(self, event):
+        try:
+            return [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+        except Exception:
+            return []
+
+    def dragEnterEvent(self, event):
+        if self.on_drop and self._paths(event):
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        if self.on_drop and self._paths(event):
+            event.acceptProposedAction()
+        else:
+            super().dragMoveEvent(event)
+
+    def dropEvent(self, event):
+        paths = self._paths(event)
+        if self.on_drop and paths:
+            event.acceptProposedAction()
+            self.on_drop(paths)
+        else:
+            super().dropEvent(event)
+
     def createWindow(self, _type):
         return self
 
@@ -339,7 +532,7 @@ class AboutDialog(QDialog):
         title.setStyleSheet("font-size:20px;font-weight:700;")
         lay.addWidget(title)
         body = QLabel(
-            f"<p>版本 {APP_VERSION}　·　合并映格 VideoDesk 2.9.9 与 AI 画质工作台 3.2.0</p>"
+            f"<p>版本 {APP_VERSION}　·　LumaDesk 与 AI 画质工作台合并版</p>"
             "<p><b>画质增强</b>：Real-ESRGAN / Real-CUGAN / waifu2x / SRMD / RealSR / Anime4K / "
             "waifu2x-converter / waifu2x-caffe<br>"
             "<b>插帧</b>：RIFE / IFRNet / CAIN / DAIN<br><b>视频</b>：FFmpeg</p>"
@@ -353,12 +546,162 @@ class AboutDialog(QDialog):
         lay.addWidget(btns)
 
 
+class MaintenanceDialog(QDialog):
+    """缓存与垃圾清理：逐项显示位置和占用，用户自己勾选。"""
+
+    def __init__(self, win, parent=None):
+        super().__init__(parent)
+        self.win = win
+        self.setWindowTitle("缓存与垃圾清理")
+        self.resize(760, 680)
+        self.targets = maintenance.build_targets(
+            win.data_dir, LOG_DIR, Path(tempfile.gettempdir())
+        )
+        self.checks: dict[str, QCheckBox] = {}
+        self.size_labels: dict[str, QLabel] = {}
+
+        lay = QVBoxLayout(self)
+        title = QLabel("缓存与垃圾清理")
+        title.setStyleSheet("font-size:18px;font-weight:700;")
+        lay.addWidget(title)
+        intro = QLabel(
+            "只处理下面勾选的、可再生的缓存/临时残留/旧日志；"
+            "不会删除素材、输出文件、工程、设置、任务库、登录资料或 Cookie。"
+        )
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#8b98a8;")
+        lay.addWidget(intro)
+
+        box = QGroupBox("可清理位置")
+        box_lay = QVBoxLayout(box)
+        chosen = set(maintenance.normalize_keys(win.cfg.get("cleanup_targets")))
+        for target in self.targets:
+            row = QHBoxLayout()
+            cb = QCheckBox(target.label)
+            cb.setChecked(target.key in chosen)
+            cb.setToolTip(target.description)
+            self.checks[target.key] = cb
+            row.addWidget(cb, 1)
+            size = QLabel("—")
+            size.setMinimumWidth(84)
+            size.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            size.setStyleSheet("color:#8b98a8;")
+            self.size_labels[target.key] = size
+            row.addWidget(size)
+            box_lay.addLayout(row)
+            path = QLabel(maintenance.target_path_text(target))
+            path.setWordWrap(True)
+            path.setStyleSheet("color:#65758a;font-size:11px;padding-left:22px;")
+            box_lay.addWidget(path)
+        lay.addWidget(box)
+
+        auto_box = QGroupBox("自动清理")
+        auto_lay = QFormLayout(auto_box)
+        self.auto_cb = QCheckBox("启用自动清理（只清理上面勾选的位置）")
+        self.auto_cb.setChecked(bool(win.cfg.get("auto_clean", True)))
+        auto_lay.addRow("", self.auto_cb)
+        self.when_combo = QComboBox()
+        self.when_combo.addItem("启动时", "startup")
+        self.when_combo.addItem("退出时", "exit")
+        self.when_combo.addItem("启动和退出", "both")
+        self.when_combo.addItem("仅手动", "manual")
+        current_when = str(win.cfg.get("cleanup_when") or "startup")
+        idx = max(0, self.when_combo.findData(current_when))
+        self.when_combo.setCurrentIndex(idx)
+        auto_lay.addRow("触发时机", self.when_combo)
+        self.keep_spin = QSpinBox()
+        self.keep_spin.setRange(0, 60)
+        self.keep_spin.setSuffix(" 天")
+        try:
+            self.keep_spin.setValue(max(0, min(60, int(win.cfg.get("cleanup_keep_days", 7)))))
+        except Exception:
+            self.keep_spin.setValue(7)
+        auto_lay.addRow("临时残留至少保留", self.keep_spin)
+        auto_note = QLabel("“至少保留”只对临时残留和旧日志生效；网页、剪辑、预览缓存可随时清理。")
+        auto_note.setWordWrap(True)
+        auto_note.setStyleSheet("color:#8b98a8;")
+        auto_lay.addRow("", auto_note)
+        lay.addWidget(auto_box)
+
+        self.status = QLabel("正在统计占用…")
+        self.status.setWordWrap(True)
+        self.status.setStyleSheet("color:#8b98a8;")
+        lay.addWidget(self.status)
+
+        actions = QHBoxLayout()
+        self.rescan_btn = QPushButton("重新统计")
+        self.rescan_btn.clicked.connect(self._scan)
+        self.clean_btn = QPushButton("清理选中项")
+        self.clean_btn.clicked.connect(self._clean_now)
+        self.open_btn = QPushButton("打开数据目录")
+        self.open_btn.clicked.connect(self._open_data)
+        actions.addWidget(self.rescan_btn)
+        actions.addWidget(self.clean_btn)
+        actions.addWidget(self.open_btn)
+        actions.addStretch()
+        lay.addLayout(actions)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self._save_and_close)
+        buttons.rejected.connect(self.reject)
+        lay.addWidget(buttons)
+        self._scan()
+
+    def _selected_keys(self) -> list[str]:
+        return [key for key, cb in self.checks.items() if cb.isChecked()]
+
+    def _scan(self):
+        self.status.setText("正在统计占用…")
+        rows = maintenance.scan_targets(self.targets)
+        for row in rows:
+            label = self.size_labels.get(row["key"])
+            if label is None:
+                continue
+            label.setText(row["bytes_text"] if row["exists"] else "不存在")
+        total = sum(int(row["bytes"]) for row in rows)
+        self.status.setText(
+            f"当前扫描到 {maintenance.human_bytes(total)} 可清理内容。"
+            " 勾选后点「清理选中项」，或保存为自动清理规则。"
+        )
+
+    def _clean_now(self):
+        keys = self._selected_keys()
+        if not keys:
+            QMessageBox.information(self, "没有选择", "请至少勾选一个要清理的位置。")
+            return
+        if QMessageBox.question(
+            self, "确认清理",
+            "将删除选中位置的缓存/临时残留。\n"
+            "不会删除素材、输出文件、工程、设置、任务库或登录资料。\n\n继续？",
+        ) != QMessageBox.Yes:
+            return
+        results = maintenance.clean_targets(self.targets, keys, float(self.keep_spin.value()))
+        summary = maintenance.summarize_results(results)
+        log("manual cleanup: " + summary)
+        errors = [e for r in results for e in (r.get("errors") or [])]
+        if errors:
+            summary += "\n\n未能删除：\n" + "\n".join(errors[:6])
+        QMessageBox.information(self, "清理完成", summary)
+        self._scan()
+
+    def _open_data(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.win.data_dir)))
+
+    def _save_and_close(self):
+        self.win.cfg["auto_clean"] = self.auto_cb.isChecked()
+        self.win.cfg["cleanup_when"] = self.when_combo.currentData()
+        self.win.cfg["cleanup_targets"] = self._selected_keys()
+        self.win.cfg["cleanup_keep_days"] = int(self.keep_spin.value())
+        self.win.save_cfg()
+        self.accept()
+
+
 class AppSettingsDialog(QDialog):
     def __init__(self, win, parent=None):
         super().__init__(parent)
         self.win = win
         self.setWindowTitle("桌面版设置")
-        self.resize(640, 330)
+        self.resize(700, 500)
         lay = QVBoxLayout(self)
         form = QFormLayout()
         self.data_label = QLineEdit(str(win.data_dir))
@@ -370,6 +713,11 @@ class AppSettingsDialog(QDialog):
         form.addRow("数据目录", self.data_label)
         form.addRow("引擎目录", self.engine_label)
         form.addRow("本机服务端口", self.port_label)
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItem("English", "en")
+        self.lang_combo.addItem("简体中文", "zh")
+        self.lang_combo.setCurrentIndex(0 if getattr(win, "lang", "en") == "en" else 1)
+        form.addRow("界面语言 / Language", self.lang_combo)
         self.start_quality = QCheckBox("启动时显示画质增强")
         self.start_quality.setChecked(bool(win.cfg.get("start_quality", True)))
         self.close_tray = QCheckBox("关闭窗口时转入后台待机（不跑任务，双击托盘恢复）")
@@ -377,11 +725,26 @@ class AppSettingsDialog(QDialog):
         self.close_tray.setToolTip("点击窗口右上角 X 只会隐藏窗口并释放预览/暂停任务，不占用显卡和 CPU；要彻底退出，右键托盘图标选「退出并关闭全部」。")
         self.remember = QCheckBox("记住窗口大小")
         self.remember.setChecked(bool(win.cfg.get("remember_size", True)))
+        self.auto_shortcut = QCheckBox("首次启动自动创建桌面快捷方式（LumaDesk Studio）")
+        self.auto_shortcut.setChecked(bool(win.cfg.get("auto_shortcut", True)))
+        self.auto_shortcut.setToolTip("只在打包版创建，指向当前 exe；已有快捷方式不会重复覆盖。")
         form.addRow("", self.start_quality)
         form.addRow("", self.close_tray)
         form.addRow("", self.remember)
+        form.addRow("", self.auto_shortcut)
+        self.shortcut_btn = QPushButton("立即创建 / 修复桌面快捷方式")
+        self.shortcut_btn.clicked.connect(self._make_shortcut)
+        self.shortcut_status = QLabel("")
+        self.shortcut_status.setStyleSheet("color:#8b98a8;")
+        shortcut_row = QHBoxLayout()
+        shortcut_row.addWidget(self.shortcut_btn)
+        shortcut_row.addWidget(self.shortcut_status, 1)
+        form.addRow("", shortcut_row)
+        self.cleanup_btn = QPushButton("缓存与垃圾清理…")
+        self.cleanup_btn.clicked.connect(self._open_cleanup)
+        form.addRow("启动与维护", self.cleanup_btn)
         lay.addLayout(form)
-        tip = QLabel("画质增强的引擎参数、输出目录、主题等，请在「画质增强」页右上角“设置”里调整，和独立版完全一致。")
+        tip = QLabel("画质增强的引擎参数、输出目录、主题等，请在「画质增强」页右上角“设置”里调整，和独立版完全一致。清理只动缓存、临时残留和旧日志，不动素材、工程、任务库和登录资料。")
         tip.setWordWrap(True)
         tip.setStyleSheet("color:#8b98a8;")
         lay.addWidget(tip)
@@ -390,12 +753,22 @@ class AppSettingsDialog(QDialog):
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
 
+    def _make_shortcut(self):
+        ok, msg = self.win.ensure_shortcut(force=True)
+        self.shortcut_status.setText(msg)
+        QMessageBox.information(self, "桌面快捷方式", msg)
+
+    def _open_cleanup(self):
+        MaintenanceDialog(self.win, self).exec()
+
     def _save(self):
         self.win.cfg["start_quality"] = self.start_quality.isChecked()
         self.win.cfg["background"] = self.close_tray.isChecked()
         self.win.cfg["close_tray"] = self.close_tray.isChecked()
         self.win.cfg["remember_size"] = self.remember.isChecked()
+        self.win.cfg["auto_shortcut"] = self.auto_shortcut.isChecked()
         self.win.save_cfg()
+        self.win.set_language(self.lang_combo.currentData() or "en")
         self.accept()
 
 
@@ -489,10 +862,10 @@ class MediaPreviewDialog(QDialog):
 
     def _choose(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择要预览的媒体", "",
-            "媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.avif *.heic "
+            self, i18n.t("选择要预览的媒体"), "",
+            i18n.t("媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.avif *.heic "
             "*.mp4 *.mov *.mkv *.avi *.webm *.wmv *.flv *.m4v *.mpg *.mpeg *.ts *.3gp "
-            "*.wav *.mp3 *.flac *.aac *.m4a *.ogg *.opus *.wma);;所有文件 (*)")
+            "*.wav *.mp3 *.flac *.aac *.m4a *.ogg *.opus *.wma);;所有文件 (*)"))
         if path:
             self.set_path(path)
 
@@ -677,6 +1050,10 @@ class SubtitleFontDialog(QDialog):
         b = QPushButton("另存为"); outrow.addWidget(b); b.clicked.connect(self._pick_out)
         form.addRow("输出视频", outrow)
         form.addRow("字号", self.size); form.addRow("距底部", self.margin)
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.LabelRole)
+            if item and item.widget():
+                item.widget().setStyleSheet("color:#e6e9ee;background:transparent;")
         lay.addLayout(form)
         self.status = QLabel("等待开始")
         self.status.setWordWrap(True); self.status.setStyleSheet("color:#9fb0c4;")
@@ -689,6 +1066,7 @@ class SubtitleFontDialog(QDialog):
         lay.addLayout(row)
         self.setStyleSheet(
             "QDialog{background:#14161b;color:#e6e9ee;}"
+            "QLabel{color:#e6e9ee;}"
             "QLineEdit{background:#0f1116;color:#dfe6ef;border:1px solid #2b3240;border-radius:6px;padding:6px;}"
             "QPushButton{background:#202633;color:#e6e9ee;border:1px solid #333c4d;border-radius:6px;padding:6px 12px;}"
             "QPushButton:hover{background:#2a3342;}"
@@ -738,7 +1116,7 @@ class FeatureGuideDialog(QDialog):
     def __init__(self, win=None):
         super().__init__(win)
         self.win = win
-        self.setWindowTitle("映格 VideoDesk Studio · 功能说明")
+        self.setWindowTitle("LumaDesk Studio · 功能说明")
         self.resize(880, 680)
         lay = QVBoxLayout(self)
         title = QLabel("这个软件能做什么")
@@ -746,7 +1124,7 @@ class FeatureGuideDialog(QDialog):
         lay.addWidget(title)
         text = QTextBrowser()
         text.setOpenExternalLinks(True)
-        text.setHtml("""
+        text.setHtml(i18n.html("""
         <style>
         body{background:#14161b;color:#dfe6ef;font-family:'Microsoft YaHei';font-size:13px;line-height:1.7;}
         h3{color:#f0b95a;margin:14px 0 4px;} li{margin:3px 0;} .muted{color:#9fb0c4;}
@@ -772,13 +1150,11 @@ class FeatureGuideDialog(QDialog):
         <li>快捷键：空格播放、S 分割、C 裁切、Delete 删除、Ctrl+Z/Y 撤销重做、Ctrl+C/V 复制粘贴、Ctrl+E 导出。</li>
         <li>导出 MP4 时有独立进度条、百分比、已用/剩余时间，可随时取消；导出先分段标准化，再拼接、叠加文字/贴纸、混音。</li>
         </ul>
-        <h3>四、英文视频转中文</h3>
+        <h3>四、外挂字幕换字体</h3>
         <ul>
-        <li>本地或云端英文语音识别 → 英中翻译 → 中文配音，生成双语字幕和中文视频，原视频保留。</li>
-        <li>可选择保留背景音乐/环境声；字幕字号、距底部位置可调。</li>
-        <li>字幕字体可换：内置常见中文字体，也可选自己的 .ttf/.otf/.ttc 字体文件。</li>
-        <li>想单独给已有外挂字幕换字体：用右上角“字 字幕”，选视频 + SRT/ASS + 字体直接烧录，不会改原视频。</li>
-        <li>音色可换：内置中文女声；可导入 sherpa-onnx VITS 格式的音色文件夹，本地配音时使用。</li>
+        <li>右上角“字幕”打开字幕字体替换：选视频、SRT/ASS 字幕和字体文件，直接烧录成新视频。</li>
+        <li>只替换外挂字幕轨的字体，不改原视频，也不会擦掉画面里已经烧进去的英文文字。</li>
+        <li>需要英文字幕转中文视频，请使用外部“英文转中文”工作台；本程序内不再提供该内置页。</li>
         </ul>
         <h3>五、预览与外观</h3>
         <ul>
@@ -790,11 +1166,11 @@ class FeatureGuideDialog(QDialog):
         <ul class="muted">
         <li>RTX VSR 需要 NVIDIA Maxine SDK；本机未安装时不会假装可用。</li>
         <li>RAM 磁盘缓存、多语言界面尚未实现。</li>
-        <li>“替换视频里的文字字体”目前作用于新生成的双语字幕；已经烧录进画面的英文文字无法直接改字体，需要先做 OCR/擦除。</li>
-        <li>音色导入要求模型目录含 .onnx 模型、tokens.txt、lexicon.txt；不是任意 MP3 录音都能直接克隆。</li>
+        <li>“字幕字体替换”只作用于外挂字幕轨，不处理画面里已经烧死的英文文字；后者需要先做 OCR/擦除。</li>
+        <li>英文转中文已不再内置，请使用外部工作台；本程序不提供音色导入入口。</li>
         <li>剪辑暂不含关键帧、曲线变速、转场模板和多机位；这些已列入后续扩展，不会在界面里假装已有。</li>
         </ul>
-        """)
+        """))
         lay.addWidget(text, 1)
         row = QHBoxLayout()
         if win is not None:
@@ -829,7 +1205,7 @@ class GlossaryDialog(QDialog):
         lay.addWidget(tip)
         text = QTextBrowser()
         text.setOpenExternalLinks(True)
-        text.setHtml("""
+        text.setHtml(i18n.html("""
         <style>
         body{background:#14161b;color:#dfe6ef;font-family:'Microsoft YaHei';font-size:13px;line-height:1.85;}
         h3{color:#f0b95a;margin:16px 0 6px;border-bottom:1px solid #2a2f38;padding-bottom:5px;}
@@ -869,7 +1245,7 @@ class GlossaryDialog(QDialog):
         <li><b>帧率</b><span class="en">（fps）</span>：每秒播放多少张画面。30fps 常用，60fps 更顺但文件更大。</li>
         <li><b>吸附</b>：拖动素材时自动贴齐播放头、片段边缘，方便对齐；不需要精确对齐时可关闭。</li>
         </ul>
-        <h3>英文转中文 / 视频工作台</h3>
+        <h3>AI 分析 / 字幕术语</h3>
         <ul>
         <li><b>ASR</b>：语音识别，把英文语音转成英文字幕。</li>
         <li><b>OCR</b>：画面文字识别，把视频里出现的文字读出来。</li>
@@ -878,7 +1254,7 @@ class GlossaryDialog(QDialog):
         <li><b>外挂字幕</b>：独立的 SRT/ASS 文件，可以和视频分离、换字体后再烧录。</li>
         </ul>
         <p style="color:#7f8b9c">看到不认识的词，可以先按“它解决什么问题”来理解；具体选项旁的「!」有更细的单项说明。</p>
-        """)
+        """))
         lay.addWidget(text, 1)
         row = QHBoxLayout()
         row.addStretch()
@@ -903,13 +1279,17 @@ class MainWindow(QMainWindow):
         self.note = note
         self.cfg = self.load_cfg()
         self.theme = "light" if self.cfg.get("theme") == "light" else "dark"
+        self.lang = "en" if str(self.cfg.get("lang", "en")).lower().startswith("en") else "zh"
         self.server_thread = None
         self.tray = None
         self.quality = None
         self._pending_web_action = None
+        self._pending_drop = None
         self._web_ready = False
         self._web_failures = 0
         self._tray_idle = False
+        self._exit_cleanup_done = False
+        self.setAcceptDrops(True)
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
         self.setMinimumSize(1100, 720)
         screen = QApplication.primaryScreen().availableGeometry()
@@ -948,7 +1328,7 @@ class MainWindow(QMainWindow):
 
         self._build_pages()
         for seq, slot in (("Ctrl+1", self.show_quality), ("Ctrl+2", self.show_web),
-                          ("Ctrl+3", self.show_translate), ("Ctrl+4", self.show_editor),
+                          ("Ctrl+4", self.show_editor),
                           ("Ctrl+R", self._refresh_web)):
             act = QAction(self)
             act.setShortcut(seq)
@@ -956,6 +1336,12 @@ class MainWindow(QMainWindow):
             self.addAction(act)
         self._build_tray()
         self._sync_theme_ui()
+        i18n.set_language(self.lang)
+        if getattr(i18n, "manager", None) is not None:
+            if self.lang == "en":
+                i18n.manager.refresh()
+            else:
+                i18n.manager.restore_zh()
         if self.cfg.get("start_quality", True):
             self.show_quality()
         else:
@@ -1008,10 +1394,19 @@ class MainWindow(QMainWindow):
             # 已有配置没有 background 字段时也按开启处理，任务不会因点关闭而中断。
             cfg.setdefault("background", True)
             cfg.setdefault("close_tray", bool(cfg.get("background", True)))
+            cfg.setdefault("auto_shortcut", True)
+            cfg.setdefault("lang", "en")
+            cfg.setdefault("auto_clean", True)
+            cfg.setdefault("cleanup_when", "startup")
+            cfg.setdefault("cleanup_targets", list(maintenance.DEFAULT_TARGET_KEYS))
+            cfg.setdefault("cleanup_keep_days", 7)
             return cfg
         except Exception:
             return {"start_quality": True, "close_tray": True, "background": True,
-                    "remember_size": True, "win_w": 1440, "win_h": 900, "theme": "dark"}
+                    "remember_size": True, "win_w": 1440, "win_h": 900, "theme": "dark",
+                    "lang": "en", "auto_shortcut": True, "auto_clean": True, "cleanup_when": "startup",
+                    "cleanup_targets": list(maintenance.DEFAULT_TARGET_KEYS),
+                    "cleanup_keep_days": 7}
 
     def save_cfg(self):
         try:
@@ -1068,6 +1463,40 @@ class MainWindow(QMainWindow):
         self._sync_theme_ui()
         log(f"theme switched: {self.theme}")
 
+    # ---------------------------------------------------------------- 语言
+    def _sync_web_language(self):
+        if not getattr(self, "view", None):
+            return
+        try:
+            self.view.page().runJavaScript(
+                "window.VD_I18N && window.VD_I18N.setLang(" + json.dumps(self.lang) + ");"
+            )
+        except Exception as exc:
+            log(f"web language sync failed: {exc}")
+
+    def set_language(self, lang: str):
+        """Switch the whole shell live; no restart and no task interruption."""
+        lang = "en" if str(lang).lower().startswith("en") else "zh"
+        if lang == self.lang and getattr(i18n, "manager", None) is not None:
+            i18n.set_language(lang)
+            return
+        self.lang = lang
+        self.cfg["lang"] = lang
+        self.save_cfg()
+        i18n.set_language(lang)
+        manager = getattr(i18n, "manager", None)
+        if manager is not None:
+            if lang == "en":
+                manager.refresh()
+            else:
+                manager.restore_zh()
+        label = getattr(self, "help_text_label", None)
+        if label is not None:
+            label.setText(getattr(self, "_help_en" if lang == "en" else "_help_zh", ""))
+        self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
+        self._sync_web_language()
+        log(f"language switched: {lang}")
+
     # ---------------------------------------------------------------- 左侧栏
     def _build_rail(self) -> QWidget:
         rail = QWidget()
@@ -1078,8 +1507,8 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(14, 18, 14, 14)
         lay.setSpacing(8)
         brand = QLabel(
-            "<span style='font-size:22px;font-weight:800;letter-spacing:1px'>映格</span><br>"
-            "<span style='font-size:9px;font-weight:600;letter-spacing:2px;color:#5f6b7c'>VIDEO DESK STUDIO</span>"
+            "<span style='font-size:22px;font-weight:800;letter-spacing:1px'>LumaDesk</span><br>"
+            "<span style='font-size:9px;font-weight:600;letter-spacing:2px;color:#5f6b7c'>LUMADESK STUDIO</span>"
         )
         brand.setObjectName("Brand")
         brand.setTextFormat(Qt.RichText)
@@ -1091,10 +1520,9 @@ class MainWindow(QMainWindow):
 
         self.nav_quality = QPushButton("◈  画质增强")
         self.nav_web = QPushButton("▤  视频工作台")
-        self.nav_translate = QPushButton("文  英文转中文")
         self.nav_editor = QPushButton("✂  剪辑工作台")
         self.nav_help = QPushButton("?  使用说明")
-        for b in (self.nav_quality, self.nav_web, self.nav_translate, self.nav_editor, self.nav_help):
+        for b in (self.nav_quality, self.nav_web, self.nav_editor, self.nav_help):
             b.setObjectName("RailButton")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
@@ -1102,7 +1530,6 @@ class MainWindow(QMainWindow):
             lay.addWidget(b)
         self.nav_quality.clicked.connect(self.show_quality)
         self.nav_web.clicked.connect(self.show_web)
-        self.nav_translate.clicked.connect(self.show_translate)
         self.nav_editor.clicked.connect(self.show_editor)
         self.nav_help.clicked.connect(self.show_help)
         lay.addStretch()
@@ -1188,6 +1615,7 @@ class MainWindow(QMainWindow):
             studio_app.FFMPEG = self.engines / "ffmpeg" / "ffmpeg.exe"
             studio_app.CFG_DIR = self.data_dir / "quality-studio"
             studio_app.CFG_FILE = studio_app.CFG_DIR / "config.json"
+            studio_app.ACTIVE_JOB_FILE = studio_app.CFG_DIR / "active_jobs.json"
             studio_app.CFG_DIR.mkdir(parents=True, exist_ok=True)
             studio_app._migrate_legacy_cfg()
 
@@ -1209,7 +1637,10 @@ class MainWindow(QMainWindow):
                 base = ""
                 if settings_path.exists():
                     base = str(json.loads(settings_path.read_text(encoding="utf-8")).get("output") or "")
-                target = str(Path(base or (ROOT / "output")) / "画质增强")
+                base_path = Path(base or os.environ.get("VIDEO_DESK_DEFAULT_OUTPUT") or (EXTERNAL_ROOT / "output"))
+                if "_internal" in base_path.parts:
+                    base_path = EXTERNAL_ROOT / "output"
+                target = str(base_path / "画质增强")
                 if not cfg0.get("outdir") or str(cfg0.get("outdir")) == str(Path.home() / "AI画质输出"):
                     cfg0["outdir"] = target
                     studio_app.save_cfg(cfg0)
@@ -1260,7 +1691,7 @@ class MainWindow(QMainWindow):
                 "仍可使用左侧「画质增强」，或点顶部「预览」看本地媒体。"
             )
             btn = QPushButton("在系统浏览器打开")
-            btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(f"http://127.0.0.1:{self.port}/")))
+            btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(f"http://127.0.0.1:{self.port}/?vd_lang={self.lang}")))
             self.web_layout.addWidget(btn, 0, Qt.AlignCenter)
 
         # 3) 内置剪辑：独立原生工作区。首次点开才创建，避免启动时加载
@@ -1288,25 +1719,60 @@ class MainWindow(QMainWindow):
         self.help_host.setAttribute(Qt.WA_StyledBackground, True)
         hlay = QVBoxLayout(self.help_host)
         hlay.setContentsMargins(28, 22, 28, 22)
-        text = QLabel(
-            "<h2>映格 VideoDesk Studio 使用说明</h2>"
-            "<p><b>画质增强</b>：原生页面，图片超分、动图增强、视频超分、视频插帧四个标签；"
-            "右栏有“画风”一键套用，处理前后都能预览。</p>"
-            "<p><b>视频工作台</b>：导入采集、抽帧、AI 看懂视频、字幕长图、素材库、直播录播与手机伴侣。"
-            "第一次打开才加载；点到别的页面会保留，收进托盘时网页冻结，不在后台偷偷跑。</p>"
-            "<p><b>英文转中文</b>：左侧直接进入双语字幕、中文配音页；支持本地/云端、背景声保留、"
-            "自定义字幕字体和导入自己的音色模型。</p>"
-            "<p><b>剪辑工作台</b>：内置原生剪辑页，素材库、三轨时间线、播放头、分割、左右裁边、"
-            "四点裁切、旋转/缩放/调色、文字贴纸、音频混音、撤销重做、工程保存和 ffmpeg 导出都在一个窗口；"
-            "工具栏「⌨ 快捷键」可逐项改键、清除或恢复默认，冲突会提示，设置重开仍生效。</p>"
-            "<p><b>预览</b>：右上角“▶ 预览”支持图片、视频、音频；不修改原文件，可交给系统播放器。</p>"
-            "<p><b>字幕字体</b>：右上角“字 字幕”把外挂 SRT/ASS 换成指定字体后烧录；已经烧进画面的文字不能直接改。</p>"
-            "<p><b>输出位置</b>：画质结果默认保存在映格素材输出目录下的「画质增强」子文件夹，"
-            "在素材库里能直接看到；也可以在画质页右栏单独指定目录。</p>"
-            "<p><b>退出</b>：点窗口右上角 X 默认转入后台待机，预览/网页冻结、任务暂停，不占显卡和 CPU；"
-            "双击托盘图标恢复。要彻底关闭，右键托盘图标选“退出并关闭全部”。</p>"
-            "<p style='color:#8b98a8'>快捷键：Ctrl+1 画质增强 · Ctrl+2 视频工作台 · Ctrl+3 英文转中文 · Ctrl+4 剪辑工作台 · Ctrl+R 刷新网页</p>"
+        help_zh = (
+            "<h2>LumaDesk Studio 使用说明</h2>"
+            "<p><b>第一次使用：</b>先在上面“保存位置”选一个素材文件夹，再按需登录抖音、B 站或 YouTube。"
+            "处理时原视频不会被修改，结果会另存。</p>"
+            "<p><b>视频工作台</b>：左侧有“采集与发现、视频抽帧、AI 视频分析、字幕截图、已有素材、音频与自动化、账号与模型”七页。"
+            "第一次打开某一页时才加载，切到别的页面不会丢进度。</p>"
+            "<p><b>采集与发现</b>：链接采集、平台采集、网页录制、直播采集、搜索与标签、追更与关注都在这一页。"
+            "粘贴链接后先选“是否抽帧、是否不保存视频”，再点底部按钮；绿色开关表示已开启。</p>"
+            "<p><b>AI 视频分析</b>：只从“本机素材”或“已有素材”选视频，不再粘贴视频链接；"
+            "需要链接视频时，先在采集与发现里下载或抽帧。带 <b>!</b> 的小圆点可以点开看每个选项是什么意思。</p>"
+            "<p><b>字幕截图</b>：按字幕颜色自动找位置，也可以在首帧上左键单击直接画框；"
+            "它只截取画面里已经存在的字幕，不会把字幕擦掉，也不是完整的 SRT 转写。</p>"
+            "<p><b>已有素材</b>：任务完成后，点“查看素材”；素材缩略图直接左键单击就会打开大图预览，"
+            "不用先跳去别的窗口。视频可点“用此视频抽帧”或“快速修改”。</p>"
+            "<p><b>直播采集</b>：主播与录制、关注与设备、手机采集、提问与复盘、回放五个分页。"
+            "电脑负责检测开播，选“手机录制”时由手机录；手机没响应会自动改回电脑。手机采集里有录播教学和安装页。</p>"
+            "<p><b>字幕字体 / 外挂字幕</b>：右上角“字幕”把外挂 SRT/ASS 换成指定字体后烧录；"
+            "左边是字段名，右边选文件。外挂字幕是独立文件，能换字体；已经烧进画面的硬字幕不能直接改。</p>"
+            "<p><b>英文转中文</b>：这个内置页已经移除，请使用外部英文转中文工作台；"
+            "本软件只负责视频采集、抽帧、分析和剪辑。</p>"
+            "<p><b>剪辑工作台</b>：素材库、三轨时间线、分割、裁边、调色、文字贴纸、音频、撤销重做、工程保存和导出在一个窗口。"
+            "快捷键可在工具栏「⌨ 快捷键」里改。</p>"
+            "<p><b>退出与后台</b>：点右上角 X 默认转后台待机；双击托盘图标恢复。"
+            "要彻底关闭，右键托盘图标选“退出并关闭全部”。</p>"
+            "<p style='color:#8b98a8'>快捷键：Ctrl+1 画质增强 · Ctrl+2 视频工作台 · Ctrl+4 剪辑工作台 · Ctrl+R 刷新网页</p>"
         )
+        help_en = (
+            "<h2>LumaDesk Studio Help</h2>"
+            "<p><b>First run:</b> choose a media folder in the “Output Folder” bar above, then sign in to Douyin, Bilibili or YouTube when needed. "
+            "Original videos are never modified; results are saved separately.</p>"
+            "<p><b>Video Workbench</b>: seven pages — Collect &amp; Discover, Frame Extraction, AI Video Analysis, Subtitle Capture, Library, Audio &amp; Automation, Accounts &amp; Models. "
+            "A page loads only the first time you open it, and switching pages never loses progress.</p>"
+            "<p><b>Collect &amp; Discover</b>: link capture, platform capture, web recording, live capture, search and tags, and follow/watch all live here. "
+            "Paste a link, choose whether to extract frames or keep the original video, then press the button at the bottom. A green switch means the option is on.</p>"
+            "<p><b>AI Video Analysis</b>: choose a video from Local Files or Library; pasting a video link is no longer part of this page. "
+            "If the source is a link, download or extract it in Collect &amp; Discover first. Click the small <b>!</b> dots to read what each option does.</p>"
+            "<p><b>Subtitle Capture</b>: finds subtitles by colour automatically, or you can drag a box on the first frame. "
+            "It captures subtitles that are already on screen; it does not erase them and is not a full SRT transcription.</p>"
+            "<p><b>Library</b>: after a task finishes, choose “View media”. Left-click a thumbnail to open the large preview immediately. "
+            "For videos you can also choose “Extract frames from this video” or “Quick edit”.</p>"
+            "<p><b>Live Capture</b>: five tabs — Anchors &amp; recording, Follow &amp; devices, Phone capture, Q&amp;A and review, and Playback. "
+            "The PC detects when a stream starts; Phone Capture records on the phone and falls back to the PC if the phone does not respond.</p>"
+            "<p><b>Subtitle font / external subtitles</b>: the “Subtitles” button at the top right burns an external SRT/ASS file with the font you choose. "
+            "Field names are on the left and file pickers on the right. External subtitles are separate files and can change font; hard-burned subtitles cannot be edited directly.</p>"
+            "<p><b>Editor</b>: media library, three-track timeline, split, crop, colour, text stickers, audio, undo/redo, project save and export in one window. "
+            "Shortcuts can be changed under “⌨ Shortcuts” in the toolbar.</p>"
+            "<p><b>Exit and background</b>: clicking X sends the app to the tray. Double-click the tray icon to restore it. "
+            "To quit completely, right-click the tray icon and choose “Quit and close everything”.</p>"
+            "<p style='color:#8b98a8'>Shortcuts: Ctrl+1 Enhance · Ctrl+2 Video Workbench · Ctrl+4 Editor · Ctrl+R reload the web page</p>"
+        )
+        text = QLabel(help_en if getattr(self, "lang", "en") == "en" else help_zh)
+        self.help_text_label = text
+        self._help_zh = help_zh
+        self._help_en = help_en
         text.setWordWrap(True)
         text.setTextFormat(Qt.RichText)
         text.setStyleSheet("font-size:14px;line-height:160%;")
@@ -1321,7 +1787,8 @@ class MainWindow(QMainWindow):
     def _create_webview(self):
         if not WEBENGINE or self.view is not None:
             return
-        self.view = QWebEngineView()
+        self.view = WebView()
+        self.view.on_drop = self._quick_drop
         profile = QWebEngineProfile.defaultProfile()
         profile.setPersistentStoragePath(str(self.data_dir / "webview-profile"))
         profile.setCachePath(str(self.data_dir / "webview-cache"))
@@ -1353,8 +1820,8 @@ class MainWindow(QMainWindow):
         self.view.setVisible(False)
         self.web_layout.addWidget(self.view, 1)
         theme = "light" if self.theme == "light" else "dark"
-        self.view.setUrl(QUrl(f"http://127.0.0.1:{self.port}/?vd_theme={theme}"))
-        log(f"webview created on demand theme={theme}")
+        self.view.setUrl(QUrl(f"http://127.0.0.1:{self.port}/?vd_theme={theme}&vd_lang={self.lang}"))
+        log(f"webview created on demand theme={theme} lang={self.lang}")
 
     def _web_state(self, active: bool):
         if not self.view:
@@ -1440,6 +1907,7 @@ class MainWindow(QMainWindow):
             self.web_placeholder.setVisible(False)
             self.view.setVisible(True)
             self._sync_web_theme()
+            self._deliver_drop()
             if self._pending_web_action:
                 action, self._pending_web_action = self._pending_web_action, None
                 QTimer.singleShot(300, lambda: self._run_web_action(action))
@@ -1453,18 +1921,12 @@ class MainWindow(QMainWindow):
         if not self.view or not self._web_ready:
             self._pending_web_action = action
             return
-        scripts = {
-            "translate": "document.querySelector('nav button[data-page=\"translate\"]')?.click()",
-        }
-        script = scripts.get(action)
-        if script:
-            self.view.page().runJavaScript(script)
+        # Internal translation was removed; the external studio owns that workflow now.
 
     # ---------------------------------------------------------------- 切换
     def _set_nav(self, which: str):
         for b, key in ((self.nav_quality, "quality"), (self.nav_web, "web"),
-                       (self.nav_translate, "translate"), (self.nav_editor, "editor"),
-                       (self.nav_help, "help")):
+                       (self.nav_editor, "editor"), (self.nav_help, "help")):
             b.setChecked(key == which)
 
     def _leave_editor(self):
@@ -1479,6 +1941,42 @@ class MainWindow(QMainWindow):
         self.subtitle.setText("图片 / 动图 / 视频 · 超分 · 插帧 · 全离线")
         self._web_state(False)
 
+    def _quick_drop(self, paths):
+        """Open a video/image dropped on any page in the quick tool."""
+        if not paths:
+            return
+        self._pending_drop = paths[0]
+        self.show_web()
+        self._deliver_drop()
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            super().dragMoveEvent(event)
+
+    def dropEvent(self, event):
+        paths = [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+        if paths:
+            event.acceptProposedAction()
+            self._quick_drop(paths)
+        else:
+            super().dropEvent(event)
+
+    def _deliver_drop(self):
+        path = getattr(self, '_pending_drop', None)
+        if not path or not self.view or not self._web_ready:
+            return
+        self._pending_drop = None
+        script = "window.VDQuickDrop && window.VDQuickDrop(%s)" % json.dumps(path)
+        self.view.page().runJavaScript(script)
+
     def show_web(self, *_):
         self._leave_editor()
         self.stack.setCurrentIndex(1)
@@ -1488,19 +1986,6 @@ class MainWindow(QMainWindow):
         self._pending_web_action = None
         self._create_webview()
         self._web_state(True)
-
-    def show_translate(self, *_):
-        self._leave_editor()
-        self.stack.setCurrentIndex(1)
-        self._set_nav("translate")
-        self.title.setText("英文视频转中文")
-        self.subtitle.setText("英文识别 · 英中翻译 · 中文配音 · 自定义字体 / 音色")
-        self._pending_web_action = "translate"
-        self._create_webview()
-        self._web_state(True)
-        if self.view and self._web_ready:
-            self._pending_web_action = None
-            QTimer.singleShot(200, lambda: self._run_web_action("translate"))
 
     def _create_editor_page(self):
         if self.editor is not None or not hasattr(self, "editor_host"):
@@ -1559,6 +2044,14 @@ class MainWindow(QMainWindow):
     def open_settings(self):
         AppSettingsDialog(self, self).exec()
 
+    def ensure_shortcut(self, force: bool = False) -> tuple[bool, str]:
+        ok, msg = create_desktop_shortcut(force=force)
+        log(f"desktop shortcut ok={ok} force={force}: {msg}")
+        return ok, msg
+
+    def open_maintenance(self):
+        MaintenanceDialog(self, self).exec()
+
     # ---------------------------------------------------------------- 托盘
     def _build_tray(self):
         if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -1572,8 +2065,6 @@ class MainWindow(QMainWindow):
         act_q.triggered.connect(lambda: (self.restore_from_tray(), self.show_quality()))
         act_w = menu.addAction("视频工作台")
         act_w.triggered.connect(lambda: (self.restore_from_tray(), self.show_web()))
-        act_t = menu.addAction("英文转中文")
-        act_t.triggered.connect(lambda: (self.restore_from_tray(), self.show_translate()))
         act_e = menu.addAction("剪辑工作台")
         act_e.triggered.connect(lambda: (self.restore_from_tray(), self.show_editor()))
         menu.addSeparator()
@@ -1638,6 +2129,9 @@ class MainWindow(QMainWindow):
 
     def quit_app(self):
         log("quit_app called")
+        if not self._exit_cleanup_done:
+            self._exit_cleanup_done = True
+            _maybe_auto_clean(self, "exit")
         if getattr(self, "editor", None) is not None:
             try:
                 self.editor.shutdown()
@@ -1691,6 +2185,7 @@ def main():
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     app.setStyleSheet(SHELL_QSS)
+    i18n.install(app)
 
     # 单实例：同一台机器只允许一个桌面版，避免两个服务抢 jobs.json。
     # 用命名互斥体而不是锁文件：崩溃/断电后不会留下带旧 PID 的死锁。
@@ -1702,6 +2197,9 @@ def main():
     data_dir, note = choose_data_dir(EXTERNAL_ROOT)
     os.environ["VIDEO_DESK_DATA"] = str(data_dir)
     os.environ.setdefault("VIDEO_DESK_APP_ROOT", str(ROOT))
+    # 打包后 ROOT 是 _internal；默认输出必须指向 exe 旁边的 output/。
+    os.environ.setdefault("VIDEO_DESK_EXTERNAL_ROOT", str(EXTERNAL_ROOT))
+    os.environ.setdefault("VIDEO_DESK_DEFAULT_OUTPUT", str(EXTERNAL_ROOT / "output"))
     os.environ.setdefault("QUALITY_ENGINES", str(EXTERNAL_ROOT / "engines"))
     os.environ.setdefault("QUALITY_CFG_DIR", str(data_dir / "quality-studio"))
 
@@ -1709,10 +2207,15 @@ def main():
     # 先把原生窗口和画质页显示出来，再去加载/启动本机服务。
     # 打包版冷启动时导入 app.py 可能要几秒，不能让用户先对着一张空白等。
     win = MainWindow(port, data_dir, EXTERNAL_ROOT / "engines", note)
+    if bool(win.cfg.get("auto_shortcut", True)):
+        ok, msg = win.ensure_shortcut(False)
+        log(f"auto shortcut: {msg}")
     _start_restore_server(win)
     win.show()
     win.fit_to_screen()
     QApplication.processEvents()
+    # 自动清理放在窗口显示后，避免旧缓存很大时让用户对着空白等。
+    QTimer.singleShot(500, lambda: _maybe_auto_clean(win, "startup"))
 
     thread = None
     try:

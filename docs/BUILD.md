@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1 -Port 18967
 
 首次使用本地语音识别，可在“账号与模型”安装 SenseVoice，或导入同一模型的离线包。模型及识别组件的许可与项目代码分别保留。
 
-## 命令行与 DSH
+## 命令行
 
 启动工作台后，可运行：
 
@@ -35,7 +35,7 @@ node bin/video-desk.mjs storyboard "D:\视频\课程.mp4" --duration 60
 node bin/video-desk.mjs batch --folder "D:\视频" --outputs frames --segment 10
 ```
 
-DSH 安装说明见 [dsh-plugin/README.md](../dsh-plugin/README.md)。网页、CLI 和 DSH 插件共用本机服务与任务库。
+网页、CLI 和桌面主程序共用本机服务与任务库。
 
 ## 构建 Windows 单文件
 

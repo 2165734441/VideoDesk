@@ -1,64 +1,59 @@
-# 映格 · VideoDesk
+# LumaDesk Studio
 
-**Windows 本地视频处理工作台：多人直播录播与回放、英文视频中文配音和双语字幕、视频抽帧、AI 阅读资料包、网页采集与素材管理。** 当前发布 **桌面整合版 3.0.0**（`映格 VideoDesk Studio`），把 2.9.9 网页工作台和 AI 画质工作台合并为原生桌面程序；网页服务版仍可按 2.9.9 的方式运行。桌面版下载、启动和功能说明见 [RELEASE-README.md](RELEASE-README.md)。手机伴侣 1.8.0 可同时直接录制最多 4 位主播，完成后通过 USB 自动续传到电脑回放列表；安装与 USB 连接步骤见 [手机伴侣安装与连接](docs/PHONE-INSTALL.md)，用法及系统限制见 [2.8 手机录制说明](docs/PHONE28.md)。关注导入与屏幕录制备用方式见 [2.7 使用说明](docs/PHONE27.md)。既有功能及实测范围见 [2.6 使用说明](docs/MEDIA26.md)；2.7.2 修复主播主页嵌套直播间解析、手机主页开播识别与 USB 重连；2.7.1 修复独立测试中的关注隔离、直播状态、目录跟随和密钥撤销问题；历史 EXE 验证见 [2.6.1 交付记录](release/VideoDesk-2.6.1-acceptance.json)，早期构建记录见 [2.6.0 历史测试报告](docs/reports/MEDIA26-TEST-REPORT.md)。
+**A local-first video workbench for Windows.** Collect, enhance, analyse, subtitle and edit video in one desktop window and one web workspace. The interface is **English-first** and can switch to Simplified Chinese live, without restarting a task.
 
-3.0.0 桌面版新增：原生三轨剪辑工作台、画质增强（图片/视频超分、插帧、批量队列、多画风）、夜间/白天主题与自定义快捷键；Real-ESRGAN 2x/3x 输出拼贴网格问题已修复，修复版视频已抽帧验收。界面中的插帧模型统一显示为 `Video Model 1–6`；实际上游模型、作者和许可证保留在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Platform: Windows 10/11 x64](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4.svg)](#requirements)
+[![Version](https://img.shields.io/badge/Version-3.3.0-2dd4bf.svg)](version.json)
 
-2.9.9 修复退出与采集页体验：没有任务时也能正常退出，任务或录制进行中可选择「强制退出并保存进度」，不会再被历史遗留任务卡住；采集页把关键词、主页、指定视频等入口收拢，去掉重复控件和误显示的转义文本；登录窗口在扫描任务占用浏览器时改为排队并立即提示，不再一直转圈；启动时不再额外弹一个空白网页，改由系统默认浏览器打开工作台。登录窗口里的扫码和验证仍需本人完成，程序不代过验证。
+## Download
 
-2.9.8 新增 B 站多 P / 合集录制：粘贴合集链接后先读取目录，勾选分集后逐集保存原视频，不再需要手动逐 P 复制链接；同时加入素材检索库、素材分类筛选、视频增强与定时转换/备份、主页 @ 账号读取、关键词一键批量等日常能力。手机伴侣 1.8.0 支持手机回放上传后删除，并改进多主播与长稳表现。
+- **Portable build (recommended):** [LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip) — about 1.9 GB. Unzip and double-click `Start LumaDesk.bat`. No Python, Node.js, FFmpeg or separate quality-engine installation is required.
+- **Source snapshot:** [LumaDesk-Studio-3.3.0-Source.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Source.zip) — for reading, auditing or building from source. The portable build additionally contains runtime engines and models that are not tracked in Git.
+- **All releases:** [github.com/2165734441/VideoDesk/releases](https://github.com/2165734441/VideoDesk/releases)
 
-2.9.5 优化直播巡检：页面脚本改为增量读取并复用预热标签页，多主播同时巡查不再报「直播间读取队列超时」；手机正在录制的主播，电脑不再重复检测与录制，电脑先开录而手机接手时会主动让出并保存已录片段；手动录制中途断流或下播，已保存片段按完成收尾而不是误报失败；检测中、未开播的主播可以直接删除。手机伴侣 1.3.5 一屏显示更多主播卡片，并提示列表可上下滑动。
+SHA-256 checksums for every release asset are attached as `SHA256SUMS.txt` on the release page.
 
-「AI 看懂视频」功能——检测镜头、挑选代表画面、生成编号分镜图与原片时间索引，让 AI 用更少的额度看懂整段视频——**搬运自 B 站 UP 主 [苍穹晓雷（UID：109659565）](https://space.bilibili.com/109659565) 的代码与思路**，感谢其公开分享。相关分镜源码取自 [dsh-video-storyboard](https://github.com/SAOS-3624/dsh-video-storyboard)，原始版权、许可证与修改说明均保留。
+## What it does
 
-本项目整合与后续开发：B 站 **[沙雕狗_（UID：454711645）](https://space.bilibili.com/454711645)**。
-
-[下载源码](https://github.com/2165734441/VideoDesk/releases/latest) · [从源码运行](docs/BUILD.md) · [第三方来源与许可证](THIRD_PARTY_NOTICES.md) · [问题反馈](https://github.com/2165734441/VideoDesk/issues)
-
-## 能做什么
-
-| 功能 | 具体用途 |
+| Workspace | Capabilities |
 | --- | --- |
-| **多人抖音直播录播与回放** | 手动直播间 / 主播主页 / 分享链接、主播列表、登录后读取关注列表、北京时间定时监控；默认最多四路并发，分段保存，断线重试，按主播和场次回放。需要平台当前页面能正常访问；已实测普通网页解析及一段真实抖音直播录制，平台访问限制仍会影响连接；关注列表只统计网页实际返回的用户，并显示完整性和已知总人数。四路并发另经受控流验证。 |
-| **Android 手机伴侣** | USB 配对、检测开播、选择电脑或手机录制；最多同时直接录制 4 位主播，MP4 回放通过 USB 校验与断点续传进入电脑素材库。备用屏幕录制只能一路，需系统授权。安装与连接步骤见 [手机伴侣安装](docs/PHONE-INSTALL.md)。 |
-| **英文视频转中文** | 本机视频、批量视频或录播片段，英文识别、中文翻译、统一中文女声配音、背景声分离和上下双语字幕压制；可检查修改译文，导出 MP4、SRT、ASS。模型首次安装联网，之后可本地处理；可另配兼容云服务。 |
-| **按步骤自动加速** | 试编码通过后使用 NVENC / QSV / AMF；支持 NVIDIA CUDA 识别、翻译及背景声分离，中文声音合成使用 CPU；没有可用显卡或运行库时回退 CPU。短视频自动避免 CUDA 启动开销，CPU 与显卡实测结果见报告。 |
-| **视频抽帧** | 按每隔几秒、每秒几张、每隔 N 原始帧或每一帧提取图片；可设时间范围、画面裁剪、数量上限、图片去重、音轨、分段小视频和 ZIP。默认只导出图片，不启动语音或文字识别。 |
-| **AI 看懂视频：生成阅读资料包** | 检测镜头和代表画面，生成编号分镜图、原片时间、台词、画面文字及必要的原尺寸细节图；必需资料集中在“一起上传给AI”，便于交给支持图片和文本的 AI 阅读。 |
-| **字幕区域截图长图** | 对视频中已经画在画面上的字幕区域定时截图并拼成长图；支持框选区域、时间范围与采样设置，便于回看和整理台词。它和提取 TXT/SRT 是不同功能。 |
-| **批量与分集处理** | 选择多个文件、整个文件夹及子文件夹，支持中文和带空格路径；按集保存，也能把多个视频的 AI 资料合成联合包，保留标题、集号及各自时间边界。合并的是资料，不拼接 MP4。 |
-| **链接下载与平台采集** | 使用 yt-dlp 解析下载链接、提取可用字幕；可选 MediaCrawler 对接 B 站和抖音的指定视频、关键词或作者来源。实际支持情况取决于上游解析器、网络、登录与平台限制。 |
-| **网页录制与截图** | 由你选择浏览器标签页或窗口，框选画面，录制浏览器允许共享的视频与声音，或按设定频率截图；支持暂停、继续和停止保存。 |
-| **本地字幕与语音处理** | 优先使用导入字幕、平台字幕或嵌入字幕；可用本地 SenseVoice 转写中、英、日、韩、粤语，并用 OCR 识别画面文字。也可明确选择自己配置的 ASR 服务。 |
-| **素材库与图片去重** | 预览、查找、重新导出和管理任务；照片/截图可按完全重复或相似度分组，选择保留项、导出去重副本、隔离及恢复。 |
-| **任务恢复与清理** | 显示阶段、进度和可估计的剩余时间；支持取消、重试及复用已完成结果。清理前预览，保护原片和用户改动；Windows 回收失败时不改成永久删除。 |
-| **性能档位、CLI 与 DSH** | 自动、低占用、均衡、高性能按本机资源调整处理线程；网页、命令行和 DSH 插件共用本地服务、任务和素材。 |
+| **Enhance** | Image/video upscaling and frame interpolation, batch queues, live preview, automatic or manual model selection. 8 super-resolution/restoration engines and 4 interpolation engines are supported by the portable build. |
+| **Compress & Blur** | Batch image, video and audio compression; Gaussian blur for images and video; keep the audio track; export audio to MP3/M4A. |
+| **Video Workbench** | Local import, link capture, frame extraction, subtitle-region capture, asset library and AI video understanding. |
+| **Search & Automation** | Tool search, semantic media search (dialogue and on-screen text), custom tags and tag jumps, follow/watch plans, Douyin following-list import. |
+| **Audio & Voiceover** | Batch text-to-speech with Windows system voices; optional local sherpa voices; preview, tags, rename and delete. |
+| **AI Analysis Pack** | Storyboard, aligned transcript, evidence index and prompts. Attach Word/PDF/TXT/MD/spreadsheet/images as task context and export a package an AI can read. |
+| **Editor** | Three-track timeline, split/trim/colour/text-sticker tools, project save and MP4 export. |
+| **Subtitles & Speech** | Subtitle inspection, region screenshots, subtitle font replacement, speech recognition and local/online translation workflows. |
+| **DLSS 5 experiment** | Entry points for external Veyra-NRVideo / NeuralScreen programs only. No third-party code, models or NVIDIA runtime are bundled. |
 
-“AI 看懂视频”负责**准备资料**，不会自动调用大模型，也不会自动把视频或资料上传给聊天 AI。你需要将“一起上传给AI”文件夹里的必需文件交给自己选用的 AI。原视频、可选音轨等附加素材放在该文件夹外。
+## English mode
 
-## 本地文件与数据
+The desktop shell and the web workspace share one language setting:
 
-- 本机路径和系统文件选择器直接读取原文件。网页选择或拖入的文件按需分块读取，处理期间需要保留工作台页面；来源断开后可重新选择同一文件继续。
-- 原视频只有在明确选择复制导入或导出原片等操作时才复制。在线来源支持缓存和直接读取两种模式，以界面实际选项为准。
-- 登录资料、Cookie、服务密钥、任务记录和缓存保存在本机，不进入本仓库和 AI 阅读资料包。在线下载、模型安装及自行配置的远程 ASR 会产生相应网络请求。
-- 网页录制的来源由你在浏览器授权对话框选择。登录和验证码由你手动完成；平台账号权限、内容状态和访问限制仍然适用。
+- **English is the default** on a fresh install.
+- Switch between **English** and **简体中文** in Settings, or with the `中文 / EN` button in the top-right of the web workspace.
+- Open windows, tooltips, table headers, placeholders, validation messages, help pages and the web UI update live; running tasks are not interrupted.
+- The setting is stored per data directory, so the portable build and a source build can use different languages.
 
-## 开始使用
+## Requirements
 
-**电脑版和手机版都在本仓库里**，按你的需要取用：
+- Windows 10 or Windows 11, 64-bit.
+- 8 GB RAM minimum; 16 GB+ recommended for upscaling and batch work.
+- A GPU is optional. CPU processing works but is slower.
+- The portable build is self-contained. Building from source requires Python 3.12, Git, Node.js 22 and Edge or Chrome.
 
-| 你要的东西 | 在本仓库的位置 | 怎么用 |
-| --- | --- | --- |
-| 电脑版（Windows 10/11 x64） | 仓库源码根目录 | 见下方[源码安装](#开始使用)，或双击 `install.cmd` |
-| 手机版（Android 10 及以上） | [mobile/VideoDesk-Mobile.apk](mobile/VideoDesk-Mobile.apk) | 传到手机点安装，见[手机版怎么装、怎么连](#手机版怎么装怎么连) |
-| 构建记录与校验清单 | [release/](release/) 下的 `*.json`、`SHA256SUMS.txt` | 核对安装包与测试记录是否对应 |
-| 历史测试报告 | [docs/reports/](docs/reports/) | 各版本的验证范围与已知限制 |
-| 使用与安装文档 | [docs/](docs/) | 安装、构建、手机连接、版本沿革 |
+## Run the portable build
 
-本仓库提供**源码、DSH 插件和源码安装包**。公开源码包不含运行时、ffprobe、浏览器或模型权重，安装时按固定来源获取。已有单文件构建方式见 [构建说明](docs/BUILD.md)。
+1. Download and unzip `LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip` to a local disk. Avoid running it directly from inside the ZIP.
+2. Double-click **`Start LumaDesk.bat`**. It keeps all settings, caches, output and task data inside the package's `.local` folder, so the whole folder can be copied to another PC.
+3. If you launch `LumaDeskStudio.exe` directly, data is stored under `%LOCALAPPDATA%\LumaDesk`.
+4. The app listens on a local port and opens its own desktop window. Nothing is uploaded to a cloud service unless you explicitly choose an online feature.
 
-在 Windows 10 / 11 x64 上安装 Python 3.12、Git、Node.js 22，以及 Edge / Chrome，然后：
+> `LumaDeskStudio-cli.exe` is the headless quality worker used by the desktop app. It is not a second standalone product.
+
+## Build from source
 
 ```powershell
 git clone https://github.com/2165734441/VideoDesk.git
@@ -67,55 +62,37 @@ cd VideoDesk
 .\start.cmd
 ```
 
-首次安装需要联网；完成后默认打开 `http://127.0.0.1:18966`。语音模型可在“账号与模型”中安装或导入离线包。源码版通过 `stop.cmd` 关闭后台。
+The first install downloads Python/Node dependencies and runtime tools; later starts are offline. Open `http://127.0.0.1:18966` if the desktop window does not appear. Use `stop.cmd` to stop the background service.
 
-详细操作、端口设置、CLI、DSH 与构建条件见 [docs/BUILD.md](docs/BUILD.md)。更完整的功能参数和版本沿革保存在 [操作说明与历史记录](docs/USAGE-HISTORY.md)，旧版本命令示例中的版本号应替换为实际版本。
+Packaging instructions, engine layout and the PyInstaller environment are documented in [docs/BUILD.md](docs/BUILD.md).
 
-## 手机版怎么装、怎么连
+## Repository layout
 
-手机伴侣负责「博主直播自动录制」：手机自己检测开播、自己把直播流录下来，录完通过 USB 自动传回电脑。要求 **Android 10 及以上**。
+```text
+app.py                  FastAPI service + web API
+desktop/                PySide6 desktop shell, native quality UI and i18n layer
+static/                 Web workspace (HTML/CSS/JS, English dictionary)
+integrations/           Media, OCR, ASR, translation and crawler bridges
+engines/                Runtime engines (not tracked; supplied in the portable build)
+runtime-tools/          FFmpeg and other runtime binaries
+docs/                   Build, architecture and testing notes
+```
 
-**安装**：下载 [mobile/VideoDesk-Mobile.apk](mobile/VideoDesk-Mobile.apk)（1.3.5，约 53 KB）传到手机点击安装；也可以在电脑「直播录播与回放 → 手机伴侣」点**安装／更新手机软件**，由电脑通过 USB 直接推到手机。首次安装需要允许「安装未知应用」。
+## Privacy and local-first design
 
-**接入电脑前，这两项必须打开，少一项就只能看到「电脑未连接」，自动录制不会启动：**
+- Tasks, media and generated files stay on the local disk by default.
+- Online capture, cloud AI and translation features run only when selected by the user.
+- Site cookies and browser login state are used only for the capture task you start.
+- The portable package contains no telemetry agent. Check `NOTICE` and `THIRD_PARTY_NOTICES.md` for bundled third-party licences.
 
-1. **USB 调试**：设置 → 关于手机 → 连点「版本号」7 次 → 开发者选项 → 打开「USB 调试」。
-2. **USB 连接方式选「传输文件 / 管理文件」**：插线后下拉通知栏，把「仅充电」改成「传输文件」。停在「仅充电」时电脑识别不到手机。
+## Licence
 
-然后在电脑点**连接已安装的手机**，手机弹出「允许 USB 调试吗」时勾选「一律允许」；App 顶部出现 **● 电脑已连接**、并显示「已和电脑同步 N 位主播」后，打开底部**自动录播**开关，就会全天检测、开播自动录制。
+Source code is released under the **Apache License 2.0**. Bundled engines, models, FFmpeg builds and other third-party components keep their own licences; see [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The licence does not grant rights to third-party models or trademarks.
 
-覆盖安装即可升级，主播列表和已录文件不会丢失。完整步骤、权限建议和故障排查见 [手机伴侣：安装与连接](docs/PHONE-INSTALL.md)。
+## Acknowledgements
 
-## 2.6.1 修复
+LumaDesk Studio builds on FastAPI, PySide6/Qt, FFmpeg, OpenCV, ONNX Runtime, sherpa-onnx and other open-source projects. See `THIRD_PARTY_NOTICES.md` for the full list.
 
-根据新的独立报告修复截断 MKV/TS 误报成功、云翻译组件检查和输入验证顺序、同一直播间链接去重、字幕编码提示与 CLI 版本及各类任务状态查询。兼容回放写回恢复记录，自动录播满额后延迟重试。直播输入范围明确为抖音链接。
+---
 
-每份 EXE 同时生成构建记录和校验清单，实际运行验收记录绑定该 EXE 的 SHA256。历史测试记录只证明其中明确标识的构建。TS 若恰好在完整数据包边界结束，且缺少预期时长，无法据此判断是否被截短。
-
-## 2.5.1 修复
-
-根据独立测试报告修复生成素材归属、截断视频误报成功、批次部分失败状态、启动环境变量大小写重复、回收站结果判断、多任务清理统计与字幕截图时间范围。清理只处理生成代码明确登记且内容未修改的文件；旧版目录快照记录无法证明文件来源，升级后保守保留，需要核对后手动整理。
-
-验证证据与复测命令见 [2.5.1 修复与测试记录](docs/reports/BUGFIX251-TEST-REPORT.md)。此前 GitHub 2.5.0 发布包保持原版；本地 2.5.1 文件名与旧版区分。
-
-## 2.5.0 更新与验证范围
-
-2.5.0 将视频抽帧、AI 资料包和字幕截图分成独立流程与设置；改进视频检查、浏览器来源断线重选、任务续跑、性能档位、多选清理及跨盘导出。
-
-此前在本机隔离目录完成 Python 116 项、前端 Node 6 项及多组实际工作流验证；详见 [实施与测试记录](docs/reports/WORKFLOWS25-TEST-REPORT.md)。这些记录对应指定机器和测试场景，不代表所有平台链接、视频编码或 Windows 环境都已验证。首次公开源码额外验证了去除预编译 ffprobe 后的工具恢复和源码打包。
-
-## 使用边界
-
-视频采样可能漏掉短暂动作或文字；OCR 和语音转写也可能出错。字幕区域截图可能遗漏采样间隔里的短字幕。实时网页录制受浏览器节流、共享音频支持和系统性能影响，精确逐帧处理应使用已有视频文件。
-
-本软件处理你提供的本地文件、链接或浏览器共享内容；请确认自己拥有获取、处理及分享这些内容的权限。导出给 AI 的内容和识别结果需要自行核对。
-
-## 开源许可与致谢
-
-VideoDesk 原创代码以 **[Apache-2.0](LICENSE)** 开源。保留原作者声明、[NOTICE](NOTICE) 和第三方许可。
-
-**可选 MediaCrawler 组件仅授权非商业学习研究，未经其作者书面同意不得商用。** 本仓库不包含该组件源码；安装脚本按固定提交获取。项目根目录的 Apache-2.0 许可不覆盖它，也不覆盖第三方模型和二进制的独立许可条件。完整说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-感谢 **苍穹晓雷（UID：109659565）** 公开的「AI 看懂视频」代码与思路（本项目的这一功能即搬运其实现，把 AI 看画面所需的额度压到最低），以及 dsh-video-storyboard、yt-dlp、MediaCrawler、FFmpeg、ImageHash、RapidOCR、ONNX Runtime、sherpa-onnx、SenseVoice 与相关依赖的开发者。
-
-**画质与视频引擎致谢**：特别感谢 **Aaron Feng** 与 [Waifu2x-Extension-GUI](https://github.com/AaronFeng753/Waifu2x-Extension-GUI) 在图片/视频超分、插帧、批处理和桌面交互上的公开工作；本项目仅参考其功能分类与工作流，不打包其程序、Premium 资源、付费模型或授权文件。也感谢 waifu2x（nagadomi）、waifu2x-caffe（lltcggie）、waifu2x-converter-cpp（DeadSix27）、Real-ESRGAN（xinntao）、Real-CUGAN（bilibili/ailab）、SRMD（cszn）、RealSR（jixiaozhong）、Anime4K（bloc97）、RIFE（hzwer）、IFRNet（ltysde）、CAIN（myungsub）、DAIN（baowenbo），以及 ncnn Vulkan 移植版与运行时的作者 **nihui** 和 [Tencent/ncnn](https://github.com/Tencent/ncnn)。完整归属、许可证和 `Video Model 1–6` 显示名对照见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+**Formerly published as VideoDesk Studio.** The repository URL is kept for continuity; releases from v3.3.0 onward use the LumaDesk name.

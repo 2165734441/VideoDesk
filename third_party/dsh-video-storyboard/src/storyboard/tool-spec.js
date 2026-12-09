@@ -550,6 +550,17 @@ export function subtitlesToolSpec() {
           'Reference values: single-line bottom 0.86-0.98, bilingual bottom 0.82-0.98, top caption bar ' +
           '0.02-0.14, centered lyric 0.40-0.60.',
       },
+      color: {
+        type: 'string',
+        description: 'Subtitle text colour as #RRGGBB. Detects a new box on every sampled frame, so ' +
+          'subtitles that move but keep the same colour are still captured. Falls back to band when ' +
+          'the colour is not found.',
+      },
+      box: {
+        type: 'array',
+        items: { type: 'number' },
+        description: 'Fixed subtitle box [x, y, w, h] as 0-1 fractions. Overrides band and color.',
+      },
       cookies: {
         type: 'string',
         description: 'Path to a Netscape cookies.txt. Falls back to DSH_VIDEO_COOKIES.',
@@ -651,6 +662,15 @@ export function validateToolArgs(args) {
     && (!Array.isArray(args.band) || args.band.length !== 2
       || !args.band.every((v) => Number.isFinite(v) && v >= 0 && v <= 1))) {
     problems.push('band must be [y0, y1] as fractions 0..1');
+  }
+  if (args.color !== undefined && (typeof args.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(args.color))) {
+    problems.push('color must be #RRGGBB');
+  }
+  if (args.box !== undefined
+    && (!Array.isArray(args.box) || args.box.length !== 4
+      || !args.box.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)
+      || args.box[2] <= 0 || args.box[3] <= 0)) {
+    problems.push('box must be [x, y, w, h] as fractions 0..1 with positive w/h');
   }
   if (args.to !== undefined && args.from !== undefined && args.to <= args.from) {
     problems.push('to must be greater than from');

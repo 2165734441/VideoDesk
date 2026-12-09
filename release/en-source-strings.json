@@ -1,0 +1,5256 @@
+{
+ "映格 VideoDesk Studio": [
+  "main.py:91",
+  "entry.py:28",
+  "entry.py:28"
+ ],
+ "独立桌面数据目录（已安装版正在运行或尚未安装）": [
+  "main.py:269"
+ ],
+ "已创建快捷方式：": [
+  "main.py:384",
+  "main.py:384"
+ ],
+ "环境变量": [
+  "main.py:255"
+ ],
+ "程序不存在：": [
+  "main.py:328",
+  "main.py:328"
+ ],
+ "PowerShell 返回成功，但没有找到快捷方式文件。": [
+  "main.py:383"
+ ],
+ "源码/开发模式不自动创建快捷方式，打包版首次启动会自动创建。": [
+  "main.py:391"
+ ],
+ "关于": [
+  "main.py:528",
+  "main.py:528",
+  "studio_app.py:5211",
+  "studio_app.py:5296",
+  "studio_app.py:5296"
+ ],
+ "<p>版本": [
+  "main.py:535",
+  "main.py:535"
+ ],
+ "缓存与垃圾清理": [
+  "main.py:555",
+  "main.py:564"
+ ],
+ "只处理下面勾选的、可再生的缓存/临时残留/旧日志；不会删除素材、输出文件、工程、设置、任务库、登录资料或 Cookie。": [
+  "main.py:568"
+ ],
+ "可清理位置": [
+  "main.py:575"
+ ],
+ "自动清理": [
+  "main.py:598"
+ ],
+ "启用自动清理（只清理上面勾选的位置）": [
+  "main.py:600"
+ ],
+ "启动时": [
+  "main.py:604"
+ ],
+ "退出时": [
+  "main.py:605"
+ ],
+ "启动和退出": [
+  "main.py:606"
+ ],
+ "仅手动": [
+  "main.py:607"
+ ],
+ "触发时机": [
+  "main.py:611"
+ ],
+ "临时残留至少保留": [
+  "main.py:619"
+ ],
+ "“至少保留”只对临时残留和旧日志生效；网页、剪辑、预览缓存可随时清理。": [
+  "main.py:620"
+ ],
+ "正在统计占用…": [
+  "main.py:626",
+  "main.py:654"
+ ],
+ "重新统计": [
+  "main.py:632"
+ ],
+ "清理选中项": [
+  "main.py:634"
+ ],
+ "打开数据目录": [
+  "main.py:636"
+ ],
+ "当前扫描到": [
+  "main.py:663",
+  "main.py:663"
+ ],
+ "可清理内容。 勾选后点「清理选中项」，或保存为自动清理规则。": [
+  "main.py:663",
+  "main.py:663"
+ ],
+ "清理完成": [
+  "main.py:684"
+ ],
+ "桌面版设置": [
+  "main.py:703"
+ ],
+ "数据目录": [
+  "main.py:713"
+ ],
+ "引擎目录": [
+  "main.py:714"
+ ],
+ "本机服务端口": [
+  "main.py:715"
+ ],
+ "启动时显示画质增强": [
+  "main.py:716"
+ ],
+ "关闭窗口时转入后台待机（不跑任务，双击托盘恢复）": [
+  "main.py:718"
+ ],
+ "点击窗口右上角 X 只会隐藏窗口并释放预览/暂停任务，不占用显卡和 CPU；要彻底退出，右键托盘图标选「退出并关闭全部」。": [
+  "main.py:720"
+ ],
+ "记住窗口大小": [
+  "main.py:721",
+  "studio_app.py:2606"
+ ],
+ "首次启动自动创建桌面快捷方式（VideoDesk Studio）": [
+  "main.py:723"
+ ],
+ "只在打包版创建，指向当前 exe；已有快捷方式不会重复覆盖。": [
+  "main.py:725"
+ ],
+ "立即创建 / 修复桌面快捷方式": [
+  "main.py:730"
+ ],
+ "缓存与垃圾清理…": [
+  "main.py:738"
+ ],
+ "启动与维护": [
+  "main.py:740"
+ ],
+ "画质增强的引擎参数、输出目录、主题等，请在「画质增强」页右上角“设置”里调整，和独立版完全一致。清理只动缓存、临时残留和旧日志，不动素材、工程、任务库和登录资料。": [
+  "main.py:742"
+ ],
+ "桌面快捷方式": [
+  "main.py:754"
+ ],
+ "媒体预览": [
+  "main.py:777"
+ ],
+ "选择一个图片、视频或音频文件": [
+  "main.py:789"
+ ],
+ "选择文件": [
+  "main.py:791",
+  "main.py:1070",
+  "studio_app.py:2410",
+  "studio_app.py:4254"
+ ],
+ "用系统播放器": [
+  "main.py:794"
+ ],
+ "选择文件后在这里预览": [
+  "main.py:800"
+ ],
+ "▶ 播放": [
+  "main.py:825",
+  "main.py:960"
+ ],
+ "关闭": [
+  "main.py:837",
+  "main.py:1059",
+  "studio_app.py:2436",
+  "studio_app.py:3277",
+  "studio_app.py:2701",
+  "studio_app.py:2787",
+  "studio_app.py:3703",
+  "studio_app.py:3760",
+  "index.html",
+  "index.html"
+ ],
+ "选择要预览的媒体": [
+  "main.py:859"
+ ],
+ "媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.avif *.heic *.mp4 *.mov *.mkv *.avi *.webm *.wmv *.flv *.m4v *.mpg *.mpeg *.ts *.3gp *.wav *.mp3 *.flac *.aac *.m4a *.ogg *.opus *.wma);;所有文件 (*)": [
+  "main.py:860"
+ ],
+ "不支持预览这个扩展名，请用系统播放器。": [
+  "main.py:924"
+ ],
+ "字幕字体替换": [
+  "main.py:1024"
+ ],
+ "把外挂字幕（.srt / .ass）用指定字体烧录进视频。\n注意：只能换“字幕轨”的字体；已经烧进画面的英文文字不会被擦掉，那种情况需要先 OCR/擦除。": [
+  "main.py:1027"
+ ],
+ "另存为": [
+  "main.py:1044"
+ ],
+ "输出视频": [
+  "main.py:1045"
+ ],
+ "字号": [
+  "main.py:1046",
+  "index.html"
+ ],
+ "距底部": [
+  "main.py:1046"
+ ],
+ "等待开始": [
+  "main.py:1052"
+ ],
+ "开始烧录": [
+  "main.py:1056"
+ ],
+ "保存输出视频": [
+  "main.py:1077"
+ ],
+ "视频 (*.mp4)": [
+  "main.py:1077"
+ ],
+ "渲染中…": [
+  "main.py:1085"
+ ],
+ "映格 VideoDesk Studio · 功能说明": [
+  "main.py:1113"
+ ],
+ "这个软件能做什么": [
+  "main.py:1116"
+ ],
+ "知道了": [
+  "main.py:1175",
+  "main.py:1255"
+ ],
+ "名词解释 · 用日常说法看懂参数": [
+  "main.py:1190"
+ ],
+ "这些专业词是什么意思？": [
+  "main.py:1193"
+ ],
+ "先看这一页；具体参数旁的感叹号「!」还可以悬停或点击查看单项说明。": [
+  "main.py:1196"
+ ],
+ "<span style='font-size:22px;font-weight:800;letter-spacing:1px'>映格</span><br><span style='font-size:9px;font-weight:600;letter-spacing:2px;color:#5f6b7c'>VIDEO DESK STUDIO</span>": [
+  "main.py:1462"
+ ],
+ "采集 · 画质 · 素材\n一个窗口完成": [
+  "main.py:1468"
+ ],
+ "◈  画质增强": [
+  "main.py:1473"
+ ],
+ "▤  视频工作台": [
+  "main.py:1474"
+ ],
+ "✂  剪辑工作台": [
+  "main.py:1475"
+ ],
+ "?  使用说明": [
+  "main.py:1476"
+ ],
+ "● 本机服务": [
+  "main.py:1489"
+ ],
+ "在浏览器打开": [
+  "main.py:1498"
+ ],
+ "画质增强": [
+  "main.py:1512",
+  "main.py:1864",
+  "main.py:1988",
+  "main.py:1595"
+ ],
+ "图片 / 动图 / 视频 · 超分 · 插帧": [
+  "main.py:1514"
+ ],
+ "● 桌面原生": [
+  "main.py:1521"
+ ],
+ "☀ 白天": [
+  "main.py:1524",
+  "main.py:1426",
+  "main.py:1583"
+ ],
+ "切换白天 / 黑夜模式": [
+  "main.py:1527"
+ ],
+ "▶ 预览": [
+  "main.py:1530"
+ ],
+ "预览图片、视频、音频；不改原文件": [
+  "main.py:1532"
+ ],
+ "字幕": [
+  "main.py:1535"
+ ],
+ "把外挂字幕换成指定字体并烧录进视频": [
+  "main.py:1537"
+ ],
+ "说明": [
+  "main.py:1540"
+ ],
+ "看这个软件有哪些功能、怎么用": [
+  "main.py:1542"
+ ],
+ "名词": [
+  "main.py:1545"
+ ],
+ "把超分、插帧、CRF、时间线等专业词翻译成日常说法": [
+  "main.py:1547"
+ ],
+ "⚙ 设置": [
+  "main.py:1550",
+  "studio_app.py:5210"
+ ],
+ "视频工作台会在第一次打开时加载。\n\n首次加载约需几秒；加载完成前会保持这个深色占位，不会先闪白屏。": [
+  "main.py:1628"
+ ],
+ "剪辑工作台首次打开需要几秒。\n\n素材库、三轨时间线、参数面板会在这个深色区域里加载，不会先闪白屏。": [
+  "main.py:1656"
+ ],
+ "图片 / 动图 / 视频 · 超分 · 插帧 · 全离线": [
+  "main.py:1865"
+ ],
+ "视频工作台": [
+  "main.py:1908",
+  "main.py:1990"
+ ],
+ "采集 · 抽帧 · AI 资料包 · 字幕长图 · 素材库 · 直播录播": [
+  "main.py:1909"
+ ],
+ "正在打开剪辑工作台…\n\n首次加载要几秒；加载完成前会一直显示这个深色占位。": [
+  "main.py:1918"
+ ],
+ "剪辑工作台": [
+  "main.py:1941",
+  "main.py:1992"
+ ],
+ "分割 · 裁切 · 三轨时间线 · 快捷键 · ffmpeg 导出": [
+  "main.py:1942"
+ ],
+ "使用说明": [
+  "main.py:1951"
+ ],
+ "一个窗口里的两套能力": [
+  "main.py:1952"
+ ],
+ "显示主窗口": [
+  "main.py:1986"
+ ],
+ "退出并关闭全部": [
+  "main.py:1995"
+ ],
+ "沿用已安装映格的素材与任务库": [
+  "main.py:266"
+ ],
+ "快捷方式已存在：": [
+  "main.py:342",
+  "main.py:342"
+ ],
+ "创建快捷方式失败：": [
+  "main.py:374",
+  "main.py:374"
+ ],
+ "创建快捷方式失败（退出码": [
+  "main.py:381",
+  "main.py:381"
+ ],
+ "没有选择": [
+  "main.py:670"
+ ],
+ "请至少勾选一个要清理的位置。": [
+  "main.py:670"
+ ],
+ "确认清理": [
+  "main.py:673"
+ ],
+ "将删除选中位置的缓存/临时残留。\n不会删除素材、输出文件、工程、设置、任务库或登录资料。\n\n继续？": [
+  "main.py:674"
+ ],
+ "未能删除：": [
+  "main.py:683"
+ ],
+ "音频文件": [
+  "main.py:809"
+ ],
+ "图片": [
+  "main.py:897",
+  "studio_app.py:2522",
+  "studio_app.py:2470",
+  "studio_app.py:4336",
+  "studio_app.py:3295"
+ ],
+ "⏸ 暂停": [
+  "main.py:960"
+ ],
+ "开始渲染字幕字体…": [
+  "main.py:1005"
+ ],
+ "视频": [
+  "main.py:1035",
+  "studio_app.py:2523",
+  "studio_app.py:2470",
+  "studio_app.py:4336",
+  "studio_app.py:4336",
+  "studio_app.py:3295"
+ ],
+ "视频 (*.mp4 *.mkv *.mov *.webm *.avi *.flv *.m4v *.ts)": [
+  "main.py:1035"
+ ],
+ "字幕文件": [
+  "main.py:1036"
+ ],
+ "字幕 (*.srt *.ass *.vtt)": [
+  "main.py:1036"
+ ],
+ "字体文件": [
+  "main.py:1037"
+ ],
+ "字体 (*.ttf *.otf *.ttc)": [
+  "main.py:1037"
+ ],
+ "选择": [
+  "main.py:1040",
+  "studio_app.py:2562",
+  "studio_app.py:3258",
+  "studio_app.py:3571",
+  "studio_app.py:5038"
+ ],
+ "缺少文件": [
+  "main.py:1082"
+ ],
+ "请选择视频、字幕和字体文件。": [
+  "main.py:1082"
+ ],
+ "缺少输出": [
+  "main.py:1084"
+ ],
+ "请指定输出视频路径。": [
+  "main.py:1084"
+ ],
+ "完成": [
+  "main.py:1097",
+  "studio_app.py:2901",
+  "studio_app.py:2888",
+  "studio_app.py:2908",
+  "studio_app.py:3016",
+  "studio_app.py:3353",
+  "studio_app.py:4865",
+  "studio_app.py:3176",
+  "studio_app.py:4538",
+  "studio_app.py:4722",
+  "studio_app.py:4815",
+  "studio_app.py:4817",
+  "studio_app.py:4821",
+  "studio_app.py:4865",
+  "studio_app.py:4836",
+  "studio_app.py:5332",
+  "studio_app.py:1183",
+  "studio_app.py:4714",
+  "studio_app.py:4832",
+  "studio_app.py:4860",
+  "studio_app.py:3359",
+  "studio_app.py:4701",
+  "studio_app.py:4702",
+  "studio_app.py:4704",
+  "studio_app.py:4829",
+  "studio_app.py:4857",
+  "studio_app.py:5336",
+  "studio_app.py:5339"
+ ],
+ "已生成：": [
+  "main.py:1097",
+  "main.py:1097"
+ ],
+ "失败": [
+  "main.py:1099",
+  "studio_app.py:2897",
+  "studio_app.py:3356",
+  "studio_app.py:4815",
+  "studio_app.py:4821",
+  "studio_app.py:3183",
+  "studio_app.py:4836",
+  "studio_app.py:5332",
+  "studio_app.py:4861",
+  "studio_app.py:1196",
+  "studio_app.py:3359",
+  "studio_app.py:4701",
+  "studio_app.py:4858",
+  "studio_app.py:4702",
+  "app.js:40"
+ ],
+ "打开完整帮助页": [
+  "main.py:1171"
+ ],
+ "内嵌浏览器组件不可用，视频工作台无法在窗口内显示。\n原因：": [
+  "main.py:1641",
+  "main.py:1641"
+ ],
+ "仍可使用左侧「画质增强」，或点顶部「预览」看本地媒体。": [
+  "main.py:1641",
+  "main.py:1642"
+ ],
+ "在系统浏览器打开": [
+  "main.py:1645"
+ ],
+ "● 网页加载失败": [
+  "main.py:1820"
+ ],
+ "视频工作台没有加载成功。\n\n本机服务可能还在启动，或端口被占用。\n可以点左侧「视频工作台」重试，或点「在浏览器打开」查看错误信息。": [
+  "main.py:1823"
+ ],
+ "● 本机服务已连接": [
+  "main.py:1830"
+ ],
+ "正在重新加载视频工作台…\n\n加载完成后会自动进入，不用反复点击。": [
+  "main.py:1964"
+ ],
+ "已转入后台待机：预览已暂停，不占用显卡/CPU；双击托盘恢复。\n要彻底关闭，右键托盘图标选「退出并关闭全部」。": [
+  "main.py:2092"
+ ],
+ "桌面版已经在运行，请在任务栏或托盘里切换窗口。": [
+  "main.py:2117"
+ ],
+ "无法创建桌面目录：": [
+  "main.py:333",
+  "main.py:333"
+ ],
+ "不存在": [
+  "main.py:660"
+ ],
+ "当前环境缺少 Qt 多媒体组件，可点“用系统播放器”。": [
+  "main.py:821"
+ ],
+ "当前环境缺少 Qt 多媒体组件，请用下面的“用系统播放器”打开。": [
+  "main.py:902"
+ ],
+ "外部播放": [
+  "main.py:905"
+ ],
+ "字幕字体已烧录完成": [
+  "main.py:1011"
+ ],
+ "完成：": [
+  "main.py:1095",
+  "studio_app.py:3177",
+  "studio_app.py:3177"
+ ],
+ "失败：": [
+  "main.py:1095",
+  "studio_app.py:3184",
+  "studio_app.py:3184"
+ ],
+ "仍在渲染": [
+  "main.py:1103"
+ ],
+ "字幕还在渲染，确定关闭吗？": [
+  "main.py:1103"
+ ],
+ "🌙 黑夜": [
+  "main.py:1426",
+  "main.py:1583"
+ ],
+ "画质页加载失败：": [
+  "main.py:1615",
+  "main.py:1615"
+ ],
+ "请检查 PySide6 与引擎目录：": [
+  "main.py:1615",
+  "main.py:1615"
+ ],
+ "● 正在连接本机服务": [
+  "main.py:1811"
+ ],
+ "正在连接本机服务并加载视频工作台…\n\n服务刚启动时可能需要几秒，完成后会自动进入。": [
+  "main.py:1814"
+ ],
+ "剪辑页加载失败：": [
+  "main.py:1934",
+  "main.py:1934"
+ ],
+ "请检查 ffmpeg 目录：": [
+  "main.py:1934",
+  "main.py:1934"
+ ],
+ "无法读取这张图片": [
+  "main.py:894"
+ ],
+ "后台服务加载失败：": [
+  "main.py:2153",
+  "main.py:2153"
+ ],
+ "FFmpeg 渲染失败": [
+  "main.py:1009"
+ ],
+ "_字幕字体.mp4": [
+  "main.py:1074"
+ ],
+ "AI画质输出": [
+  "main.py:1596",
+  "studio_app.py:309",
+  "studio_app.py:5546"
+ ],
+ "AI 画质工作台": [
+  "studio_app.py:48"
+ ],
+ "自动（按引擎）": [
+  "studio_app.py:306",
+  "studio_app.py:3398"
+ ],
+ "通用兼容模型": [
+  "studio_app.py:753"
+ ],
+ "没有特殊要求的普通图片/视频。": [
+  "studio_app.py:754"
+ ],
+ "对画质或速度有明确要求时。": [
+  "studio_app.py:755"
+ ],
+ "中等。": [
+  "studio_app.py:755",
+  "studio_app.py:637",
+  "studio_app.py:646",
+  "studio_app.py:659",
+  "studio_app.py:663",
+  "studio_app.py:667",
+  "studio_app.py:672"
+ ],
+ "适合：": [
+  "studio_app.py:777",
+  "studio_app.py:777"
+ ],
+ "不建议：": [
+  "studio_app.py:777",
+  "studio_app.py:777"
+ ],
+ "速度：": [
+  "studio_app.py:777",
+  "studio_app.py:784",
+  "studio_app.py:777",
+  "studio_app.py:786"
+ ],
+ "</b><br><span style='color:#c9d5e2'>适合：": [
+  "studio_app.py:784",
+  "studio_app.py:784"
+ ],
+ "</span><br><span style='color:#8fa2b6'>不建议：": [
+  "studio_app.py:784",
+  "studio_app.py:785"
+ ],
+ "<b style='color:#7dd3b0'>引擎怎么选：": [
+  "studio_app.py:794",
+  "studio_app.py:794"
+ ],
+ "自动（按当前显卡）": [
+  "studio_app.py:162"
+ ],
+ "软件编码（CPU）": [
+  "studio_app.py:166"
+ ],
+ "通用首选": [
+  "studio_app.py:611",
+  "studio_app.py:622"
+ ],
+ "真人、照片、剧集、游戏画面最稳；纯线稿动漫不如 Real-CUGAN。速度中等。": [
+  "studio_app.py:611"
+ ],
+ "动漫首选": [
+  "studio_app.py:612"
+ ],
+ "二次元线条干净、色块不脏；真人照片容易磨皮。速度中等偏慢。": [
+  "studio_app.py:612"
+ ],
+ "文字/截图首选": [
+  "studio_app.py:613"
+ ],
+ "文字、截图、老动画边缘最稳；写实照片细节偏软。速度中等。": [
+  "studio_app.py:613"
+ ],
+ "老照片/噪点图": [
+  "studio_app.py:614"
+ ],
+ "先降噪再放大，噪点多的脸不容易糊；干净图会偏软。速度中等。": [
+  "studio_app.py:614"
+ ],
+ "风景/建筑": [
+  "studio_app.py:615"
+ ],
+ "4 倍纹理和远景细节强；慢、吃显存，不适合动漫。": [
+  "studio_app.py:615"
+ ],
+ "动漫视频最快": [
+  "studio_app.py:616"
+ ],
+ "只适合动漫视频，线条加粗、上色干净；照片不要用。速度最快。": [
+  "studio_app.py:616"
+ ],
+ "兼容备用": [
+  "studio_app.py:617",
+  "studio_app.py:697"
+ ],
+ "老引擎；只在别的引擎跑不起来时用，慢且效果一般。": [
+  "studio_app.py:617"
+ ],
+ "旧 N 卡兼容": [
+  "studio_app.py:618"
+ ],
+ "给老 CUDA 机器兜底；新机器不推荐，速度一般。": [
+  "studio_app.py:618"
+ ],
+ "真人、剧集、运动镜头都稳，速度较快；动漫改用 RIFE Anime。": [
+  "studio_app.py:622"
+ ],
+ "稳但偏慢": [
+  "studio_app.py:623"
+ ],
+ "实拍通用备选，复杂运动比 RIFE 稳一点，但更慢。": [
+  "studio_app.py:623"
+ ],
+ "最快/低配": [
+  "studio_app.py:624",
+  "studio_app.py:743"
+ ],
+ "低配显卡赶时间用；复杂运动容易糊。": [
+  "studio_app.py:624"
+ ],
+ "高质但很慢": [
+  "studio_app.py:625"
+ ],
+ "老片、慢动作精修用；非常吃显存，普通视频没必要。": [
+  "studio_app.py:625"
+ ],
+ "通用照片首选": [
+  "studio_app.py:631"
+ ],
+ "真人、剧集、皮肤、风景、游戏画面；细节稳，不容易过锐。": [
+  "studio_app.py:632"
+ ],
+ "纯线稿动漫（线条会偏软）。": [
+  "studio_app.py:633"
+ ],
+ "中等；4x 比 2x 慢约 2–3 倍。": [
+  "studio_app.py:633"
+ ],
+ "动漫插画专用": [
+  "studio_app.py:635"
+ ],
+ "二次元插画、线稿、色块、封面图；线条比通用模型干净。": [
+  "studio_app.py:636"
+ ],
+ "真人照片（会磨皮、塑料感）。": [
+  "studio_app.py:637"
+ ],
+ "动漫/低清视频首选": [
+  "studio_app.py:639"
+ ],
+ "动漫视频、网剧、低清视频批量处理；速度快，线条稳。": [
+  "studio_app.py:640"
+ ],
+ "高要求单张照片（细节不如 x4plus）。": [
+  "studio_app.py:641"
+ ],
+ "较快，适合批量。": [
+  "studio_app.py:641"
+ ],
+ "动漫标准版（推荐）": [
+  "studio_app.py:644"
+ ],
+ "动漫截图、番剧、插画；线条干净、色块稳，兼容性最好。": [
+  "studio_app.py:645"
+ ],
+ "真人照片（会磨皮）。": [
+  "studio_app.py:646"
+ ],
+ "动漫专业版": [
+  "studio_app.py:648"
+ ],
+ "噪点多的动漫、需要更锐的线稿；细节更多。": [
+  "studio_app.py:649"
+ ],
+ "干净图/真人（容易过度锐化、显脏）。": [
+  "studio_app.py:650"
+ ],
+ "慢，吃显存。": [
+  "studio_app.py:650",
+  "studio_app.py:677"
+ ],
+ "动漫无降噪": [
+  "studio_app.py:652"
+ ],
+ "本身很干净的线稿、截图；不想被降噪抹细节。": [
+  "studio_app.py:653"
+ ],
+ "噪点多的老番/网图（会把噪点一起放大）。": [
+  "studio_app.py:654"
+ ],
+ "略快。": [
+  "studio_app.py:654"
+ ],
+ "文字/截图/老动画首选": [
+  "studio_app.py:657"
+ ],
+ "文字截图、文档、老动画、线条图；边缘干净，字不容易糊。": [
+  "studio_app.py:658"
+ ],
+ "写实照片（皮肤和纹理偏软）。": [
+  "studio_app.py:659"
+ ],
+ "照片/文字": [
+  "studio_app.py:661",
+  "studio_app.py:471"
+ ],
+ "照片、文字截图；比 CUnet 稍锐一点。": [
+  "studio_app.py:662"
+ ],
+ "噪点很多的图（容易把噪点放大）。": [
+  "studio_app.py:663"
+ ],
+ "动漫/插画": [
+  "studio_app.py:665",
+  "studio_app.py:472"
+ ],
+ "动漫截图、插画、线稿。": [
+  "studio_app.py:666"
+ ],
+ "真人照片。": [
+  "studio_app.py:667"
+ ],
+ "老照片/强噪点": [
+  "studio_app.py:670"
+ ],
+ "老照片、胶片、压缩严重的图；降噪强，脸稳。": [
+  "studio_app.py:671"
+ ],
+ "本身很干净的图（会偏软）。": [
+  "studio_app.py:672"
+ ],
+ "风景/建筑细节": [
+  "studio_app.py:675"
+ ],
+ "风景、建筑、纹理、远景；4 倍细节强。": [
+  "studio_app.py:676"
+ ],
+ "动漫、人脸特写（容易过锐）。": [
+  "studio_app.py:677"
+ ],
+ "JPEG 压缩图修复": [
+  "studio_app.py:679",
+  "studio_app.py:491"
+ ],
+ "微信/网页转存的低质量 JPG，先修压缩块。": [
+  "studio_app.py:680"
+ ],
+ "高质量原图（会偏软）。": [
+  "studio_app.py:681"
+ ],
+ "慢。": [
+  "studio_app.py:681",
+  "studio_app.py:699"
+ ],
+ "动漫视频细节": [
+  "studio_app.py:684"
+ ],
+ "动漫视频、番剧；细节多、速度最快。": [
+  "studio_app.py:685"
+ ],
+ "真人、照片。": [
+  "studio_app.py:686"
+ ],
+ "最快。": [
+  "studio_app.py:686",
+  "studio_app.py:690",
+  "studio_app.py:694",
+  "studio_app.py:745"
+ ],
+ "动漫轻降噪": [
+  "studio_app.py:688"
+ ],
+ "本身比较干净的动漫视频。": [
+  "studio_app.py:689"
+ ],
+ "噪点多/老番（降噪不够）。": [
+  "studio_app.py:690"
+ ],
+ "动漫强降噪": [
+  "studio_app.py:692"
+ ],
+ "老番、噪点多的动漫视频。": [
+  "studio_app.py:693"
+ ],
+ "干净图（会抹掉细节）。": [
+  "studio_app.py:694"
+ ],
+ "其他引擎在旧机器上跑不起来时兜底。": [
+  "studio_app.py:698"
+ ],
+ "正常机器（慢且效果一般）。": [
+  "studio_app.py:699"
+ ],
+ "旧 N 卡照片": [
+  "studio_app.py:702"
+ ],
+ "老 NVIDIA/CUDA 机器上的照片。": [
+  "studio_app.py:703"
+ ],
+ "新显卡（有更快更新的引擎）。": [
+  "studio_app.py:704"
+ ],
+ "一般。": [
+  "studio_app.py:704",
+  "studio_app.py:708",
+  "studio_app.py:720"
+ ],
+ "旧 N 卡动漫": [
+  "studio_app.py:706"
+ ],
+ "老 N 卡上的动漫图。": [
+  "studio_app.py:707"
+ ],
+ "照片、新显卡。": [
+  "studio_app.py:708"
+ ],
+ "照片经典": [
+  "studio_app.py:710",
+  "studio_app.py:525"
+ ],
+ "旧机器兼容。": [
+  "studio_app.py:711",
+  "studio_app.py:715"
+ ],
+ "追求画质/速度。": [
+  "studio_app.py:712",
+  "studio_app.py:716"
+ ],
+ "较慢。": [
+  "studio_app.py:712",
+  "studio_app.py:716"
+ ],
+ "动漫经典": [
+  "studio_app.py:714",
+  "studio_app.py:526"
+ ],
+ "CUnet 通用": [
+  "studio_app.py:718",
+  "studio_app.py:527"
+ ],
+ "旧机器上的通用图。": [
+  "studio_app.py:719"
+ ],
+ "新显卡。": [
+  "studio_app.py:720"
+ ],
+ "高质慢速": [
+  "studio_app.py:722",
+  "studio_app.py:747"
+ ],
+ "旧机器上的高质量精修。": [
+  "studio_app.py:723"
+ ],
+ "赶时间/批量。": [
+  "studio_app.py:724"
+ ],
+ "很慢。": [
+  "studio_app.py:724",
+  "studio_app.py:749"
+ ],
+ "通用视频首选": [
+  "studio_app.py:727"
+ ],
+ "真人、剧集、运动镜头；补帧稳，速度快。": [
+  "studio_app.py:728"
+ ],
+ "动漫（改用 RIFE Anime 更干净）。": [
+  "studio_app.py:729"
+ ],
+ "较快。": [
+  "studio_app.py:729",
+  "studio_app.py:733"
+ ],
+ "动漫补帧": [
+  "studio_app.py:731"
+ ],
+ "动漫、番剧、线条动画；线条不抖。": [
+  "studio_app.py:732"
+ ],
+ "真人实拍（可能有果冻感）。": [
+  "studio_app.py:733"
+ ],
+ "通用备选": [
+  "studio_app.py:735"
+ ],
+ "实拍视频；复杂运动比 RIFE 稳一点。": [
+  "studio_app.py:736"
+ ],
+ "赶时间/低配（比 RIFE 慢）。": [
+  "studio_app.py:737"
+ ],
+ "偏慢。": [
+  "studio_app.py:737",
+  "studio_app.py:741"
+ ],
+ "运动镜头": [
+  "studio_app.py:739"
+ ],
+ "快速运动、体育、手持镜头。": [
+  "studio_app.py:740"
+ ],
+ "普通慢镜头（没必要，慢）。": [
+  "studio_app.py:741"
+ ],
+ "低配显卡、短视频快速补帧。": [
+  "studio_app.py:744"
+ ],
+ "复杂运动/大特写（容易糊）。": [
+  "studio_app.py:745"
+ ],
+ "老片、慢动作、少量镜头精修。": [
+  "studio_app.py:748"
+ ],
+ "批量/普通视频（非常慢、吃显存）。": [
+  "studio_app.py:749"
+ ],
+ "自动选择：按当前引擎、画风和素材类型挑一个稳妥模型；不用记模型名，想自己指定时再展开下拉。": [
+  "studio_app.py:773"
+ ],
+ "已用": [
+  "studio_app.py:1102",
+  "studio_app.py:1102"
+ ],
+ "· 剩余约": [
+  "studio_app.py:1102",
+  "studio_app.py:1102"
+ ],
+ "视频/动图 (*.mp4 *.mov *.mkv *.avi *.webm *.wmv *.flv *.m4v *.mpg *.mpeg *.gif *.apng *.ts *.3gp)": [
+  "studio_app.py:4159"
+ ],
+ "功能说明": [
+  "studio_app.py:76",
+  "studio_app.py:95",
+  "enhancements.js:91"
+ ],
+ "兼容引擎。": [
+  "studio_app.py:792"
+ ],
+ "处理中": [
+  "studio_app.py:1094",
+  "studio_app.py:3150",
+  "studio_app.py:4815",
+  "studio_app.py:4817",
+  "studio_app.py:4704",
+  "app.js:40"
+ ],
+ "引擎返回错误码": [
+  "studio_app.py:1145",
+  "studio_app.py:1145"
+ ],
+ "不重编码：直接换封装": [
+  "studio_app.py:1778"
+ ],
+ "[视频]": [
+  "studio_app.py:1805",
+  "studio_app.py:1805"
+ ],
+ "fps 约": [
+  "studio_app.py:1805",
+  "studio_app.py:1805"
+ ],
+ "超分": [
+  "studio_app.py:2179",
+  "studio_app.py:2256",
+  "studio_app.py:2226",
+  "studio_app.py:2256",
+  "studio_app.py:2226"
+ ],
+ "效果对比（拖动中间分割线）": [
+  "studio_app.py:2358"
+ ],
+ "原图": [
+  "studio_app.py:2362"
+ ],
+ "处理结果": [
+  "studio_app.py:2363"
+ ],
+ "滚轮缩放 · 拖动蓝色分割线对比 · 关闭窗口返回": [
+  "studio_app.py:2371"
+ ],
+ "画面分析 / 推荐参数": [
+  "studio_app.py:2401"
+ ],
+ "选择一个图片 / 动图 / 视频": [
+  "studio_app.py:2409"
+ ],
+ "开始分析": [
+  "studio_app.py:2421"
+ ],
+ "应用推荐参数": [
+  "studio_app.py:2433"
+ ],
+ "选择要分析的素材": [
+  "studio_app.py:2443"
+ ],
+ "媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.avif *.gif *.apng *.mp4 *.mkv *.mov *.webm *.avi *.flv *.ts);;所有文件 (*.*)": [
+  "studio_app.py:2444"
+ ],
+ "<p style='color:#9fb3c8'>正在抽样分析，视频需要几秒钟…</p>": [
+  "studio_app.py:2455"
+ ],
+ "<p style='color:#f87171'>分析失败：": [
+  "studio_app.py:2463",
+  "studio_app.py:2463"
+ ],
+ "· 抽样": [
+  "studio_app.py:2487",
+  "studio_app.py:2488"
+ ],
+ "帧</p><table width='100%'>": [
+  "studio_app.py:2487",
+  "studio_app.py:2488"
+ ],
+ "</table><div style='margin-top:14px;padding:14px;background:#16241f;border:1px solid #2b4a3f;border-radius:8px'><b style='color:#7dd3b0'>推荐：": [
+  "studio_app.py:2487",
+  "studio_app.py:2489"
+ ],
+ "设置": [
+  "studio_app.py:2505"
+ ],
+ "取消": [
+  "studio_app.py:2512",
+  "studio_app.py:3274",
+  "studio_app.py:3510"
+ ],
+ "保存": [
+  "studio_app.py:2514"
+ ],
+ "通用": [
+  "studio_app.py:2521"
+ ],
+ "动图": [
+  "studio_app.py:2524",
+  "studio_app.py:2470",
+  "studio_app.py:4336",
+  "studio_app.py:4336"
+ ],
+ "引擎": [
+  "studio_app.py:2525",
+  "index.html"
+ ],
+ "工具": [
+  "studio_app.py:2526"
+ ],
+ "默认输出目录": [
+  "studio_app.py:2592",
+  "studio_app.py:2593"
+ ],
+ "全部完成后打开输出目录": [
+  "studio_app.py:2594"
+ ],
+ "全部完成后关机（60 秒倒计时）": [
+  "studio_app.py:2595"
+ ],
+ "完成时提示音": [
+  "studio_app.py:2596"
+ ],
+ "完成时弹出总结": [
+  "studio_app.py:2597"
+ ],
+ "失败后继续处理其它文件": [
+  "studio_app.py:2599"
+ ],
+ "覆盖已存在的输出文件": [
+  "studio_app.py:2600"
+ ],
+ "成功后删除源文件（会二次确认）": [
+  "studio_app.py:2601"
+ ],
+ "用结果替换原文件（会二次确认）": [
+  "studio_app.py:2602"
+ ],
+ "把日志写入文件": [
+  "studio_app.py:2605"
+ ],
+ "关闭时最小化到托盘": [
+  "studio_app.py:2607"
+ ],
+ "启动时恢复上次文件列表（含完成状态）": [
+  "studio_app.py:2608"
+ ],
+ "关闭后保留未完成任务，下次启动自动继续": [
+  "studio_app.py:2609"
+ ],
+ "重新处理已完成的项目": [
+  "studio_app.py:2610"
+ ],
+ "全部成功后自动清空列表": [
+  "studio_app.py:2611"
+ ],
+ "沿用上次选择：编码平台、输出格式、插帧等画质参数保持上次的选法。\n每次恢复作者默认：启动时把画质参数重置为作者默认（编码平台=自动），但不会改输出目录、主题、托盘和窗口大小。": [
+  "studio_app.py:2616"
+ ],
+ "失败重试": [
+  "studio_app.py:2627"
+ ],
+ "参数记忆": [
+  "studio_app.py:2628"
+ ],
+ "主题": [
+  "studio_app.py:2629"
+ ],
+ "全局字号": [
+  "studio_app.py:2630"
+ ],
+ "界面字体": [
+  "studio_app.py:2631"
+ ],
+ "保留源图片 ICC 色彩配置": [
+  "studio_app.py:2640"
+ ],
+ "无 ICC 时统一转换到 sRGB": [
+  "studio_app.py:2641"
+ ],
+ "透明通道锐化（Alpha clarity）": [
+  "studio_app.py:2642"
+ ],
+ "按 EXIF 方向自动旋转": [
+  "studio_app.py:2644"
+ ],
+ "保留透明通道": [
+  "studio_app.py:2645",
+  "studio_app.py:3708",
+  "studio_app.py:3765"
+ ],
+ "超大图先降采样再放大": [
+  "studio_app.py:2646"
+ ],
+ "默认输出格式": [
+  "studio_app.py:2648"
+ ],
+ "图片质量（JPG/WEBP）": [
+  "studio_app.py:2649"
+ ],
+ "小于该尺寸则跳过（0 关闭）": [
+  "studio_app.py:2652"
+ ],
+ "预降采样阈值": [
+  "studio_app.py:2653"
+ ],
+ "8 倍 / 16 倍：waifu2x 原生支持；其它引擎自动多轮放大后精确缩放。\n自定义分辨率在图片页勾选后按目标像素输出。": [
+  "studio_app.py:2654"
+ ],
+ "音频降噪（afftdn，需重编码音频）": [
+  "studio_app.py:2695"
+ ],
+ "保留字幕（MKV / MP4 / MOV）": [
+  "studio_app.py:2696"
+ ],
+ "保留章节（MKV / MP4）": [
+  "studio_app.py:2697"
+ ],
+ "帧（0=自动）": [
+  "studio_app.py:2698",
+  "studio_app.py:2699"
+ ],
+ "Speed Boost 快速编码（优先速度，画质略降）": [
+  "studio_app.py:2700"
+ ],
+ "去隔行 (yadif)": [
+  "studio_app.py:2702"
+ ],
+ "自动沿用源色彩信息": [
+  "studio_app.py:2705"
+ ],
+ "额外 ffmpeg 参数，例如 -tune film": [
+  "studio_app.py:2711"
+ ],
+ "秒（0=不分段）": [
+  "studio_app.py:2712"
+ ],
+ "fps（0=不改）": [
+  "studio_app.py:2713"
+ ],
+ "Turbo 快速模式（animevideov3 + RIFE，不保证最高画质）": [
+  "studio_app.py:2714"
+ ],
+ "封装格式": [
+  "studio_app.py:2715"
+ ],
+ "编码平台": [
+  "studio_app.py:2716",
+  "studio_app.py:3809"
+ ],
+ "编码格式": [
+  "studio_app.py:2717",
+  "studio_app.py:3810"
+ ],
+ "实际编码器": [
+  "studio_app.py:2718"
+ ],
+ "位深": [
+  "studio_app.py:2719"
+ ],
+ "软件编码预设": [
+  "studio_app.py:2720"
+ ],
+ "调优 tune": [
+  "studio_app.py:2721"
+ ],
+ "质量模式": [
+  "studio_app.py:2722"
+ ],
+ "目标码率": [
+  "studio_app.py:2724",
+  "studio_app.py:3812"
+ ],
+ "音频编码": [
+  "studio_app.py:2725"
+ ],
+ "音频码率": [
+  "studio_app.py:2726",
+  "studio_app.py:3248"
+ ],
+ "GOP 关键帧间隔": [
+  "studio_app.py:2730"
+ ],
+ "B 帧数": [
+  "studio_app.py:2731"
+ ],
+ "硬件解码": [
+  "studio_app.py:2733"
+ ],
+ "像素格式": [
+  "studio_app.py:2735"
+ ],
+ "色彩范围": [
+  "studio_app.py:2737"
+ ],
+ "色彩空间": [
+  "studio_app.py:2738"
+ ],
+ "色彩转换": [
+  "studio_app.py:2739"
+ ],
+ "色彩原色": [
+  "studio_app.py:2740"
+ ],
+ "额外参数": [
+  "studio_app.py:2741"
+ ],
+ "分段处理": [
+  "studio_app.py:2742"
+ ],
+ "削减帧率": [
+  "studio_app.py:2743"
+ ],
+ "平台 + 编码格式会自动选实际编码器；也可手动改实际编码器。\nNVIDIA 用 NVENC，AMD 用 AMF，Intel 用 QSV；硬件不可用时自动回退软件编码。\n位深 10-bit 仅 H.265 / AV1 / ProRes 有效，H.264 会保持 8-bit。": [
+  "studio_app.py:2753"
+ ],
+ "次（0=无限循环）": [
+  "studio_app.py:2784"
+ ],
+ "保留透明通道（GIF / APNG / WEBP）": [
+  "studio_app.py:2788"
+ ],
+ "优化循环 GIF（统一调色板，减少循环跳色）": [
+  "studio_app.py:2789"
+ ],
+ "输出格式": [
+  "studio_app.py:2791",
+  "studio_app.py:3670",
+  "studio_app.py:3722",
+  "studio_app.py:3808"
+ ],
+ "循环次数": [
+  "studio_app.py:2792",
+  "studio_app.py:3723"
+ ],
+ "调色板颜色数": [
+  "studio_app.py:2793"
+ ],
+ "抖动方式": [
+  "studio_app.py:2794"
+ ],
+ "优化等级": [
+  "studio_app.py:2795",
+  "studio_app.py:3725"
+ ],
+ "动图质量（WEBP/MP4/WEBM）": [
+  "studio_app.py:2798"
+ ],
+ "GIF 会用调色板压缩，建议 128–256 色；APNG/WEBP 保留完整 alpha。\nMP4/WEBM 会按平均帧时长转成视频，WEBM 优先 VP9 保留透明。": [
+  "studio_app.py:2799"
+ ],
+ "启用 TTA（更慢，细节略好）": [
+  "studio_app.py:2810"
+ ],
+ "显卡 ID": [
+  "studio_app.py:2814"
+ ],
+ "分块大小": [
+  "studio_app.py:2815"
+ ],
+ "线程 load:proc:save": [
+  "studio_app.py:2817"
+ ],
+ "Anime4K 处理器": [
+  "studio_app.py:2818"
+ ],
+ "引擎自检": [
+  "studio_app.py:2821"
+ ],
+ "兼容性检查": [
+  "studio_app.py:2823",
+  "studio_app.py:2882"
+ ],
+ "多显卡可填 0,1；分块 6G 显存建议 128，8G 可自动。": [
+  "studio_app.py:2828"
+ ],
+ "打开输出目录": [
+  "studio_app.py:2836",
+  "studio_app.py:3442"
+ ],
+ "导出预设": [
+  "studio_app.py:2838",
+  "studio_app.py:2885"
+ ],
+ "导入预设": [
+  "studio_app.py:2840",
+  "studio_app.py:2891"
+ ],
+ "恢复默认设置": [
+  "studio_app.py:2842"
+ ],
+ "压缩 / 模糊 图片·视频·音频": [
+  "studio_app.py:2844"
+ ],
+ "批量压缩体积，或对图片/视频做整张高斯模糊；输出到单独目录，不改原文件。": [
+  "studio_app.py:2846"
+ ],
+ "</b><br>完全本地运行，没有任何会员限制。<br>超分：Real-ESRGAN / Real-CUGAN / waifu2x / SRMD / RealSR / Anime4K<br>插帧：RIFE / IFRNet / CAIN / DAIN<br>视频：FFmpeg<br><br>以上引擎均为开源项目，请遵守各自许可。": [
+  "studio_app.py:2853",
+  "studio_app.py:2853"
+ ],
+ "预设已导入，重启窗口后全部生效": [
+  "studio_app.py:2901"
+ ],
+ "引擎自检 / 性能测试": [
+  "studio_app.py:2986"
+ ],
+ "开始测试": [
+  "studio_app.py:2992"
+ ],
+ "找不到 FFmpeg：": [
+  "studio_app.py:3056",
+  "studio_app.py:3056"
+ ],
+ "压缩与模糊 · 图片 / 视频 / 音频": [
+  "studio_app.py:3193"
+ ],
+ "压缩用于减小文件体积；模糊用于柔化整张图片或整段画面（音频只能压缩）。输出写到单独目录，不改原文件。": [
+  "studio_app.py:3199"
+ ],
+ "处理方式": [
+  "studio_app.py:3220",
+  "index.html"
+ ],
+ "压缩体积（图片 / 视频 / 音频）": [
+  "studio_app.py:3222"
+ ],
+ "画面模糊（仅图片 / 视频）": [
+  "studio_app.py:3224"
+ ],
+ "整张图片或整段画面使用高斯模糊；不是局部打码。模糊程度在下方调节。": [
+  "studio_app.py:3225"
+ ],
+ "JPG/WEBP 的质量；越高越清晰、文件越大。": [
+  "studio_app.py:3232"
+ ],
+ "长边超过这个值时先缩小；0 表示不改变图片尺寸。": [
+  "studio_app.py:3234"
+ ],
+ "图片格式": [
+  "studio_app.py:3235"
+ ],
+ "图片质量": [
+  "studio_app.py:3236",
+  "studio_app.py:3671"
+ ],
+ "图片长边上限": [
+  "studio_app.py:3237"
+ ],
+ "视频 CRF：数值越小越清晰、文件越大；26 适合压缩分享，18 接近原画。": [
+  "studio_app.py:3239"
+ ],
+ "输出高度；0 保持原分辨率，1080 适合大多数平台。": [
+  "studio_app.py:3241"
+ ],
+ "视频 CRF": [
+  "studio_app.py:3242"
+ ],
+ "视频高度": [
+  "studio_app.py:3243"
+ ],
+ "模糊半径；8–15 适合柔化背景，20 以上会明显看不清细节。": [
+  "studio_app.py:3250"
+ ],
+ "模糊程度": [
+  "studio_app.py:3251"
+ ],
+ "尚未开始。": [
+  "studio_app.py:3263",
+  "studio_app.py:3312"
+ ],
+ "开始处理": [
+  "studio_app.py:3271",
+  "studio_app.py:3503"
+ ],
+ "选择要压缩或模糊的文件": [
+  "studio_app.py:3283"
+ ],
+ "选择输出目录": [
+  "studio_app.py:3315",
+  "studio_app.py:4276"
+ ],
+ "正在处理": [
+  "studio_app.py:3361",
+  "studio_app.py:3361",
+  "studio_app.py:3375"
+ ],
+ "自定义": [
+  "studio_app.py:3385",
+  "index.html"
+ ],
+ "2D 动漫图片 · CUGAN 2x": [
+  "studio_app.py:3386"
+ ],
+ "3D 写实图片 · Real-ESRGAN 2x": [
+  "studio_app.py:3387"
+ ],
+ "老照片修复 · SRMD 2x 降噪6": [
+  "studio_app.py:3388"
+ ],
+ "动漫视频 · Real-ESRGAN 2x + RIFE": [
+  "studio_app.py:3389"
+ ],
+ "视频 4x · Real-ESRGAN x4plus": [
+  "studio_app.py:3391"
+ ],
+ "仅插帧 60fps · RIFE": [
+  "studio_app.py:3392"
+ ],
+ "仅转格式 / 不放大": [
+  "studio_app.py:3393",
+  "studio_app.py:3650",
+  "studio_app.py:3757"
+ ],
+ "真人 / 写实照片": [
+  "studio_app.py:3399"
+ ],
+ "2D 动漫 / 插画": [
+  "studio_app.py:3400"
+ ],
+ "动漫视频 / 快速": [
+  "studio_app.py:3401"
+ ],
+ "3D 渲染 / 游戏 CG": [
+  "studio_app.py:3402"
+ ],
+ "老照片 / 胶片修复": [
+  "studio_app.py:3403"
+ ],
+ "风景 / 建筑细节": [
+  "studio_app.py:3404"
+ ],
+ "文字截图 / 文档": [
+  "studio_app.py:3405"
+ ],
+ "低清视频 / 优先速度": [
+  "studio_app.py:3406"
+ ],
+ "高质量 / 慢速精修": [
+  "studio_app.py:3407"
+ ],
+ "添加文件": [
+  "studio_app.py:3438",
+  "studio_app.py:3213"
+ ],
+ "选择工作文件夹": [
+  "studio_app.py:3439",
+  "studio_app.py:4259"
+ ],
+ "移除选中": [
+  "studio_app.py:3440",
+  "studio_app.py:3213"
+ ],
+ "清空列表": [
+  "studio_app.py:3441"
+ ],
+ "持续读取": [
+  "studio_app.py:3450"
+ ],
+ "选中一个工作文件夹后，程序会定时扫描该文件夹里的新增素材并自动加入列表；\n已处理或手动移除的文件不会重复加入。关闭后不再扫描，但文件夹会记住。": [
+  "studio_app.py:3452"
+ ],
+ "工作文件夹：未选择": [
+  "studio_app.py:3455",
+  "studio_app.py:4189"
+ ],
+ "点左侧“选择工作文件夹”设置长期素材目录": [
+  "studio_app.py:3458",
+  "studio_app.py:4190"
+ ],
+ "就绪": [
+  "studio_app.py:3501",
+  "studio_app.py:4392"
+ ],
+ "点击后会把当前参数复制一份冻结给本次任务；运行中改设置只影响下一次。": [
+  "studio_app.py:3506"
+ ],
+ "暂停": [
+  "studio_app.py:3507",
+  "studio_app.py:4570",
+  "studio_app.py:4841",
+  "studio_app.py:4757"
+ ],
+ "暂停会真正挂起当前引擎进程，几乎不占 CPU/显卡；可最小化到后台，继续时原地恢复。": [
+  "studio_app.py:3509"
+ ],
+ "画面分析": [
+  "studio_app.py:3512",
+  "studio_app.py:2451"
+ ],
+ "抽样分析清晰度、噪点与重复帧，并给出一套推荐参数": [
+  "studio_app.py:3513"
+ ],
+ "预览": [
+  "studio_app.py:3514",
+  "studio_app.py:4881"
+ ],
+ "预览选中的源文件；已经处理过的文件会显示原图/原视频对比": [
+  "studio_app.py:3515"
+ ],
+ "不懂超分、插帧、TTA、CRF？\n点右上角「名词」，或点参数旁的黄色 ! 看白话说明。": [
+  "studio_app.py:3528"
+ ],
+ "处理设置": [
+  "studio_app.py:3532"
+ ],
+ "处理结果保存到哪个文件夹；不动源文件。": [
+  "studio_app.py:3570"
+ ],
+ "按题材选画风：会自动切换离线引擎、模型、降噪和放大倍数；选完后仍可手动微调。": [
+  "studio_app.py:3617"
+ ],
+ "超分引擎：名字后面的短句就是它最擅长的素材；不确定就先用 Real-ESRGAN。": [
+  "studio_app.py:3622"
+ ],
+ "模型：按题材选通用/照片/动漫/文字；选错会发糊或过度锐化。": [
+  "studio_app.py:3624"
+ ],
+ "放大倍数：2 倍最稳、最通用；4 倍更清晰但更慢，也更吃显存。": [
+  "studio_app.py:3626"
+ ],
+ "降噪等级：放大前先抹掉噪点；噪点多选中/高，干净图选无降噪。": [
+  "studio_app.py:3628"
+ ],
+ "TTA 模式": [
+  "studio_app.py:3629"
+ ],
+ "TTA 模式：从多个方向反复推断再合成，细节更稳，但速度会慢数倍。": [
+  "studio_app.py:3630"
+ ],
+ "自动选择（推荐）": [
+  "studio_app.py:3891",
+  "studio_app.py:3957",
+  "studio_app.py:3972"
+ ],
+ "实际编码器：": [
+  "studio_app.py:3989",
+  "studio_app.py:3989"
+ ],
+ "当前平台": [
+  "studio_app.py:3990",
+  "studio_app.py:3990"
+ ],
+ "，格式": [
+  "studio_app.py:3990",
+  "studio_app.py:3990"
+ ],
+ "，实际调用": [
+  "studio_app.py:3990",
+  "studio_app.py:3990"
+ ],
+ "图片 (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.jfif *.psd *.avif *.heic *.heif)": [
+  "studio_app.py:4156"
+ ],
+ "动图 (*.gif *.apng *.webp)": [
+  "studio_app.py:4158"
+ ],
+ "个文件": [
+  "studio_app.py:4345",
+  "studio_app.py:4251",
+  "studio_app.py:4345",
+  "studio_app.py:4251"
+ ],
+ "已应用推荐：": [
+  "studio_app.py:4377",
+  "studio_app.py:4377"
+ ],
+ "打开源文件": [
+  "studio_app.py:4428"
+ ],
+ "打开所在文件夹": [
+  "studio_app.py:4429"
+ ],
+ "从列表移除": [
+  "studio_app.py:4430"
+ ],
+ "视频画面对比（同一时间点）": [
+  "studio_app.py:4914"
+ ],
+ "浏览": [
+  "studio_app.py:4972"
+ ],
+ "启动": [
+  "studio_app.py:4983"
+ ],
+ "下载 / 更新": [
+  "studio_app.py:4992"
+ ],
+ "● 未配置：先下载，解压后选择程序": [
+  "studio_app.py:5026"
+ ],
+ "程序 (*.exe *.vbs);;所有文件 (*)": [
+  "studio_app.py:5039"
+ ],
+ "DLSS 5 实验": [
+  "studio_app.py:5050",
+  "studio_app.py:5118",
+  "studio_app.py:5225",
+  "studio_app.py:5084",
+  "studio_app.py:5100"
+ ],
+ "还没有找到这个工具。\n\n请先点“下载 / 更新”到官方 GitHub Releases 下载，解压后点“浏览”选择程序；不要把第三方 DLL 或运行时直接放进映格的安装目录。": [
+  "studio_app.py:5051"
+ ],
+ "选择要用 Veyra 试的视频": [
+  "studio_app.py:5092"
+ ],
+ "视频 (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts *.flv);;所有文件 (*)": [
+  "studio_app.py:5093"
+ ],
+ "这里不是把 DLSS 5 模型塞进映格的画质链，而是把两个社区工具接成外部实验入口。它们做的是“把画面当视频帧重新生成外观”，不是单纯超分；实际效果、显卡兼容和授权以各自项目为准。": [
+  "studio_app.py:5122"
+ ],
+ "Veyra-NRVideo · 视频 / 动漫实时增强": [
+  "studio_app.py:5132"
+ ],
+ "NeuralScreen · 全屏 / 单窗口滤镜": [
+  "studio_app.py:5144"
+ ],
+ "为什么不做成内置引擎：Veyra 的代码是 GPL-3.0，且包含第三方运行库；NeuralScreen 使用非商业许可并带有 NVIDIA 运行时。映格在这里只保存本机路径并启动外部程序，不复制、不打包它们的代码、模型或 DLL。只从 GitHub Releases 下载；Veyra 有假冒站带木马，别从陌生域名下。": [
+  "studio_app.py:5159"
+ ],
+ "12 个超分 / 插帧引擎 · 图片 动图 视频 · DLSS 5 外部实验入口": [
+  "studio_app.py:5197"
+ ],
+ "压缩 / 模糊": [
+  "studio_app.py:5208"
+ ],
+ "图片、视频、音频压缩；图片/视频画面高斯模糊。": [
+  "studio_app.py:5209"
+ ],
+ "运行日志…": [
+  "studio_app.py:5232"
+ ],
+ "就绪｜6 超分 + 4 插帧引擎｜DLSS 5 外部实验入口": [
+  "studio_app.py:5239",
+  "studio_app.py:5239"
+ ],
+ "★ 通用照片（最稳，x4）": [
+  "studio_app.py:446"
+ ],
+ "动漫插画（x4）": [
+  "studio_app.py:447"
+ ],
+ "★ 动漫视频（x4，最快）": [
+  "studio_app.py:448"
+ ],
+ "★ 动漫标准 SE（推荐）": [
+  "studio_app.py:458"
+ ],
+ "动漫专业 Pro（慢、锐）": [
+  "studio_app.py:459"
+ ],
+ "无降噪（干净线稿）": [
+  "studio_app.py:460"
+ ],
+ "★ 通用 CUnet（文字/截图推荐）": [
+  "studio_app.py:470"
+ ],
+ "★ 老照片通用": [
+  "studio_app.py:481"
+ ],
+ "★ 风景/建筑 DF2K": [
+  "studio_app.py:490"
+ ],
+ "★ 动漫细节 GAN": [
+  "studio_app.py:501"
+ ],
+ "动漫轻降噪 HDN0": [
+  "studio_app.py:502"
+ ],
+ "动漫强降噪 HDN1": [
+  "studio_app.py:503"
+ ],
+ "兼容备用 RGB": [
+  "studio_app.py:513"
+ ],
+ "★ 照片 upconv7（旧 N 卡）": [
+  "studio_app.py:523"
+ ],
+ "动漫 upconv7": [
+  "studio_app.py:524"
+ ],
+ "upresnet10 高质慢": [
+  "studio_app.py:528"
+ ],
+ "RIFE v4.6｜真人/剧集首选": [
+  "studio_app.py:541"
+ ],
+ "RIFE Anime｜动漫/线条更干净": [
+  "studio_app.py:541"
+ ],
+ "IFRNet Vimeo｜实拍通用备选": [
+  "studio_app.py:545"
+ ],
+ "IFRNet GoPro｜运动/体育镜头": [
+  "studio_app.py:545"
+ ],
+ "CAIN｜低配/速度最快": [
+  "studio_app.py:549"
+ ],
+ "DAIN｜高质但很慢": [
+  "studio_app.py:553"
+ ],
+ "文字": [
+  "studio_app.py:589"
+ ],
+ "截图": [
+  "studio_app.py:589"
+ ],
+ "微信": [
+  "studio_app.py:597"
+ ],
+ "适合当前素材": [
+  "studio_app.py:762",
+  "studio_app.py:3939"
+ ],
+ "[提示] Anime4K CUDA 不可用，自动改用 auto 处理器": [
+  "studio_app.py:1417",
+  "studio_app.py:2248"
+ ],
+ "[提示] 旧版引擎 GPU 初始化失败，自动回退 CPU": [
+  "studio_app.py:1422"
+ ],
+ "小于": [
+  "studio_app.py:1442",
+  "studio_app.py:1442"
+ ],
+ "px，跳过": [
+  "studio_app.py:1442",
+  "studio_app.py:1442"
+ ],
+ "合成动图": [
+  "studio_app.py:1597"
+ ],
+ "没有可合成的帧": [
+  "studio_app.py:1615"
+ ],
+ "拆帧": [
+  "studio_app.py:1810"
+ ],
+ "合成视频": [
+  "studio_app.py:1857"
+ ],
+ "[提示] WEBM 容器不支持该编码器，已自动改用 AV1（": [
+  "studio_app.py:1924",
+  "studio_app.py:1924"
+ ],
+ "没有可超分的视频帧": [
+  "studio_app.py:2188"
+ ],
+ "抽样帧数": [
+  "studio_app.py:2416"
+ ],
+ "文件不存在，请重新选择。": [
+  "studio_app.py:2451"
+ ],
+ "尺寸": [
+  "studio_app.py:2472"
+ ],
+ "平均亮度": [
+  "studio_app.py:2473"
+ ],
+ "对比度": [
+  "studio_app.py:2474",
+  "index.html"
+ ],
+ "清晰度": [
+  "studio_app.py:2475"
+ ],
+ "噪点估计": [
+  "studio_app.py:2476"
+ ],
+ "插帧": [
+  "studio_app.py:2880",
+  "studio_app.py:2880",
+  "studio_app.py:1589",
+  "studio_app.py:1852",
+  "studio_app.py:1852"
+ ],
+ "预设已导出": [
+  "studio_app.py:2888"
+ ],
+ "确认": [
+  "studio_app.py:2904",
+  "studio_app.py:4592"
+ ],
+ "恢复默认设置？": [
+  "studio_app.py:2904"
+ ],
+ "已恢复默认，请重新打开设置查看": [
+  "studio_app.py:2908"
+ ],
+ "文件": [
+  "studio_app.py:3205",
+  "studio_app.py:3478"
+ ],
+ "类型": [
+  "studio_app.py:3205",
+  "studio_app.py:3478"
+ ],
+ "状态": [
+  "studio_app.py:3205",
+  "studio_app.py:3478"
+ ],
+ "输出 / 说明": [
+  "studio_app.py:3205"
+ ],
+ "清空": [
+  "studio_app.py:3213",
+  "index.html",
+  "index.html"
+ ],
+ "自动（推荐）": [
+  "studio_app.py:3229"
+ ],
+ "JPG（体积小）": [
+  "studio_app.py:3229"
+ ],
+ "WEBP（更小，支持透明）": [
+  "studio_app.py:3229"
+ ],
+ "PNG（无损）": [
+  "studio_app.py:3229"
+ ],
+ "96 kbps（更小）": [
+  "studio_app.py:3245"
+ ],
+ "128 kbps（标准）": [
+  "studio_app.py:3245"
+ ],
+ "192 kbps（更好）": [
+  "studio_app.py:3245"
+ ],
+ "256 kbps（高质）": [
+  "studio_app.py:3245"
+ ],
+ "输出目录": [
+  "studio_app.py:3255",
+  "studio_app.py:3577"
+ ],
+ "已添加": [
+  "studio_app.py:3300",
+  "studio_app.py:3300"
+ ],
+ "个文件，选择处理方式后开始。": [
+  "studio_app.py:3300",
+  "studio_app.py:3300"
+ ],
+ "还没有文件": [
+  "studio_app.py:3323"
+ ],
+ "先添加图片、视频或音频。": [
+  "studio_app.py:3323"
+ ],
+ "选择处理方式": [
+  "studio_app.py:3326"
+ ],
+ "至少勾选“压缩体积”或“画面模糊”。": [
+  "studio_app.py:3326"
+ ],
+ "正在处理 0 / %d…": [
+  "studio_app.py:3339"
+ ],
+ "正在取消当前文件…": [
+  "studio_app.py:3348"
+ ],
+ "：成功": [
+  "studio_app.py:3367",
+  "studio_app.py:3367"
+ ],
+ "，失败": [
+  "studio_app.py:3367",
+  "studio_app.py:3369",
+  "studio_app.py:3367",
+  "studio_app.py:3369"
+ ],
+ "。输出在": [
+  "studio_app.py:3367",
+  "studio_app.py:3367"
+ ],
+ "全部结束：成功": [
+  "studio_app.py:3369",
+  "studio_app.py:3369"
+ ],
+ "持续读取：适合把相机、扫描仪或下载目录固定在软件里。选择文件夹后自动扫描新增图片/动图/视频并加入队列，\n不自动开始处理；点“开始处理”才执行。换文件夹时会重新导入一次。": [
+  "studio_app.py:3461"
+ ],
+ "快捷预设": [
+  "studio_app.py:3468"
+ ],
+ "进度": [
+  "studio_app.py:3478"
+ ],
+ "输出": [
+  "studio_app.py:3478"
+ ],
+ "处理结果保存到哪个文件夹；不会改源文件。": [
+  "studio_app.py:3577"
+ ],
+ "插帧引擎：真人/运动优先 RIFE；低配赶时间用 CAIN；老片精修才用 DAIN。": [
+  "studio_app.py:3582"
+ ],
+ "插帧模型：不确定选通用；动漫选 Anime；运动镜头选 GoPro。": [
+  "studio_app.py:3584"
+ ],
+ "保持倍数": [
+  "studio_app.py:3590"
+ ],
+ "转场保护（切镜处不混帧）": [
+  "studio_app.py:3592"
+ ],
+ "只补帧，不改变分辨率": [
+  "studio_app.py:3593"
+ ],
+ "画风": [
+  "studio_app.py:3618"
+ ],
+ "按题材一键套用现有离线模型。\n真人/照片偏细节，动漫偏线条，老照片带降噪，文字截图用照片模型；不是在线滤镜，不会上传。": [
+  "studio_app.py:3618"
+ ],
+ "超分引擎": [
+  "studio_app.py:3631"
+ ],
+ "负责把画面放大并补细节的离线算法。不同引擎适合不同显卡；不确定就保持自动。": [
+  "studio_app.py:3631"
+ ],
+ "模型": [
+  "studio_app.py:3632",
+  "studio_app.py:3597"
+ ],
+ "按题材选：通用/照片/动漫/文字。选错题材会发糊或过度锐化。": [
+  "studio_app.py:3632"
+ ],
+ "放大倍数": [
+  "studio_app.py:3633"
+ ],
+ "2 倍最稳、最通用；4 倍更清晰但更慢，也更吃显存。": [
+  "studio_app.py:3633"
+ ],
+ "降噪等级": [
+  "studio_app.py:3634"
+ ],
+ "放大前先抹掉噪点；噪点多选中/高，干净图选无降噪。": [
+  "studio_app.py:3634"
+ ],
+ "自定义分辨率": [
+  "studio_app.py:3638"
+ ],
+ "保持纵横比": [
+  "studio_app.py:3642"
+ ],
+ "已达标自动跳过": [
+  "studio_app.py:3644"
+ ],
+ "输出格式：保持原格式最省心；PNG 无损但大；JPG 小；WebP 更小。": [
+  "studio_app.py:3656"
+ ],
+ "图片质量：1–100，越高越清晰、文件越大；JPG/WebP 才生效。": [
+  "studio_app.py:3661"
+ ],
+ "前缀": [
+  "studio_app.py:3662"
+ ],
+ "批量改名时加在文件名前面；留空表示不改名。": [
+  "studio_app.py:3663"
+ ],
+ "留空自动": [
+  "studio_app.py:3664"
+ ],
+ "批量改名时加在文件名后面；留空表示自动。": [
+  "studio_app.py:3665"
+ ],
+ "文件名加序号": [
+  "studio_app.py:3666"
+ ],
+ "保留子文件夹结构": [
+  "studio_app.py:3667"
+ ],
+ "输出时按源目录结构创建子文件夹；关掉后全部平铺到输出目录。": [
+  "studio_app.py:3669"
+ ],
+ "文件名前缀": [
+  "studio_app.py:3672",
+  "index.html"
+ ],
+ "文件名后缀": [
+  "studio_app.py:3673"
+ ],
+ "不适用": [
+  "studio_app.py:3908"
+ ],
+ "0 - 无/保守": [
+  "studio_app.py:3912"
+ ],
+ "1 - 轻度": [
+  "studio_app.py:3912"
+ ],
+ "2 - 中等": [
+  "studio_app.py:3912"
+ ],
+ "3 - 较强": [
+  "studio_app.py:3912"
+ ],
+ "x · 降噪": [
+  "studio_app.py:4059",
+  "studio_app.py:4060"
+ ],
+ "工作文件夹不存在": [
+  "studio_app.py:4225"
+ ],
+ "持续读取：新增": [
+  "studio_app.py:4251",
+  "studio_app.py:4251"
+ ],
+ "设置已保存": [
+  "studio_app.py:4295",
+  "studio_app.py:5292"
+ ],
+ "等待": [
+  "studio_app.py:4338",
+  "studio_app.py:4610",
+  "studio_app.py:3296",
+  "studio_app.py:4543",
+  "studio_app.py:4698",
+  "studio_app.py:4726",
+  "studio_app.py:4701",
+  "studio_app.py:5331",
+  "studio_app.py:5360"
+ ],
+ "倍帧": [
+  "studio_app.py:4453",
+  "studio_app.py:4453"
+ ],
+ "继续上次任务：从第 1 个未完成文件接着跑…": [
+  "studio_app.py:4573"
+ ],
+ "正在处理…（参数已锁定到本次任务）": [
+  "studio_app.py:4573"
+ ],
+ "请先添加文件": [
+  "studio_app.py:4581"
+ ],
+ "将修改/删除源文件，确定继续？": [
+  "studio_app.py:4591"
+ ],
+ "成功后删除源文件，确定继续？": [
+  "studio_app.py:4591"
+ ],
+ "没有需要处理的文件": [
+  "studio_app.py:4596"
+ ],
+ "上次任务已全部完成": [
+  "studio_app.py:4729"
+ ],
+ "已恢复上次任务：已完成": [
+  "studio_app.py:4741",
+  "studio_app.py:4741"
+ ],
+ "个；从“": [
+  "studio_app.py:4741",
+  "studio_app.py:4741"
+ ],
+ "”继续（当前文件从头重跑）": [
+  "studio_app.py:4741",
+  "studio_app.py:4741"
+ ],
+ "已恢复上次任务；点“开始处理”继续（使用上次提交的参数）": [
+  "studio_app.py:4744"
+ ],
+ "继续": [
+  "studio_app.py:4753"
+ ],
+ "已暂停（后台挂着，点继续原地恢复）": [
+  "studio_app.py:4754"
+ ],
+ "继续处理…（参数仍按提交时的快照）": [
+  "studio_app.py:4758"
+ ],
+ "正在取消…": [
+  "studio_app.py:4767"
+ ],
+ "后台待机：当前这一小段收尾后暂停，双击托盘恢复": [
+  "studio_app.py:4796"
+ ],
+ "任务现场已保存，下次启动自动继续": [
+  "studio_app.py:4848"
+ ],
+ "全部完成": [
+  "studio_app.py:4852"
+ ],
+ "已结束（有失败或取消）": [
+  "studio_app.py:4852"
+ ],
+ "处理完成": [
+  "studio_app.py:4865",
+  "studio_app.py:3367"
+ ],
+ "个，失败": [
+  "studio_app.py:4865",
+  "studio_app.py:4865"
+ ],
+ "个。": [
+  "studio_app.py:4865",
+  "studio_app.py:4865"
+ ],
+ "请先在列表里选择一个文件。": [
+  "studio_app.py:4881"
+ ],
+ "取第": [
+  "studio_app.py:4930",
+  "studio_app.py:4930"
+ ],
+ "秒画面 · 拖动分割线对比 · 滚轮缩放": [
+  "studio_app.py:4930",
+  "studio_app.py:4930"
+ ],
+ "无法提取对比帧（源文件可能已删除）": [
+  "studio_app.py:4932"
+ ],
+ "点“浏览”选择": [
+  "studio_app.py:4967"
+ ],
+ "选视频试": [
+  "studio_app.py:4988"
+ ],
+ "选择一个本地视频，启动 Veyra 并直接打开它": [
+  "studio_app.py:4989"
+ ],
+ "● 路径不存在，请重新选择": [
+  "studio_app.py:5023"
+ ],
+ "程序": [
+  "studio_app.py:5038"
+ ],
+ "[DLSS5] 已启动": [
+  "studio_app.py:5071"
+ ],
+ "功能说明：常用项都在主界面右栏，不需要打开高级设置。\n已补齐：waifu2x-caffe / waifu2x-converter、Frame Analysis 画面分析、多显卡（显卡 ID 填 0,1 由引擎原生分流）、Anime4K ACNet、Alpha clarity、sRGB 转换。\n仍需外部条件：RTX VSR（需 NVIDIA Maxine SDK，本机未装）、RAM Cache、多语言界面。": [
+  "studio_app.py:5202"
+ ],
+ "图片超分": [
+  "studio_app.py:5219"
+ ],
+ "动图 GIF": [
+  "studio_app.py:5219"
+ ],
+ "视频超分": [
+  "studio_app.py:5219"
+ ],
+ "视频插帧": [
+  "studio_app.py:5219"
+ ],
+ "显示窗口": [
+  "studio_app.py:5246"
+ ],
+ "退出": [
+  "studio_app.py:5248"
+ ],
+ "已恢复": [
+  "studio_app.py:5391",
+  "studio_app.py:5391"
+ ],
+ "个上次未完成任务": [
+  "studio_app.py:5391",
+  "studio_app.py:5391"
+ ],
+ "已最小化到托盘": [
+  "studio_app.py:5432"
+ ],
+ "动漫": [
+  "studio_app.py:580"
+ ],
+ "二次元": [
+  "studio_app.py:580"
+ ],
+ "线稿": [
+  "studio_app.py:580"
+ ],
+ "插画": [
+  "studio_app.py:580"
+ ],
+ "番剧": [
+  "studio_app.py:580"
+ ],
+ "开始": [
+  "studio_app.py:1166"
+ ],
+ "任务已取消": [
+  "studio_app.py:1203"
+ ],
+ "[异常]": [
+  "studio_app.py:1206",
+  "studio_app.py:1206"
+ ],
+ "无法读取动图帧": [
+  "studio_app.py:1568"
+ ],
+ "无法从该文件读取视频帧": [
+  "studio_app.py:1831"
+ ],
+ "[提示] H.264 不支持 10-bit，已按 8-bit 输出": [
+  "studio_app.py:1994"
+ ],
+ "帧数": [
+  "studio_app.py:2479"
+ ],
+ "重复帧": [
+  "studio_app.py:2479"
+ ],
+ "时长": [
+  "studio_app.py:2481"
+ ],
+ "帧率": [
+  "studio_app.py:2481"
+ ],
+ "场景切换": [
+  "studio_app.py:2482"
+ ],
+ "透明覆盖": [
+  "studio_app.py:2484"
+ ],
+ "深色": [
+  "studio_app.py:2603"
+ ],
+ "浅色": [
+  "studio_app.py:2603"
+ ],
+ "沿用上次选择（推荐）": [
+  "studio_app.py:2613"
+ ],
+ "每次恢复作者默认（画质参数）": [
+  "studio_app.py:2613"
+ ],
+ "保持原格式": [
+  "studio_app.py:2637",
+  "studio_app.py:3653",
+  "studio_app.py:3740"
+ ],
+ "PNG 无损": [
+  "studio_app.py:2637"
+ ],
+ "自动（按平台选择）": [
+  "studio_app.py:2666"
+ ],
+ "H.264 软件 (libx264)": [
+  "studio_app.py:2667"
+ ],
+ "H.265 软件 (libx265)": [
+  "studio_app.py:2668"
+ ],
+ "AV1 软件 (SVT-AV1)": [
+  "studio_app.py:2669"
+ ],
+ "VP9 软件 (libvpx-vp9)": [
+  "studio_app.py:2670"
+ ],
+ "不重编码 (copy)": [
+  "studio_app.py:2681"
+ ],
+ "电影 film": [
+  "studio_app.py:2687"
+ ],
+ "动画 animation": [
+  "studio_app.py:2687"
+ ],
+ "颗粒 grain": [
+  "studio_app.py:2688"
+ ],
+ "CRF 质量": [
+  "studio_app.py:2689",
+  "studio_app.py:3784"
+ ],
+ "固定码率": [
+  "studio_app.py:2689",
+  "studio_app.py:3785"
+ ],
+ "Opus（WEBM 推荐）": [
+  "studio_app.py:2692"
+ ],
+ "直接复制": [
+  "studio_app.py:2693"
+ ],
+ "移除音轨": [
+  "studio_app.py:2693"
+ ],
+ "自动": [
+  "studio_app.py:2701",
+  "studio_app.py:2809",
+  "studio_app.py:2812",
+  "index.html"
+ ],
+ "动态 WEBP": [
+  "studio_app.py:2781",
+  "studio_app.py:3692",
+  "studio_app.py:3739"
+ ],
+ "MP4 视频": [
+  "studio_app.py:2782",
+  "studio_app.py:3693"
+ ],
+ "WEBM 视频": [
+  "studio_app.py:2782",
+  "studio_app.py:3693"
+ ],
+ "不抖动": [
+  "studio_app.py:2786"
+ ],
+ "标准": [
+  "studio_app.py:2787",
+  "studio_app.py:3703",
+  "studio_app.py:3760"
+ ],
+ "最大": [
+  "studio_app.py:2787",
+  "studio_app.py:3703",
+  "studio_app.py:3760"
+ ],
+ "64（小显存）": [
+  "studio_app.py:2809"
+ ],
+ "CUDA（N 卡）": [
+  "studio_app.py:2812"
+ ],
+ "0 关闭": [
+  "studio_app.py:2813"
+ ],
+ "3 默认": [
+  "studio_app.py:2813"
+ ],
+ "画质预设.json": [
+  "studio_app.py:2885"
+ ],
+ "测试": [
+  "studio_app.py:3005",
+  "studio_app.py:3005"
+ ],
+ "压缩与模糊": [
+  "studio_app.py:3256"
+ ],
+ "跳过不支持的文件：": [
+  "studio_app.py:3288",
+  "studio_app.py:3288"
+ ],
+ "已取消": [
+  "studio_app.py:3367",
+  "studio_app.py:3179",
+  "studio_app.py:1188",
+  "app.js:40"
+ ],
+ "已请求取消，当前文件结束后再关闭。": [
+  "studio_app.py:3375"
+ ],
+ "倍帧率": [
+  "studio_app.py:3587",
+  "studio_app.py:3587"
+ ],
+ "插帧引擎": [
+  "studio_app.py:3596",
+  "studio_app.py:3718",
+  "studio_app.py:3818"
+ ],
+ "插帧：在两帧之间补出过渡帧，让画面更顺；不同引擎适合不同显卡。": [
+  "studio_app.py:3596"
+ ],
+ "插帧模型：动画/实拍选对应版本；选错会出现重影。": [
+  "studio_app.py:3597"
+ ],
+ "补帧倍数": [
+  "studio_app.py:3598"
+ ],
+ "2 倍=帧率翻倍；4 倍更顺但文件更大、编码更慢。": [
+  "studio_app.py:3598"
+ ],
+ "指定帧率": [
+  "studio_app.py:3599",
+  "studio_app.py:3821"
+ ],
+ "想要固定输出帧率时填；0 或留空表示只按倍数补。": [
+  "studio_app.py:3599"
+ ],
+ "保持原格式最省心；PNG 无损但大；JPG 小；WebP 更小。": [
+  "studio_app.py:3670"
+ ],
+ "1–100，越高越清晰、文件越大；JPG/WebP 才生效。": [
+  "studio_app.py:3671"
+ ],
+ "放大动图分辨率": [
+  "studio_app.py:3682"
+ ],
+ "同时插帧（勾选后执行）": [
+  "studio_app.py:3684"
+ ],
+ "GIF/APNG/WebP 保留 alpha；GIF 是 1-bit 透明，半透明会按阈值取舍。": [
+  "studio_app.py:3710"
+ ],
+ "优化循环 GIF": [
+  "studio_app.py:3711"
+ ],
+ "多帧统一调色板，减少循环播放跳色；只对 GIF 有效。": [
+  "studio_app.py:3713"
+ ],
+ "插帧模型": [
+  "studio_app.py:3719",
+  "studio_app.py:3819"
+ ],
+ "插帧倍数": [
+  "studio_app.py:3720",
+  "studio_app.py:3820"
+ ],
+ "GIF 兼容性最好；APNG/WebP 保留完整透明；MP4/WebM 是视频格式，适合发短视频平台。": [
+  "studio_app.py:3721",
+  "studio_app.py:3722"
+ ],
+ "超分后同时插帧（勾选后执行）": [
+  "studio_app.py:3745"
+ ],
+ "保持原样": [
+  "studio_app.py:3753"
+ ],
+ "转场保护": [
+  "studio_app.py:3754"
+ ],
+ "Turbo 极速模式（先快速出片，画质略降）": [
+  "studio_app.py:3758"
+ ],
+ "如 6000k": [
+  "studio_app.py:3792"
+ ],
+ "视频输出格式：MP4 最通用；MKV 适合多轨；GIF/APNG/WebP 是动图。": [
+  "studio_app.py:3805"
+ ],
+ "只转格式/不放大：保留原分辨率，只换封装或编码，速度快很多。": [
+  "studio_app.py:3806"
+ ],
+ "Turbo 极速模式：自动换成“动漫快速模型 + RIFE 补帧”，牺牲一点细节换速度；\n赶时间或先看效果时开，成片要求高时关掉。": [
+  "studio_app.py:3807"
+ ],
+ "固定码率模式使用，例如 6000k（约 6 Mbps）；CRF 模式不会用到这一项。": [
+  "studio_app.py:3812"
+ ],
+ "裁剪片段（秒，0 表示不裁剪）": [
+  "studio_app.py:3823"
+ ],
+ "GIF/APNG/WebP 保留透明；MP4 不保留，WebM 的 alpha 也取决于播放器。": [
+  "studio_app.py:3826"
+ ],
+ "只在输出 GIF/APNG/WebP 时生效；MP4/MKV 导出不会用到这一项。": [
+  "studio_app.py:3827"
+ ],
+ "0 表示无限循环；1–100 表示播放几遍后停。": [
+  "studio_app.py:3828"
+ ],
+ "WebP/MP4/WebM 的质量参考；GIF 主要看颜色数和优化等级。": [
+  "studio_app.py:3829"
+ ],
+ "动图循环次数": [
+  "studio_app.py:3832"
+ ],
+ "- 无降噪": [
+  "studio_app.py:3914",
+  "studio_app.py:3914"
+ ],
+ "动图输出：不需要视频编码器": [
+  "studio_app.py:4050"
+ ],
+ "工作文件夹：": [
+  "studio_app.py:4186"
+ ],
+ "读取失败：": [
+  "studio_app.py:4247",
+  "studio_app.py:4247"
+ ],
+ "相对路径：": [
+  "studio_app.py:4332",
+  "studio_app.py:4332"
+ ],
+ "输出目录不可用：": [
+  "studio_app.py:4587",
+  "studio_app.py:4587"
+ ],
+ "● 已找到：": [
+  "studio_app.py:5019"
+ ],
+ "[警告] 删除源文件失败：": [
+  "studio_app.py:1251",
+  "studio_app.py:1251"
+ ],
+ "已满足目标分辨率，跳过": [
+  "studio_app.py:1479"
+ ],
+ "[提示]": [
+  "studio_app.py:1880",
+  "studio_app.py:1880"
+ ],
+ "编码失败，自动回退软件编码": [
+  "studio_app.py:1880",
+  "studio_app.py:1880"
+ ],
+ "_压缩模糊": [
+  "studio_app.py:3159",
+  "studio_app.py:3165"
+ ],
+ "0 表示无限循环；填 1–100 表示播放几遍后停。": [
+  "studio_app.py:3723"
+ ],
+ "颜色数": [
+  "studio_app.py:3724"
+ ],
+ "GIF 最多 256 色；颜色越多越细腻，但文件更大。": [
+  "studio_app.py:3724"
+ ],
+ "0 关闭；标准/强/最大逐级压缩体积，最大会减少颜色/抖动，可能更小但有轻微色阶。": [
+  "studio_app.py:3725"
+ ],
+ "动图质量": [
+  "studio_app.py:3728",
+  "studio_app.py:3833"
+ ],
+ "WebP/MP4/WebM 的质量或 CRF 参考；数值越高越清晰、文件越大。": [
+  "studio_app.py:3728"
+ ],
+ "跟随设置": [
+  "studio_app.py:3737"
+ ],
+ "GIF 动图": [
+  "studio_app.py:3738"
+ ],
+ "APNG 动图": [
+  "studio_app.py:3739"
+ ],
+ "MP4 最通用；MKV 适合多轨；GIF/APNG/WebP 是动图。": [
+  "studio_app.py:3808"
+ ],
+ "NVIDIA/AMD/Intel 用硬件编码，速度最快；软件编码兼容性最好。\n硬件不可用时会自动回退软件，不会让任务失败。": [
+  "studio_app.py:3809"
+ ],
+ "H.264 兼容性最好；H.265 体积更小；AV1 压缩率最高但更慢；ProRes 适合剪辑中间格式，建议 MOV。": [
+  "studio_app.py:3810"
+ ],
+ "视频质量": [
+  "studio_app.py:3811"
+ ],
+ "CRF 数值越小越清晰、文件越大；固定码率适合平台限制。\n常用 CRF 18–26；6 Mbps 适合 1080p 上传。": [
+  "studio_app.py:3811"
+ ],
+ "插帧：在相邻帧之间补过渡帧，让运动更顺；不同显卡适合不同引擎。": [
+  "studio_app.py:3818"
+ ],
+ "按动画/实拍选模型；选错会出现重影或果冻感。": [
+  "studio_app.py:3819"
+ ],
+ "2 倍=帧率翻倍；4 倍更顺但编码更慢、文件更大。": [
+  "studio_app.py:3820"
+ ],
+ "填 0 表示保持原帧率、只按倍数补；填具体值则统一输出到该帧率。": [
+  "studio_app.py:3821"
+ ],
+ "动图优化等级": [
+  "studio_app.py:3830"
+ ],
+ "输出 GIF/APNG/WebP 时生效；GIF 逐级压缩调色板，最大体积最小。": [
+  "studio_app.py:3830"
+ ],
+ "WebP/MP4/WebM 的质量参考；GIF 看颜色数和优化等级。": [
+  "studio_app.py:3833"
+ ],
+ "- 更强": [
+  "studio_app.py:3914",
+  "studio_app.py:3914"
+ ],
+ "适合当前视频": [
+  "studio_app.py:3931",
+  "studio_app.py:3947"
+ ],
+ "先选好即可；只有勾选上面的“同时插帧/超分后同时插帧”才会执行。": [
+  "studio_app.py:4034"
+ ],
+ "启动失败：": [
+  "studio_app.py:5084",
+  "studio_app.py:5100"
+ ],
+ "；下次启动恢复作者默认画质参数": [
+  "studio_app.py:5292"
+ ],
+ "已恢复上次未完成任务：": [
+  "studio_app.py:5387",
+  "studio_app.py:5387"
+ ],
+ "恢复上次任务失败（": [
+  "studio_app.py:5389",
+  "studio_app.py:5389"
+ ],
+ "未知模式": [
+  "studio_app.py:5542",
+  "studio_app.py:5542"
+ ],
+ "没有可处理的文件": [
+  "studio_app.py:5558"
+ ],
+ "[警告] 删除被替换的源文件失败：": [
+  "studio_app.py:1244",
+  "studio_app.py:1244"
+ ],
+ "多轮放大到": [
+  "studio_app.py:1526",
+  "studio_app.py:1526"
+ ],
+ "超分帧缺失：": [
+  "studio_app.py:2218",
+  "studio_app.py:2218"
+ ],
+ "FFmpeg 处理失败": [
+  "studio_app.py:3076"
+ ],
+ "_模糊": [
+  "studio_app.py:3159",
+  "studio_app.py:3165"
+ ],
+ "_压缩": [
+  "studio_app.py:3159",
+  "studio_app.py:3165",
+  "studio_app.py:3171"
+ ],
+ "音频": [
+  "studio_app.py:3295"
+ ],
+ "缺少 job.json": [
+  "studio_app.py:5585"
+ ],
+ "重试": [
+  "studio_app.py:1172",
+  "studio_app.py:1172"
+ ],
+ "[失败]": [
+  "studio_app.py:1197",
+  "studio_app.py:1197"
+ ],
+ "视频没有选择压缩或模糊": [
+  "studio_app.py:3164"
+ ],
+ "不支持的文件类型": [
+  "studio_app.py:3174"
+ ],
+ "[重试]": [
+  "studio_app.py:1193",
+  "studio_app.py:1193"
+ ],
+ "音频只能压缩，不能模糊": [
+  "studio_app.py:3170"
+ ],
+ "用法：\n  映格画质工作室.exe                    打开桌面工作台\n  映格画质工作室.exe --help             显示本帮助\n  映格画质工作室.exe --version          显示版本号\n  映格画质工作室-cli.exe --headless <job.json>\n                                         执行无界面画质任务（由工作台内部调用）": [
+  "entry.py:28",
+  "entry.py:28"
+ ],
+ "--headless 找不到任务文件：": [
+  "entry.py:98",
+  "entry.py:98"
+ ],
+ "--headless 任务文件顶层必须是 JSON 对象：": [
+  "entry.py:104",
+  "entry.py:104"
+ ],
+ "未知参数：": [
+  "entry.py:112",
+  "entry.py:112"
+ ],
+ "--headless 需要 job.json 路径": [
+  "entry.py:95"
+ ],
+ "--headless 任务文件不是合法 JSON：": [
+  "entry.py:102",
+  "entry.py:102"
+ ],
+ "画质任务执行失败：": [
+  "entry.py:109",
+  "entry.py:109"
+ ],
+ "映格 · 采集与发现工作台": [
+  "index.html"
+ ],
+ "映格": [
+  "index.html",
+  "index.html"
+ ],
+ "正在连接本机工作台…": [
+  "index.html"
+ ],
+ "工作空间": [
+  "index.html"
+ ],
+ "主导航": [
+  "index.html"
+ ],
+ "采集与发现": [
+  "index.html",
+  "index.html"
+ ],
+ "视频抽帧": [
+  "index.html",
+  "index.html"
+ ],
+ "AI 视频分析": [
+  "index.html",
+  "index.html"
+ ],
+ "字幕截图": [
+  "index.html"
+ ],
+ "已有素材": [
+  "index.html",
+  "index.html",
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "音频与自动化": [
+  "index.html",
+  "index.html"
+ ],
+ "账号与模型": [
+  "index.html"
+ ],
+ "本机工作空间": [
+  "index.html"
+ ],
+ "视频、图片和登录资料": [
+  "index.html"
+ ],
+ "保存在这台电脑。": [
+  "index.html"
+ ],
+ "为看懂每一段视频而准备": [
+  "index.html"
+ ],
+ "工作空间 / 采集与发现": [
+  "index.html"
+ ],
+ "搜功能、素材或标签，回车打开": [
+  "index.html"
+ ],
+ "全局搜索": [
+  "index.html"
+ ],
+ "搜索": [
+  "index.html",
+  "index.html"
+ ],
+ "快速修改": [
+  "index.html",
+  "index.html"
+ ],
+ "内存": [
+  "index.html"
+ ],
+ "连接本机服务中": [
+  "index.html"
+ ],
+ "保存设置": [
+  "index.html",
+  "index.html"
+ ],
+ "保存位置": [
+  "index.html"
+ ],
+ "例如 D:\\视频素材": [
+  "index.html"
+ ],
+ "选择文件夹": [
+  "index.html",
+  "index.html"
+ ],
+ "链接、平台、直播、网页录制和追更都在这里；是否抽帧、是否保存原片，由你决定。": [
+  "index.html"
+ ],
+ "本机处理 · 不自动跳转": [
+  "index.html"
+ ],
+ "采集方式": [
+  "index.html",
+  "index.html"
+ ],
+ "链接采集": [
+  "index.html"
+ ],
+ "平台采集": [
+  "index.html"
+ ],
+ "网页录制": [
+  "index.html"
+ ],
+ "直播采集": [
+  "index.html"
+ ],
+ "搜索与标签": [
+  "index.html"
+ ],
+ "追更与关注": [
+  "index.html"
+ ],
+ "本机素材与已有素材直接选；需要视频链接时，先在“采集与发现”里下载或抽帧。": [
+  "index.html"
+ ],
+ "检查分镜组件…": [
+  "index.html"
+ ],
+ "1. 选择视频来源": [
+  "index.html"
+ ],
+ "选择本机视频": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "AI 视频分析来源": [
+  "index.html"
+ ],
+ "本机素材": [
+  "index.html",
+  "index.html"
+ ],
+ "视频链接": [
+  "index.html"
+ ],
+ "粘贴抖音、B站或 YouTube 视频链接；多条链接每行一条": [
+  "index.html"
+ ],
+ "选择视频": [
+  "index.html"
+ ],
+ "选择素材": [
+  "index.html"
+ ],
+ "请选择包含视频的素材": [
+  "index.html",
+  "index.html"
+ ],
+ "在线处理方式": [
+  "index.html"
+ ],
+ "缓存分析 · 适合反复细看": [
+  "index.html"
+ ],
+ "直接读取 · 不保存视频": [
+  "index.html"
+ ],
+ "下载受管理的分析副本，可在设置中清理。": [
+  "index.html"
+ ],
+ "使用专用登录浏览器的账号": [
+  "index.html"
+ ],
+ "网站登录凭据文件（可选）": [
+  "index.html",
+  "index.html"
+ ],
+ "使用浏览器登录态": [
+  "index.html"
+ ],
+ "打开当前链接，手动登录 / 验证 ↗": [
+  "index.html"
+ ],
+ "2. 这次想做什么": [
+  "index.html"
+ ],
+ "生成 AI 视频资料": [
+  "index.html"
+ ],
+ "镜头分镜 + 对齐台词 + 分析包": [
+  "index.html"
+ ],
+ "按频率抽帧": [
+  "index.html"
+ ],
+ "按秒、每秒 N 张、每隔 N 帧、全部帧": [
+  "index.html"
+ ],
+ "字幕截图长图": [
+  "index.html"
+ ],
+ "按颜色自动定位，拼成长图": [
+  "index.html"
+ ],
+ "▦ 生成分镜与台词": [
+  "index.html"
+ ],
+ "本机文件不会被修改；分析副本按需读取。": [
+  "index.html"
+ ],
+ "推荐设置，随时可改。": [
+  "index.html"
+ ],
+ "分镜清晰度": [
+  "index.html"
+ ],
+ "日常分析 · 平衡图片数与细节": [
+  "index.html"
+ ],
+ "快速概览 · 每段尽量一张图": [
+  "index.html"
+ ],
+ "看清细节 · 更多、更大的画面": [
+  "index.html"
+ ],
+ "台词来源": [
+  "index.html"
+ ],
+ "优先字幕，没有时语音识别": [
+  "index.html"
+ ],
+ "只使用现成字幕": [
+  "index.html"
+ ],
+ "关闭台词，仅分析画面": [
+  "index.html"
+ ],
+ "现成字幕文件（可选）": [
+  "index.html"
+ ],
+ "完整的 .srt / .vtt / .json 文件路径": [
+  "index.html"
+ ],
+ "起始秒数": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "处理时长（秒）": [
+  "index.html"
+ ],
+ "0 为到视频末尾": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "保留原分辨率单图，方便检查细节": [
+  "index.html"
+ ],
+ "另存音轨": [
+  "index.html"
+ ],
+ "高级设置 · 完整策略与字幕带": [
+  "index.html"
+ ],
+ "完整分镜策略": [
+  "index.html"
+ ],
+ "compact · 日常分析": [
+  "index.html"
+ ],
+ "full · 细节优先": [
+  "index.html"
+ ],
+ "standard · 标准": [
+  "index.html"
+ ],
+ "skim · 快速浏览": [
+  "index.html"
+ ],
+ "brief · 单图概览": [
+  "index.html"
+ ],
+ "代表帧选择": [
+  "index.html"
+ ],
+ "镜头中点": [
+  "index.html"
+ ],
+ "清晰帧（三候选，更慢）": [
+  "index.html"
+ ],
+ "典型帧": [
+  "index.html"
+ ],
+ "每段最多帧": [
+  "index.html"
+ ],
+ "0 不限制": [
+  "index.html"
+ ],
+ "每段最多拼图": [
+  "index.html"
+ ],
+ "0 不限制；限额可能合并镜头": [
+  "index.html"
+ ],
+ "长视频每段秒数": [
+  "index.html"
+ ],
+ "0 不分段": [
+  "index.html"
+ ],
+ "在线清晰度": [
+  "index.html"
+ ],
+ "最高可用": [
+  "index.html"
+ ],
+ "台词明细": [
+  "index.html"
+ ],
+ "适中": [
+  "index.html"
+ ],
+ "详细（便于引用）": [
+  "index.html"
+ ],
+ "简短": [
+  "index.html"
+ ],
+ "用硬字幕 OCR 抽查校正台词（非全片校对）": [
+  "index.html"
+ ],
+ "热词（兼容 ASR 服务使用）": [
+  "index.html"
+ ],
+ "人名、术语等；本地 SenseVoice 不支持热词偏置": [
+  "index.html"
+ ],
+ "术语替换（JSON，可选）": [
+  "index.html"
+ ],
+ "{\"错误术语\":\"正确术语\"}": [
+  "index.html"
+ ],
+ "长镜头内按连续变化补帧": [
+  "index.html"
+ ],
+ "变化累计秒数": [
+  "index.html"
+ ],
+ "切点最小间隔": [
+  "index.html"
+ ],
+ "格子档位映射（JSON，可选）": [
+  "index.html"
+ ],
+ "字幕带": [
+  "index.html"
+ ],
+ "自动检测，失败时使用底部区域": [
+  "index.html"
+ ],
+ "手动指定上下边界": [
+  "index.html"
+ ],
+ "顶部 %": [
+  "index.html"
+ ],
+ "底部 %": [
+  "index.html"
+ ],
+ "字幕截图间隔（秒）": [
+  "index.html"
+ ],
+ "字幕长图最多条数": [
+  "index.html"
+ ],
+ "检查字幕与语音组件…": [
+  "index.html"
+ ],
+ "分析结果": [
+  "index.html"
+ ],
+ "打开目录 ↗": [
+  "index.html"
+ ],
+ "分镜与片段": [
+  "index.html"
+ ],
+ "完整台词": [
+  "index.html"
+ ],
+ "原图与文件": [
+  "index.html"
+ ],
+ "重新处理": [
+  "index.html"
+ ],
+ "输入台词关键词，定位时间": [
+  "index.html"
+ ],
+ "查找台词": [
+  "index.html"
+ ],
+ "手动指定片段细看": [
+  "index.html"
+ ],
+ "细看起始秒数": [
+  "index.html"
+ ],
+ "细看时长": [
+  "index.html"
+ ],
+ "生成片段细看": [
+  "index.html"
+ ],
+ "用规则抽帧处理片段 ↗": [
+  "index.html"
+ ],
+ "导出 AI 分析包": [
+  "index.html"
+ ],
+ "默认含分镜、台词、证据索引和提示词。选择需要附加的素材。": [
+  "index.html"
+ ],
+ "高清单图": [
+  "index.html"
+ ],
+ "已有音轨": [
+  "index.html"
+ ],
+ "已有视频": [
+  "index.html"
+ ],
+ "打包导出": [
+  "index.html"
+ ],
+ "给 AI 的任务说明与附加资料（可选）": [
+  "index.html"
+ ],
+ "这次想让 AI 做什么": [
+  "index.html"
+ ],
+ "例如：提取卖点并逐条对应画面；把口播整理成可发布的文案；检查字幕与画面是否一致。": [
+  "index.html"
+ ],
+ "添加文档 / 图片 / 文件": [
+  "index.html"
+ ],
+ "尚未添加。支持 Word、PDF、TXT、Markdown、表格、图片和音视频；会一起放进 AI 包。": [
+  "index.html"
+ ],
+ "批量配音、音频库和流水线规则集中在这里。搜索、追更和关注已经并入“采集与发现”。": [
+  "index.html"
+ ],
+ "本机处理 · 不上传": [
+  "index.html"
+ ],
+ "音频与自动化分区": [
+  "index.html"
+ ],
+ "♫ 音频库与批量配音": [
+  "index.html"
+ ],
+ "⚙ 流水线规则": [
+  "index.html"
+ ],
+ "例如：咖啡卖点 / 分镜 / 批量配音 / #常用": [
+  "index.html"
+ ],
+ "搜索功能或素材": [
+  "index.html"
+ ],
+ "输入一句需求，会同时查“功能说明”和已完成 AI 包的台词 / 画面文字；两字短词也能查。带 # 时优先当标签。": [
+  "index.html"
+ ],
+ "功能标签": [
+  "index.html",
+  "index.html"
+ ],
+ "功能": [
+  "index.html"
+ ],
+ "正在读取功能区…": [
+  "index.html"
+ ],
+ "素材命中": [
+  "index.html"
+ ],
+ "输入关键词后显示台词、画面文字和素材任务。": [
+  "index.html"
+ ],
+ "标签保存在本机设置里，重开软件仍保留。": [
+  "index.html"
+ ],
+ "在功能卡片上点“贴标签”，或者在这里一次编辑全部标签。标签用逗号或空格分隔。": [
+  "index.html"
+ ],
+ "保存全部标签": [
+  "index.html"
+ ],
+ "恢复默认（清空）": [
+  "index.html"
+ ],
+ "采集追更计划": [
+  "index.html"
+ ],
+ "到点自动检查，只处理新增": [
+  "index.html"
+ ],
+ "关键词、博主主页、收藏夹都可以追。第一次运行会记录当前清单并处理；之后只处理新增视频。总开关在“流水线规则”里，关闭时不会自动运行，手动“立即运行”仍可用。": [
+  "index.html"
+ ],
+ "检查流水线规则…": [
+  "index.html"
+ ],
+ "来源": [
+  "index.html",
+  "index.html"
+ ],
+ "关键词搜索": [
+  "index.html",
+  "index.html"
+ ],
+ "博主主页 / 作品页": [
+  "index.html"
+ ],
+ "我的收藏夹": [
+  "index.html",
+  "index.html"
+ ],
+ "平台": [
+  "index.html"
+ ],
+ "抖音": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "B 站": [
+  "index.html"
+ ],
+ "计划名称": [
+  "index.html"
+ ],
+ "例如：每周咖啡教程": [
+  "index.html"
+ ],
+ "检查间隔（分钟）": [
+  "index.html"
+ ],
+ "关键词 / 主页地址 / 收藏夹地址": [
+  "index.html"
+ ],
+ "每次最多读取": [
+  "index.html"
+ ],
+ "B 站页数": [
+  "index.html"
+ ],
+ "收藏夹文件夹 ID（可选）": [
+  "index.html"
+ ],
+ "只追某个收藏夹时填写；不清楚就留空": [
+  "index.html"
+ ],
+ "生成 AI 资料包": [
+  "index.html"
+ ],
+ "只下载视频": [
+  "index.html"
+ ],
+ "保存位置（可选）": [
+  "index.html"
+ ],
+ "留空使用顶部保存位置": [
+  "index.html"
+ ],
+ "AI 包也保留原视频": [
+  "index.html"
+ ],
+ "启用这个计划": [
+  "index.html"
+ ],
+ "保存追更计划": [
+  "index.html"
+ ],
+ "清空表单": [
+  "index.html"
+ ],
+ "还没有追更计划。": [
+  "index.html"
+ ],
+ "抖音关注名单": [
+  "index.html"
+ ],
+ "读取本机登录账号": [
+  "index.html"
+ ],
+ "读取自己在专用浏览器里登录的抖音关注列表；可以打开主页、加入追更、导出名单。平台上的关注 / 取关按钮仍建议在打开的主页里手动确认，避免误操作。": [
+  "index.html"
+ ],
+ "读取我的抖音关注": [
+  "index.html"
+ ],
+ "导出 CSV": [
+  "index.html"
+ ],
+ "尚未读取": [
+  "index.html"
+ ],
+ "点击“读取我的抖音关注”后显示名单。": [
+  "index.html"
+ ],
+ "批量配音": [
+  "index.html"
+ ],
+ "一行一条，离线生成": [
+  "index.html"
+ ],
+ "默认使用 Windows 自带中文音色，不用下载模型；也可以在“账号与模型”安装本地中文配音组件后选“内置中文女声”。生成文件会自动进入音频库。一次最多 200 行，每行最多 2000 字符。": [
+  "index.html"
+ ],
+ "要配音的文字": [
+  "index.html"
+ ],
+ "第一条口播文案\n第二条口播文案\n……": [
+  "index.html"
+ ],
+ "音色": [
+  "index.html"
+ ],
+ "正在读取音色…": [
+  "index.html"
+ ],
+ "自动（按音色选择）": [
+  "index.html"
+ ],
+ "Windows 系统语音": [
+  "index.html",
+  "index.html"
+ ],
+ "本地 sherpa 模型": [
+  "index.html",
+  "index.html"
+ ],
+ "语速": [
+  "index.html"
+ ],
+ "留空自动按日期命名": [
+  "index.html"
+ ],
+ "标签（逗号分隔）": [
+  "index.html"
+ ],
+ "例如：口播, 产品A": [
+  "index.html"
+ ],
+ "生成全部配音": [
+  "index.html"
+ ],
+ "打开音频库目录": [
+  "index.html"
+ ],
+ "还没有提交配音任务。": [
+  "index.html"
+ ],
+ "音频库": [
+  "index.html"
+ ],
+ "刷新": [
+  "index.html",
+  "index.html"
+ ],
+ "搜文件名或文案": [
+  "index.html"
+ ],
+ "查找": [
+  "index.html"
+ ],
+ "还没有音频。先在上方生成一条。": [
+  "index.html"
+ ],
+ "流水线规则": [
+  "index.html",
+  "index.html"
+ ],
+ "默认关闭": [
+  "index.html",
+  "index.html"
+ ],
+ "这些开关决定采集、追更、分析是否自动串联。关闭总开关后，所有自动追更暂停；手动运行不受影响。不会降低画质或线程数。": [
+  "index.html"
+ ],
+ "启用自动流水线（总开关）": [
+  "index.html"
+ ],
+ "采集后默认生成 AI 资料包（关闭则只下载视频）": [
+  "index.html"
+ ],
+ "采集后自动抽帧（仅对支持抽帧的下载任务生效）": [
+  "index.html"
+ ],
+ "AI 包保留原视频": [
+  "index.html"
+ ],
+ "任务完成后自动更新素材索引": [
+  "index.html"
+ ],
+ "追更默认间隔（分钟）": [
+  "index.html"
+ ],
+ "默认配音引擎": [
+  "index.html"
+ ],
+ "保存规则": [
+  "index.html"
+ ],
+ "重新读取": [
+  "index.html"
+ ],
+ "这些规则怎么用": [
+  "index.html"
+ ],
+ "采集后分析": [
+  "index.html"
+ ],
+ "开启时，追更默认走 AI 资料包；关闭时只保存视频，后续可在已有素材手动分析。": [
+  "index.html"
+ ],
+ "追更间隔": [
+  "index.html"
+ ],
+ "每个计划可以在表单里单独设置；这里只是新建计划时的默认值。": [
+  "index.html"
+ ],
+ "内存按需释放": [
+  "index.html"
+ ],
+ "内存优化独立工作：关闭闲置浏览器标签、回收空闲对象，不降画质、不砍线程。": [
+  "index.html"
+ ],
+ "失败不会丢任务": [
+  "index.html"
+ ],
+ "规则只改变默认流程；已经建立的任务仍按原参数执行，可在已有素材查看。": [
+  "index.html"
+ ],
+ "打开内存面板": [
+  "index.html"
+ ],
+ "账号、模型，准备一次就好。": [
+  "index.html"
+ ],
+ "本地组件自动管理；登录资料、密钥不会放进 AI 导出包。": [
+  "index.html"
+ ],
+ "本地语音与画面文字": [
+  "index.html"
+ ],
+ "检查模型状态…": [
+  "index.html"
+ ],
+ "安装本地语音模型": [
+  "index.html"
+ ],
+ "导出离线模型包": [
+  "index.html"
+ ],
+ "导入官方离线模型包": [
+  "index.html"
+ ],
+ "完整的 .tar.bz2 文件路径": [
+  "index.html"
+ ],
+ "验证并导入": [
+  "index.html"
+ ],
+ "本地 SenseVoice 支持中、英、日、韩、粤语，首次下载显示大小与进度。OCR 引擎和文字模型随完整 EXE 提供。": [
+  "index.html"
+ ],
+ "语音转写方式": [
+  "index.html"
+ ],
+ "后端": [
+  "index.html"
+ ],
+ "本地 SenseVoice（离线）": [
+  "index.html"
+ ],
+ "兼容 ASR 服务（需自行配置）": [
+  "index.html"
+ ],
+ "服务地址": [
+  "index.html"
+ ],
+ "模型名称": [
+  "index.html"
+ ],
+ "服务支持的模型名称": [
+  "index.html"
+ ],
+ "留空保留已有密钥": [
+  "index.html"
+ ],
+ "保存转写设置": [
+  "index.html"
+ ],
+ "账号与网站登录凭据": [
+  "index.html"
+ ],
+ "一般先使用软件登录浏览器；遇到特定采集问题再导入 Netscape 格式登录凭据。只保存在本机，不进入分享包或 AI 资料包。平台验证由你手动完成。": [
+  "index.html"
+ ],
+ "登录抖音": [
+  "index.html",
+  "index.html"
+ ],
+ "登录 B站": [
+  "index.html"
+ ],
+ "登录 YouTube": [
+  "index.html"
+ ],
+ "导入并检查": [
+  "index.html"
+ ],
+ "分析缓存": [
+  "index.html"
+ ],
+ "清理分析视频缓存": [
+  "index.html"
+ ],
+ "命令行与 AI 工具": [
+  "index.html"
+ ],
+ "同一套素材可通过网页、命令行或 DSH 插件处理。随分享包提供命令行入口、插件安装包和使用说明。": [
+  "index.html"
+ ],
+ "正常退出后台服务": [
+  "index.html"
+ ],
+ "强制退出（保存进度）": [
+  "index.html"
+ ],
+ "正常退出会先检查任务：有录制或任务时会提示。强制退出会停止正在录制的直播并保存已写入的分段，未完成的下载/分析任务可在下次重新开始；不会删除原素材。": [
+  "index.html"
+ ],
+ "决定采集、追更、分析是否自动串联；总开关关闭时不会自动追更。画质和线程数不受影响。": [
+  "index.html"
+ ],
+ "打开流水线规则 →": [
+  "index.html"
+ ],
+ "把视频，变成可分析的素材。": [
+  "index.html"
+ ],
+ "打开平台网页，选择画面区域。录下声音与画面，或按你的节奏截取图片。": [
+  "index.html"
+ ],
+ "01 / 采集": [
+  "index.html"
+ ],
+ "画面预览": [
+  "index.html"
+ ],
+ "等待选择来源": [
+  "index.html"
+ ],
+ "从一个视频开始": [
+  "index.html"
+ ],
+ "支持抖音、哔哩哔哩、YouTube 及其他网页播放器": [
+  "index.html"
+ ],
+ "在弹出的窗口中选择要采集的浏览器标签页": [
+  "index.html"
+ ],
+ "＋ 选择视频标签页 / 窗口": [
+  "index.html"
+ ],
+ "建议勾选「共享标签页音频」，以保留解说声音": [
+  "index.html"
+ ],
+ "尚未连接画面": [
+  "index.html"
+ ],
+ "更换来源": [
+  "index.html"
+ ],
+ "重置区域": [
+  "index.html"
+ ],
+ "断开共享": [
+  "index.html"
+ ],
+ "↖ 在预览中拖动鼠标框选区域。视频和截图都会使用这个区域。": [
+  "index.html"
+ ],
+ "工作台当前不可见，浏览器可能降低采集频率。请将它与视频窗口并排显示。": [
+  "index.html"
+ ],
+ "登录并打开视频": [
+  "index.html"
+ ],
+ "选来源、框区域": [
+  "index.html"
+ ],
+ "开始采集": [
+  "index.html"
+ ],
+ "采集设置": [
+  "index.html"
+ ],
+ "素材名称": [
+  "index.html"
+ ],
+ "我的视频研究": [
+  "index.html"
+ ],
+ "来源链接": [
+  "index.html"
+ ],
+ "选填，写入素材索引": [
+  "index.html"
+ ],
+ "粘贴正在播放的视频链接": [
+  "index.html"
+ ],
+ "采集内容": [
+  "index.html"
+ ],
+ "◉ 录制视频": [
+  "index.html"
+ ],
+ "▦ 定时截图": [
+  "index.html"
+ ],
+ "截图频率": [
+  "index.html"
+ ],
+ "每隔几秒一张": [
+  "index.html",
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "每秒截几张": [
+  "index.html"
+ ],
+ "每 3 秒保存 1 张图片": [
+  "index.html"
+ ],
+ "自动停止（秒）": [
+  "index.html"
+ ],
+ "0 表示手动停止": [
+  "index.html"
+ ],
+ "截图上限（张）": [
+  "index.html"
+ ],
+ "达到后仅停止截图": [
+  "index.html"
+ ],
+ "录制后同时生成 MP4 与独立音轨": [
+  "index.html"
+ ],
+ "采集时长": [
+  "index.html"
+ ],
+ "截图已保存": [
+  "index.html"
+ ],
+ "音频来源": [
+  "index.html"
+ ],
+ "◉ 开始采集": [
+  "index.html"
+ ],
+ "暂停采集": [
+  "index.html"
+ ],
+ "停止并保存": [
+  "index.html"
+ ],
+ "重试失败上传并完成保存": [
+  "index.html"
+ ],
+ "登录 / 验证码请在平台页手动完成；遇到验证时可暂停采集。采集期间将此工作台保持可见，建议另开窗口并排使用。": [
+  "index.html"
+ ],
+ "为 AI 分析准备完整上下文": [
+  "index.html"
+ ],
+ "素材目录包含视频、截图、时间索引与分析提示词。保留声音，让 AI 也能理解画面之外的内容。": [
+  "index.html"
+ ],
+ "查看我的素材 →": [
+  "index.html"
+ ],
+ "一次收集，多段视频。": [
+  "index.html"
+ ],
+ "粘贴抖音、B 站或 YouTube 链接，选择保存视频，或直接抽帧只留图片。": [
+  "index.html"
+ ],
+ "02 / 下载": [
+  "index.html"
+ ],
+ "添加视频链接": [
+  "index.html"
+ ],
+ "每行一个链接，也支持分享文本": [
+  "index.html"
+ ],
+ "是否抽帧": [
+  "index.html",
+  "index.html"
+ ],
+ "开启后才会出现频率、时间范围和数量设置。": [
+  "index.html"
+ ],
+ "是否不保存视频": [
+  "index.html",
+  "index.html"
+ ],
+ "开启后只保留图片；关闭则先保存视频再抽帧。": [
+  "index.html"
+ ],
+ "每秒几张": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "每隔 N 帧一张": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "每一帧": [
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "抽帧频率数值": [
+  "index.html"
+ ],
+ "截取时长（秒）": [
+  "index.html",
+  "index.html"
+ ],
+ "最多导出图片": [
+  "index.html"
+ ],
+ "画面清晰度上限": [
+  "index.html"
+ ],
+ "原始最高画质": [
+  "index.html"
+ ],
+ "另外保存声音，便于 AI 分析口述内容": [
+  "index.html"
+ ],
+ "不保存视频时仍会读取网络视频流；不支持的流不会自动改成保存视频。合集与多 P 可在下方“合集模式”中一次排队。": [
+  "index.html"
+ ],
+ "使用本工具登录浏览器的登录态": [
+  "index.html"
+ ],
+ "↓ 添加到下载队列": [
+  "index.html"
+ ],
+ "当前只保存视频；需要图片时把“是否抽帧”打开。": [
+  "index.html"
+ ],
+ "登录与人工验证": [
+  "index.html"
+ ],
+ "需要登录或遇到人机验证时，打开平台登录窗口，由你手动操作。登录资料保存在本机专用浏览器中，之后可继续使用。": [
+  "index.html"
+ ],
+ "打开抖音登录": [
+  "index.html"
+ ],
+ "打开 B 站登录": [
+  "index.html"
+ ],
+ "打开 YouTube 登录": [
+  "index.html"
+ ],
+ "在登录浏览器中打开第一个链接 ↗": [
+  "index.html"
+ ],
+ "平台改版、Cookie 或账号权限可能导致链接下载失败。完成验证后重新添加链接，或切换到网页录制。": [
+  "index.html"
+ ],
+ "复用开源下载引擎": [
+  "index.html"
+ ],
+ "正在检测 YouTube 组件": [
+  "index.html"
+ ],
+ "基于 yt-dlp + 官方 yt-dlp-ejs，已启用 Node.js 以支持 YouTube；FFmpeg 负责音视频合并与直连抽帧。可下载的字幕也会随视频保存。不会自动识别或破解验证码。": [
+  "index.html"
+ ],
+ "选一个入口，先读清单，再下载。": [
+  "index.html"
+ ],
+ "关键词、博主主页、我的喜欢、我的收藏都从这里开始。先勾选要的几期，再决定直接保存视频，或生成 AI 包。": [
+  "index.html"
+ ],
+ "正在检测引擎": [
+  "index.html"
+ ],
+ "① 找视频": [
+  "index.html"
+ ],
+ "同一个入口，不再重复填关键词": [
+  "index.html"
+ ],
+ "需要登录？": [
+  "index.html"
+ ],
+ "登录 B 站": [
+  "index.html"
+ ],
+ "切到验证窗口": [
+  "index.html"
+ ],
+ "遇到滑块/验证码时，验证窗口会自动切到前台；批量任务会暂停等待，完成后自动继续，也可在任务卡上点“我已完成验证，继续”。窗口没弹出时点一次“切到验证窗口”。": [
+  "index.html"
+ ],
+ "视频平台": [
+  "index.html",
+  "index.html"
+ ],
+ "哔哩哔哩": [
+  "index.html",
+  "index.html"
+ ],
+ "博主主页": [
+  "index.html"
+ ],
+ "我的喜欢（点赞）": [
+  "index.html"
+ ],
+ "主页链接 / 空间链接 / UID / 关键词": [
+  "index.html"
+ ],
+ "粘贴博主主页、个人空间链接，或输入关键词；抖音的喜欢和收藏可留空": [
+  "index.html"
+ ],
+ "读取简介 @ 账号": [
+  "index.html"
+ ],
+ "只读公开主页里的 @ 名称和入口，供你手动查看": [
+  "index.html"
+ ],
+ "最多读取": [
+  "index.html"
+ ],
+ "下载方式": [
+  "index.html"
+ ],
+ "直接下载视频（不生成包）": [
+  "index.html"
+ ],
+ "生成 AI 包（每期各一份）": [
+  "index.html"
+ ],
+ "生成 AI 包（合并成一份）": [
+  "index.html"
+ ],
+ "直接下载只保存视频和字幕": [
+  "index.html"
+ ],
+ "排序": [
+  "index.html"
+ ],
+ "页码": [
+  "index.html"
+ ],
+ "B 站搜索可翻页": [
+  "index.html"
+ ],
+ "发布时间": [
+  "index.html"
+ ],
+ "不限": [
+  "index.html"
+ ],
+ "一天内": [
+  "index.html"
+ ],
+ "一周内": [
+  "index.html"
+ ],
+ "半年内": [
+  "index.html"
+ ],
+ "一年内": [
+  "index.html"
+ ],
+ "收藏夹": [
+  "index.html"
+ ],
+ "读取这个收藏夹": [
+  "index.html"
+ ],
+ "读取清单（约 20–60 秒）": [
+  "index.html",
+  "app.js:777"
+ ],
+ "读取后只会列出视频，不会自动下载。确认勾选和“下载方式”后，再点一次下载按钮。": [
+  "index.html"
+ ],
+ "高级：批量或指定视频采集（一般不用）": [
+  "index.html"
+ ],
+ "关键词批量（可选）": [
+  "index.html"
+ ],
+ "直接用上方“找视频”里的关键词和设置，这里不再重复输入。点下面这一个按钮就会开始；如果提示未登录，先点上方“登录抖音 / 登录 B 站”。": [
+  "index.html"
+ ],
+ "⚡ 开始关键词批量采集": [
+  "index.html"
+ ],
+ "只处理上次快照之后新增的视频（适合每周追更）": [
+  "index.html"
+ ],
+ "保留原视频到每期“附加素材”（关闭可省空间）": [
+  "index.html"
+ ],
+ "数量、排序、发布时间和“下载方式”都使用上方“找视频”里的设置。": [
+  "index.html"
+ ],
+ "指定视频 / 评论采集（旧版入口）": [
+  "index.html"
+ ],
+ "只在已经有一批视频链接，或需要评论、自动抽帧时使用；日常关键词搜索请用上面的“找视频”。": [
+  "index.html"
+ ],
+ "指定视频": [
+  "index.html"
+ ],
+ "作者主页": [
+  "index.html"
+ ],
+ "采集目标": [
+  "index.html"
+ ],
+ "每行一个视频网址或视频 ID": [
+  "index.html"
+ ],
+ "视频数量上限": [
+  "index.html"
+ ],
+ "按上限尝试下载，达到后停止": [
+  "index.html"
+ ],
+ "处理节奏": [
+  "index.html"
+ ],
+ "单任务 · 串行请求": [
+  "index.html"
+ ],
+ "避免同时启动多个采集浏览器": [
+  "index.html"
+ ],
+ "同时收集评论（每视频最多 20 条）": [
+  "index.html"
+ ],
+ "视频保存后自动创建抽帧任务": [
+  "index.html"
+ ],
+ "自动抽帧每视频最多 2000 张；需要框选区域或调整时间段，可在素材列表中再次抽帧。": [
+  "index.html"
+ ],
+ "◈ 开始平台采集": [
+  "index.html"
+ ],
+ "NON-COMMERCIAL LEARNING LICENSE 1.1 · 非商业学习许可证": [
+  "index.html"
+ ],
+ "。此集成供个人非商业学习与研究使用，保留上游源码和版权声明。": [
+  "index.html"
+ ],
+ "从本机、上传副本或已有素材里取画面；只输出图片、时间索引与可选音轨。": [
+  "index.html"
+ ],
+ "03 / 直接抽帧": [
+  "index.html"
+ ],
+ "选择视频来源": [
+  "index.html"
+ ],
+ "上传视频 · 兼容方式，保留副本": [
+  "index.html"
+ ],
+ "已有素材视频": [
+  "index.html"
+ ],
+ "视频抽帧来源": [
+  "index.html"
+ ],
+ "上传副本": [
+  "index.html"
+ ],
+ "本机视频完整路径": [
+  "index.html"
+ ],
+ "例如 D:\\视频\\我的视频.mp4": [
+  "index.html"
+ ],
+ "加载预览 / 框选区域": [
+  "index.html"
+ ],
+ "直接读取原文件，不上传、不复制、不修改原视频。报告与图片保存到页面顶部指定的位置。": [
+  "index.html"
+ ],
+ "点击选择视频文件": [
+  "index.html"
+ ],
+ "兼容原来的上传方式，会在素材目录保留一份视频。需要跳过保存时，请使用本机直接读取。": [
+  "index.html"
+ ],
+ "直接使用软件里已经完成的任务文件，不复制、不重复下载。": [
+  "index.html"
+ ],
+ "选择已有素材": [
+  "index.html"
+ ],
+ "载入这个视频": [
+  "index.html"
+ ],
+ "载入后可预览并框选区域。": [
+  "index.html"
+ ],
+ "在静态画面单击即可出框；拖动可微调。裁剪坐标按原视频尺寸计算。": [
+  "index.html"
+ ],
+ "重置抽帧区域": [
+  "index.html"
+ ],
+ "先点上面的胶囊打开来源；选择视频后可以预览并框选区域。": [
+  "index.html"
+ ],
+ "抽帧设置": [
+  "index.html"
+ ],
+ "抽帧方式": [
+  "index.html"
+ ],
+ "最多导出图片数": [
+  "index.html"
+ ],
+ "同时提取声音，便于 AI 分析口述内容": [
+  "index.html"
+ ],
+ "“每一帧”可能产生大量图片。30 帧 / 秒的 1 分钟视频约为 1800 张；建议先从每 3 秒一张开始。": [
+  "index.html"
+ ],
+ "▦ 直接抽帧": [
+  "index.html"
+ ],
+ "相同的画面，留一张就好。": [
+  "index.html"
+ ],
+ "整理照片、视频截图与抽帧图片，减少交给 AI 的重复素材。": [
+  "index.html"
+ ],
+ "ImageHash · 本机处理": [
+  "index.html"
+ ],
+ "选择图片来源": [
+  "index.html"
+ ],
+ "本机图片文件夹": [
+  "index.html"
+ ],
+ "例如 D:\\视频素材\\frames": [
+  "index.html"
+ ],
+ "或使用已有素材任务": [
+  "index.html"
+ ],
+ "使用上面填写的文件夹": [
+  "index.html"
+ ],
+ "同时扫描子文件夹": [
+  "index.html"
+ ],
+ "识别方式": [
+  "index.html"
+ ],
+ "完全重复 · 文件内容相同": [
+  "index.html"
+ ],
+ "相似图片 · 压缩 / 缩放 / 连续截图": [
+  "index.html"
+ ],
+ "相似宽容度": [
+  "index.html"
+ ],
+ "0 · 最严格": [
+  "index.html"
+ ],
+ "4 · 保守（推荐）": [
+  "index.html"
+ ],
+ "8 · 适中": [
+  "index.html"
+ ],
+ "12 · 较宽松": [
+  "index.html"
+ ],
+ "16 · 最宽松": [
+  "index.html"
+ ],
+ "本次最多扫描（张）": [
+  "index.html"
+ ],
+ "▧ 开始扫描图片": [
+  "index.html"
+ ],
+ "支持 JPG、PNG、WebP、BMP、TIFF、GIF、AVIF（以解码器支持为准）。动画仅按文件内容判重。报告和导出图片保存到页面顶部设置的位置。": [
+  "index.html"
+ ],
+ "先看分组，再决定保留": [
+  "index.html"
+ ],
+ "扫描与比较": [
+  "index.html"
+ ],
+ "完全重复用 SHA-256；相似图片用 ImageHash 的 pHash、dHash，并核对颜色与比例。": [
+  "index.html"
+ ],
+ "预览与选择": [
+  "index.html"
+ ],
+ "默认推荐高分辨率图片。逐组选择保留项，也可取消勾选整组。": [
+  "index.html"
+ ],
+ "导出或隔离": [
+  "index.html"
+ ],
+ "导出会生成去重副本；隔离会移动重复项，并可随时恢复到原位置。": [
+  "index.html"
+ ],
+ "相似图片是候选结果，细小字幕或数字差异可能被归在同组。请预览后处理；需要逐字比较的截图，建议选择“完全重复”。": [
+  "index.html"
+ ],
+ "开源识别引擎：": [
+  "index.html"
+ ],
+ "去重结果": [
+  "index.html"
+ ],
+ "重新读取报告": [
+  "index.html"
+ ],
+ "选择去重记录": [
+  "index.html"
+ ],
+ "尚无去重记录": [
+  "index.html"
+ ],
+ "选择图片文件夹，开始第一次扫描。": [
+  "index.html"
+ ],
+ "导出去重副本": [
+  "index.html"
+ ],
+ "将重复项移入隔离区": [
+  "index.html"
+ ],
+ "恢复隔离图片": [
+  "index.html"
+ ],
+ "打开结果目录 ↗": [
+  "index.html"
+ ],
+ "导出包含所有未重复图片，以及勾选分组中选定的保留图片。未勾选的分组会全部保留。隔离只移动勾选分组的重复项；隔离区位于原图片目录内。": [
+  "index.html"
+ ],
+ "上一页": [
+  "index.html"
+ ],
+ "下一页": [
+  "index.html"
+ ],
+ "无法处理的图片": [
+  "index.html"
+ ],
+ "软件里完成的所有任务都在这里：视频、抽帧图片、音频、分镜、字幕长图和画质结果。": [
+  "index.html"
+ ],
+ "↻ 刷新任务": [
+  "index.html"
+ ],
+ "全部任务": [
+  "index.html",
+  "index.html"
+ ],
+ "已完成": [
+  "index.html",
+  "index.html",
+  "app.js:40"
+ ],
+ "截图 / 抽帧": [
+  "index.html"
+ ],
+ "软件内完成的所有素材": [
+  "index.html"
+ ],
+ "进行中": [
+  "index.html"
+ ],
+ "失败 / 中断": [
+  "index.html"
+ ],
+ "跨视频检索": [
+  "index.html"
+ ],
+ "重建索引": [
+  "index.html"
+ ],
+ "刷新统计": [
+  "index.html"
+ ],
+ "在已完成 AI 包的台词与画面文字里查找卖点、产品名或一句话，直接回到原片时间。索引只保存在本机，不上传。": [
+  "index.html"
+ ],
+ "例如：咖啡的减脂卖点 / 某产品名 / 一句台词": [
+  "index.html"
+ ],
+ "跨视频检索关键词": [
+  "index.html"
+ ],
+ "检索范围": [
+  "index.html"
+ ],
+ "台词 + 画面文字": [
+  "index.html"
+ ],
+ "只查台词": [
+  "index.html"
+ ],
+ "只查画面文字": [
+  "index.html"
+ ],
+ "素材分类": [
+  "index.html"
+ ],
+ "全部分类": [
+  "index.html"
+ ],
+ "检索": [
+  "index.html"
+ ],
+ "索引尚未建立。点击“重建索引”扫描已完成的 AI 包。": [
+  "index.html"
+ ],
+ "分类与备份（可选）": [
+  "index.html"
+ ],
+ "只处理本机素材；长任务单独排队，不会打断直播采集": [
+  "index.html"
+ ],
+ "自定义分类（一行一个）": [
+  "index.html"
+ ],
+ "例如：口播素材 / 产品特写 / 直播复盘": [
+  "index.html"
+ ],
+ "保存分类": [
+  "index.html"
+ ],
+ "备份目标盘": [
+  "index.html"
+ ],
+ "例如 K:\\VideoDesk备份": [
+  "index.html"
+ ],
+ "保存目录": [
+  "index.html"
+ ],
+ "备份全部已完成任务": [
+  "index.html"
+ ],
+ "任务完成后自动复制一份到备份盘（复制，不移动原文件）": [
+  "index.html"
+ ],
+ "备份是复制，不移动原文件；输入盘和输出盘可以是不同磁盘。画质增强是独立工坊，不在视频工作台里。": [
+  "index.html"
+ ],
+ "映格 · 让视频研究更有条理": [
+  "index.html"
+ ],
+ "yt-dlp + MediaCrawler © relakkes · 非商业学习研究": [
+  "index.html"
+ ],
+ "素材文件": [
+  "index.html"
+ ],
+ "关闭 ×": [
+  "index.html",
+  "index.html",
+  "index.html",
+  "index.html"
+ ],
+ "图片大图预览": [
+  "index.html",
+  "index.html"
+ ],
+ "图片预览": [
+  "index.html"
+ ],
+ "打开原图 ↗": [
+  "index.html"
+ ],
+ "左键单击素材缩略图即可直接打开这里；滚轮和浏览器缩放可看细节，原文件不会被修改。": [
+  "index.html"
+ ],
+ "松手就开始粗剪": [
+  "index.html"
+ ],
+ "视频、图片都可以直接拖进来": [
+  "index.html"
+ ],
+ "视频粗剪": [
+  "index.html"
+ ],
+ "图片粗修": [
+  "index.html"
+ ],
+ "播放 / 暂停": [
+  "index.html"
+ ],
+ "空格": [
+  "index.html"
+ ],
+ "音量": [
+  "index.html"
+ ],
+ "入点": [
+  "index.html"
+ ],
+ "出点": [
+  "index.html"
+ ],
+ "设为入点": [
+  "index.html"
+ ],
+ "设为出点": [
+  "index.html"
+ ],
+ "保留这段": [
+  "index.html"
+ ],
+ "分割": [
+  "index.html"
+ ],
+ "删除片段": [
+  "index.html"
+ ],
+ "保留片段按先后顺序自动排列；重复的区间会自动去重。删除后仍可重新加入。": [
+  "index.html"
+ ],
+ "图片粗修预览": [
+  "index.html"
+ ],
+ "向右转 90°": [
+  "index.html"
+ ],
+ "亮度": [
+  "index.html"
+ ],
+ "饱和度": [
+  "index.html"
+ ],
+ "锐化": [
+  "index.html"
+ ],
+ "打开 Photopea 精修": [
+  "index.html"
+ ],
+ "外部精修工具（可选，填 exe 路径或网址；留空用 Photopea）": [
+  "index.html"
+ ],
+ "图片粗修只放最常用的几项：转角、裁切、亮度/对比度/饱和度、锐化、加一行字。要图层和蒙版时再点“打开 Photopea”。": [
+  "index.html"
+ ],
+ "裁切画面": [
+  "index.html"
+ ],
+ "保存位置与命名": [
+  "index.html"
+ ],
+ "保存到素材文件夹的「剪辑」子文件夹": [
+  "index.html"
+ ],
+ "文件名（可留空）": [
+  "index.html"
+ ],
+ "留空自动带秒级时间": [
+  "index.html"
+ ],
+ "插入当前时间（到秒）": [
+  "index.html"
+ ],
+ "快速加文字": [
+  "index.html"
+ ],
+ "例如：这款是 500ml 大瓶装": [
+  "index.html"
+ ],
+ "位置": [
+  "index.html"
+ ],
+ "底部": [
+  "index.html"
+ ],
+ "顶部": [
+  "index.html"
+ ],
+ "居中": [
+  "index.html"
+ ],
+ "显示": [
+  "index.html"
+ ],
+ "加入文字": [
+  "index.html"
+ ],
+ "导出与替换": [
+  "index.html"
+ ],
+ "导出后替换原片（原片先备份到 剪辑\\原片备份）": [
+  "index.html"
+ ],
+ "当前帧存成图片": [
+  "index.html"
+ ],
+ "当前帧": [
+  "index.html"
+ ],
+ "用另一个文件替换原片": [
+  "index.html"
+ ],
+ "导出粗剪": [
+  "index.html"
+ ],
+ "快捷键：I 入点 · O 出点 · S 分割 · Del 删除 · F 当前帧 · Ctrl+Enter 导出 · 空格 播放。只有正在预览的这一条视频会占内存；导出由 ffmpeg 流式处理。": [
+  "index.html"
+ ],
+ "内存占用": [
+  "index.html"
+ ],
+ "不使用的东西不该一直占着内存；这里只释放闲置标签，不降低画质和线程数。": [
+  "index.html"
+ ],
+ "正在读取…": [
+  "index.html"
+ ],
+ "释放闲置内存": [
+  "index.html"
+ ],
+ "释放会把停在空白页的浏览器标签关掉，并回收 Python 空闲对象；下次用到时会自动重新打开，不影响正在录制的直播和正在处理的画质任务。": [
+  "index.html"
+ ],
+ "等待来源 · 重新选择并继续": [
+  "app.js:15"
+ ],
+ "等待检查双语字幕 · 修改后继续": [
+  "app.js:15"
+ ],
+ "等待直播连接 · 正在自动重试": [
+  "app.js:15"
+ ],
+ "等待平台验证 · 点“打开验证窗口”处理": [
+  "app.js:15"
+ ],
+ "等待网站验证 · 手动处理后继续": [
+  "app.js:15"
+ ],
+ "排队中": [
+  "app.js:15",
+  "app.js:40"
+ ],
+ "正在录制": [
+  "app.js:15"
+ ],
+ "正在处理 · 当前阶段时长待确定": [
+  "app.js:15"
+ ],
+ "已完成 100%": [
+  "app.js:15"
+ ],
+ "任务总进度": [
+  "app.js:16"
+ ],
+ "未分类": [
+  "app.js:27"
+ ],
+ "手机回放传输中": [
+  "app.js:40"
+ ],
+ "待人工验证": [
+  "app.js:40"
+ ],
+ "等待来源": [
+  "app.js:40"
+ ],
+ "采集中": [
+  "app.js:40"
+ ],
+ "正在保存": [
+  "app.js:40"
+ ],
+ "已中断": [
+  "app.js:40"
+ ],
+ ">${item.kind==='ocr'?'画面文字':'口述'} · ${libraryClock(item.start)}</span></div><p>${html(item.text)}</p><div class=": [
+  "app.js:445"
+ ],
+ ">${new Date(j.created*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})} · ${j.frames||0} 张图片<br>${html(j.directory)}</div></div><div class=": [
+  "app.js:512"
+ ],
+ ">${j.status==='waiting'&&j.kind==='translation'?'待检查字幕':j.status==='waiting'&&j.kind==='live-recording'?'重连中':statusLabels[j.status]||html(j.status)}</span><button class=": [
+  "app.js:512"
+ ],
+ ">打开目录</button><button class=": [
+  "app.js:512"
+ ],
+ ">查看素材</button><select class=": [
+  "app.js:512"
+ ],
+ "><span>已显示 ${page.length} / ${visible.length} 条</span><button class=": [
+  "app.js:512"
+ ],
+ ">仅显示前 350 个文件，其余请打开本机素材目录。</p>':''):'<p class=": [
+  "app.js:533"
+ ],
+ ">把勾选的 @ 主页填入采集目标</button><button class=": [
+  "app.js:655"
+ ],
+ ">全选</button><button class=": [
+  "app.js:686"
+ ],
+ ">全不选</button><button class=": [
+  "app.js:686"
+ ],
+ "重新读取收藏夹列表": [
+  "app.js:777"
+ ],
+ "读取收藏夹列表（约 10–30 秒）": [
+  "app.js:777"
+ ],
+ "请先选一个收藏夹": [
+  "app.js:783"
+ ],
+ "请至少勾选一条视频": [
+  "app.js:802"
+ ],
+ "，完成后合并成一份 AI 包": [
+  "app.js:808"
+ ],
+ "，每期各一份 AI 包": [
+  "app.js:808"
+ ],
+ "本机服务已断开": [
+  "app.js:814"
+ ],
+ "本机服务响应异常": [
+  "app.js:814"
+ ],
+ "nav[aria-label=\"主导航\"]": [
+  "media26.js:4"
+ ],
+ "每行一个抖音链接；多位主播可一起添加": [
+  "media26.js:11"
+ ],
+ "写下你想问的问题；保存的是草稿，不会自动发出去": [
+  "media26.js:20"
+ ],
+ "<div class=\"live-tools\"><input id=\"liveAnchorSearch\" placeholder=\"筛选主播：昵称、备注或链接（12 位）\" aria-label=\"筛选主播\"><span id=\"liveAnchorCount\"></span></div>": [
+  "media26.js:22"
+ ],
+ "每行一个本机视频路径": [
+  "media26.js:25"
+ ],
+ "完整 .srt / .vtt / .json 路径；留空则语音识别": [
+  "media26.js:25"
+ ],
+ ".ttf / .otf / .ttc 完整路径；选择后优先使用": [
+  "media26.js:27"
+ ],
+ "英文语音识别": [
+  "media26.js:28"
+ ],
+ "英中翻译": [
+  "media26.js:28"
+ ],
+ "中文配音": [
+  "media26.js:28"
+ ],
+ "留空保留原密钥": [
+  "media26.js:28"
+ ],
+ "<label class=\"field\">声音 ID<input id=\"service26-tts-voice\" value=\"alloy\"></label>": [
+  "media26.js:28"
+ ],
+ "备注名（选填）": [
+  "media26.js:32"
+ ],
+ "不填时自动读取主播昵称": [
+  "media26.js:33"
+ ],
+ "<p class=\"mini-note\">备注用于区分主播和命名回放，不能仅凭重名的昵称定位账号。可从下方关注列表直接选择主播，无需再填链接。</p>": [
+  "media26.js:34"
+ ],
+ "<label class=\"field\">查找已读取的关注<input id=\"liveFollowingSearch\" placeholder=\"输入昵称筛选关注列表\"></label>": [
+  "media26.js:37"
+ ],
+ "<div class=\"button-row\"><button id=\"liveSaveSettings\" class=\"text-btn\">保存并发录播上限</button></div><label class=\"checkbox-line\"><input id=\"liveNotifyPC\" type=\"checkbox\"> 开播/开始录制时弹电脑通知（此页面打开时生效）</label>": [
+  "media26.js:39"
+ ],
+ "直播采集分区": [
+  "media26.js:50"
+ ],
+ "<option value=\"\">选择主播</option>": [
+  "media26.js:88"
+ ],
+ "主播": [
+  "media26.js:93",
+  "media26.js:177",
+  "media26.js:250"
+ ],
+ "映格提问提醒": [
+  "media26.js:101"
+ ],
+ "请先选择主播": [
+  "media26.js:109"
+ ],
+ "请先写提问草稿": [
+  "media26.js:110"
+ ],
+ "提醒已设定，不会自动刷屏": [
+  "media26.js:115"
+ ],
+ "请选择主播并填写提问内容": [
+  "media26.js:122"
+ ],
+ "正在保存复盘目录并截取片段…": [
+  "media26.js:123"
+ ],
+ "复盘已保存": [
+  "media26.js:127"
+ ],
+ "有一条已到时间的提问提醒，请手动发送后点“我已手动发送”。": [
+  "media26.js:133"
+ ],
+ "并发录播上限已保存": [
+  "media26.js:134"
+ ],
+ "添加主播": [
+  "media26.js:136"
+ ],
+ "请先填写主播链接": [
+  "media26.js:139"
+ ],
+ "编辑时请保留一个主播链接": [
+  "media26.js:140"
+ ],
+ "已提交录播": [
+  "media26.js:143"
+ ],
+ "主播已保存": [
+  "media26.js:143"
+ ],
+ "（已加载完整列表）": [
+  "media26.js:148"
+ ],
+ "（未确认完整）": [
+  "media26.js:148"
+ ],
+ "请选择主播": [
+  "media26.js:149"
+ ],
+ "已添加到主播列表，请开启需要的自动监控": [
+  "media26.js:149"
+ ],
+ "编辑主播": [
+  "media26.js:156"
+ ],
+ "手机录制": [
+  "media26.js:168"
+ ],
+ "开播时问我": [
+  "media26.js:168"
+ ],
+ "电脑录制": [
+  "media26.js:168"
+ ],
+ "· 手机在录": [
+  "media26.js:168"
+ ],
+ "待读取昵称": [
+  "media26.js:168"
+ ],
+ "等待开播检查": [
+  "media26.js:168"
+ ],
+ "未开启自动监控": [
+  "media26.js:168"
+ ],
+ "自动监控已开启": [
+  "media26.js:168"
+ ],
+ "自动监控已关闭": [
+  "media26.js:168"
+ ],
+ "· 有定时设置": [
+  "media26.js:168"
+ ],
+ "关闭监控": [
+  "media26.js:168"
+ ],
+ "开启监控": [
+  "media26.js:168"
+ ],
+ "<p class=\"muted\">添加主播后，可立即录制或开启自动监控。</p>": [
+  "media26.js:168"
+ ],
+ "映格 · 主播开播": [
+  "media26.js:177"
+ ],
+ "已检测到开播": [
+  "media26.js:177"
+ ],
+ "选择一场录播": [
+  "media26.js:184"
+ ],
+ "· 第": [
+  "media26.js:185"
+ ],
+ "使用上面的本机视频": [
+  "media26.js:185"
+ ],
+ "· 曾中断": [
+  "media26.js:189"
+ ],
+ "可以拖动和倍速播放。若浏览器不支持原视频编码，请生成兼容回放，或打开目录使用本机播放器。": [
+  "media26.js:191"
+ ],
+ "正在生成兼容回放": [
+  "media26.js:195"
+ ],
+ "英文视频转中文已移至外部工作台。": [
+  "media26.js:196"
+ ],
+ "音色列表已刷新": [
+  "media26.js:205"
+ ],
+ "给这个音色起个名字（可留空）": [
+  "media26.js:208"
+ ],
+ "音色已导入：": [
+  "media26.js:210"
+ ],
+ "保留背景音乐和环境声需要本地音频分离组件。\\n\\n是否关闭此选项，继续使用云服务生成仅含中文配音的视频？": [
+  "media26.js:218"
+ ],
+ "已开始安装，进度见已有素材": [
+  "media26.js:223"
+ ],
+ "已提交导出，完成后可在已有素材打开目录": [
+  "media26.js:224"
+ ],
+ "已提交校验安装": [
+  "media26.js:225"
+ ],
+ "云服务配置已保存": [
+  "media26.js:226"
+ ],
+ "AI 组件位置已保存，已有组件会自动检测": [
+  "media26.js:227"
+ ],
+ "选择任务": [
+  "media26.js:228"
+ ],
+ "字幕尚未生成，请稍后再看": [
+  "media26.js:240"
+ ],
+ "字幕已保存，正在生成中文配音": [
+  "media26.js:242"
+ ],
+ "手机已连接 · 无线": [
+  "media26.js:248"
+ ],
+ "· 拔掉数据线仍会检测和录制": [
+  "media26.js:248"
+ ],
+ "手机已连接 · USB（想拔线就点“开启无线”）": [
+  "media26.js:248"
+ ],
+ "已检测到 USB 手机，请连接手机伴侣": [
+  "media26.js:248"
+ ],
+ "请连接手机并允许 USB 调试": [
+  "media26.js:248"
+ ],
+ "请确认直播能正常播放": [
+  "media26.js:251"
+ ],
+ "· 已处理": [
+  "media26.js:251"
+ ],
+ "录播保存位置跟随顶部设置：": [
+  "media26.js:261"
+ ],
+ "录播使用独立保存位置：": [
+  "media26.js:261"
+ ],
+ "。已开始的任务继续使用原目录；录播分段保留，停止会关闭自动监控。": [
+  "media26.js:261"
+ ],
+ "NVIDIA 加速版已安装": [
+  "media26.js:262"
+ ],
+ "CPU 版已安装": [
+  "media26.js:262"
+ ],
+ "未安装": [
+  "media26.js:262",
+  "media26.js:262"
+ ],
+ "已就绪": [
+  "media26.js:262"
+ ],
+ "已保存密钥，留空保留": [
+  "media26.js:264"
+ ],
+ "未保存密钥": [
+  "media26.js:264"
+ ],
+ "未检测到 NVIDIA 显卡": [
+  "media26.js:270"
+ ],
+ "。视频编码：": [
+  "media26.js:270"
+ ],
+ "。AI 阶段会单独检测并在需要时回退 CPU。": [
+  "media26.js:270"
+ ],
+ "硬件检测暂不可用，将优先使用 CPU。": [
+  "media26.js:270"
+ ],
+ "音色列表加载失败：": [
+  "media26.js:272"
+ ],
+ "把视频按镜头选出代表画面，与完整台词对应，生成供 AI 分析的拼图和索引。多视频可联合输出。画面采样不是逐帧无损编码。": [
+  "enhancements.js:5"
+ ],
+ "按固定秒数、帧率、每隔 N 帧或全部原始帧导出图片。适合需要可预测截图密度时使用，也可以按所选内容生成 AI 阅读包。": [
+  "enhancements.js:6"
+ ],
+ "提取的是视频里已经画出来的硬字幕区域：先按间隔截图字幕带，再拼成一张长图。它不会去掉视频中的字幕。开启 OCR 后可尝试把图中文字识别为文本；这里的长图有间隔和条数限制，可能漏掉字幕，不等于全片完整转写。需要更完整的口述和屏幕文字时选择“AI 视频分析”及 AI 阅读包。": [
+  "enhancements.js:7"
+ ],
+ "compact：按镜头重要程度分配大小，适合日常。full：更多大画面，细节优先。standard：标准分配。skim：快速浏览，长镜头补帧较少。brief：尽量压成单图，可能合并镜头。需要完整信息时避免 skim/brief，并取消总帧数和总拼图限额。": [
+  "enhancements.js:8"
+ ],
+ "镜头中点：取镜头中间的画面，速度快。清晰帧：比较三个候选画面的清晰度，更慢。典型帧：选择更能代表镜头的画面。": [
+  "enhancements.js:9"
+ ],
+ "一个分析时间段内最多选取多少个代表画面；0 表示不限制。限额可能合并镜头。它是总帧数限制，不是每张拼图的格子数。": [
+  "enhancements.js:10"
+ ],
+ "一个分析时间段的自动拼图预算；0 不限制。预算可能导致镜头合并。填写“每张拼图最多画面”后，可另增拼图来保存所有已经选出的画面。": [
+  "enhancements.js:11"
+ ],
+ "填 1 就是一张图一个画面；填 4 就是每张最多 4 个；填 9 就是每张最多 9 个。最后一张可以不足。0 使用自动排布。数量越多，单个画面和小字通常越小。AI 阅读包为保证可读性每张实际不超过 16 格，所有画面均保留。": [
+  "enhancements.js:12"
+ ],
+ "将长视频分成多少秒一个分析窗口，便于进度、引用和处理。0 不分窗。这不等于输出分段 MP4；生成小视频请使用“时间分段”。": [
+  "enhancements.js:13"
+ ],
+ "只影响在线来源的请求清晰度：480p 更省流量，720p/1080p 通常更清楚，最高可用取平台可提供的版本。不会改变导入原视频。登录浏览器回退可能只能使用当前播放器清晰度。": [
+  "enhancements.js:14"
+ ],
+ "旧版分镜清单中每格的台词显示量：简短 60 字、适中 120 字、详细 400 字。完整台词仍单独保留；新 AI 阅读包的完整内容不按这项截断。": [
+  "enhancements.js:15"
+ ],
+ "硬字幕是已经画进视频像素中的文字，例如画面底部直接出现的解说字幕，通常不能像独立字幕轨一样直接导出。OCR 是把这些画面文字识别成文本。这里沿用原项目，最多抽查部分画面校正语音台词，不是全片硬字幕提取。AI 阅读包的“识别画面文字”会另外扫描全画面的文字变化；两者都可能识别有误。": [
+  "enhancements.js:16"
+ ],
+ "为兼容的语音识别服务提供人名、品牌、专业词，帮助识别。本地 SenseVoice 不支持热词偏置；填写后不会让本地识别自动学会这些词。": [
+  "enhancements.js:17"
+ ],
+ "确定性替换识别结果中的错误术语，格式如 {\"错误词\":\"正确词\"}。只填写确认无误的替换，避免把正常内容替换掉。": [
+  "enhancements.js:18"
+ ],
+ "长镜头没有切换镜头时，仍会根据画面持续变化累计补充代表帧，帮助看见 PPT 翻页、操作步骤或画面变化。关闭后长镜头可能只有一个代表画面。": [
+  "enhancements.js:19"
+ ],
+ "画面变化累计达到此量时补一帧。值小通常补得更密，值大更省图；不是严格“每几秒一帧”。固定间隔请用规则抽帧。": [
+  "enhancements.js:20"
+ ],
+ "合并距离过近的镜头切点，单位为秒；0 不主动合并。增大可减少图片，但可能忽略快速切换的镜头。": [
+  "enhancements.js:21"
+ ],
+ "调整自动格子大小档位，如 {\"5\":4} 表示原来的 1/5 档改成更大的 1/4 档。数字越小画面越大。手动设置每张画面上限时改用等大格子，该映射主要影响自动排布。": [
+  "enhancements.js:22"
+ ],
+ "用于字幕长图的画面裁剪。自动：寻找底部字幕区域，失败时用底部默认区域。手动：按下方百分比裁剪。不是擦除或自动翻译硬字幕。": [
+  "enhancements.js:23"
+ ],
+ "字幕裁剪区域的上边界，按原画面高度百分比，0 是画面顶部。必须小于底部百分比。": [
+  "enhancements.js:24"
+ ],
+ "字幕裁剪区域的下边界，100 是画面底部。区域太小可能切掉字幕，太大则包含较多无关画面。": [
+  "enhancements.js:25"
+ ],
+ "生成字幕长图时每隔几秒截取字幕区域。间隔越大越省图，也越可能漏掉短暂字幕。它不会对每个视频帧都进行文字识别。": [
+  "enhancements.js:26"
+ ],
+ "字幕长图最多拼接多少条字幕区域；超过后不再追加。不是分镜拼图的画面数量上限；全片文字建议使用 AI 阅读包的画面文字扫描。": [
+  "enhancements.js:27"
+ ],
+ "开启后另外生成“一起上传给AI”文件夹：完整台词只写一次、编号画面和必要细节一起提供。原始索引、日志及额外素材留在文件夹外。关闭则沿用旧版导出结构。": [
+  "enhancements.js:28"
+ ],
+ "按待处理列表顺序把全部视频的完整内容汇总到一个联合 AI 资料包，保留视频标题、各自原片时间和联合时间轴。只要上传联合包的“一起上传给AI”内所有文件；不会合成新 MP4。": [
+  "enhancements.js:29"
+ ],
+ "在完整画面上用本地 OCR 读取字幕、PPT、价格、表格等文字。与口述台词并列保留。数字和专有名词可能识别有误；细字或低置信度会附必要细节图。关闭时仍保留画面供 AI 阅读。": [
+  "enhancements.js:30"
+ ],
+ "平衡加速最多用两条计算线程，保守模式用一条；均为单任务处理，保留全部已采样画面和文字，识别缓存最多占用 8 MiB。旧任务修改后重新生成也可复用完全相同画面的文字结果。": [
+  "enhancements.js:31"
+ ],
+ "画面有变化时额外采样；静态片段至少按这个间隔检查。1 秒较均衡，0.1 秒更密更慢。静态采样仍可能遗漏非常短暂的文字/动作；不能保证逐帧无损。": [
+  "enhancements.js:32"
+ ],
+ "只生成分批上传说明，不会删除或省略超过数量的文件。例如每批 10 个，需要把全部批次都传完再让 AI 汇总。": [
+  "enhancements.js:33"
+ ],
+ "按规则导出单独的画面图片，便于编辑、检查和进一步处理。不会因此自动生成拼图。": [
+  "enhancements.js:34"
+ ],
+ "另存可播放的音轨文件。仅选音轨时不抽帧，也不做语音识别。原视频没有声音会明确提示。": [
+  "enhancements.js:35"
+ ],
+ "将多个按时间排序的画面排在一张图片里，减少 AI 输入图片次数。每张画面数量可在上方自定义。小字可能需要必要细节图。": [
+  "enhancements.js:36"
+ ],
+ "保存现成字幕或语音识别得到的文字，保留原视频时间及分段内时间。关闭语音识别且无现成字幕时可能无法生成台词。": [
+  "enhancements.js:37"
+ ],
+ "按下方分段秒数重新编码输出 MP4 小视频，保留最后不足一段的部分。会增加新的视频文件，但不会修改导入的原视频。": [
+  "enhancements.js:38"
+ ],
+ "附带供 AI 理解画面、时间和台词的索引。开启 AI 阅读包后，另外生成必须一起上传的内容。单纯素材导出可关闭此项。": [
+  "enhancements.js:39"
+ ],
+ "另外生成 ZIP。新 AI 阅读包只打包必须上传的内容，原始索引、额外音轨和备查图片不混入 ZIP。": [
+  "enhancements.js:40"
+ ],
+ "只去重导出的单帧图片，不删除原始输入，不去掉整张拼图，不改变台词时间轴。按视频、按时间段独立比较。": [
+  "enhancements.js:41"
+ ],
+ "完全相同按像素内容比较。相似模式的阈值越大越容易判为重复：保守 4、适中 8、宽松 12、自定义 0–16。过大可能合并字幕或细节变化。": [
+  "enhancements.js:42"
+ ],
+ "按指定时间边界整理素材，或者生成分段小视频；最后不足一段的尾部保留。仅勾选整理不产生新 MP4。": [
+  "enhancements.js:43"
+ ],
+ "每段持续多少秒，例如 10 就是 0–10、10–20……。各类素材共用分段边界，原视频不会被剪坏。": [
+  "enhancements.js:44"
+ ],
+ "开启后为每个片段建立独立素材子文件夹；关闭则将片段编号放入文件名，仍保留时间分界。": [
+  "enhancements.js:45"
+ ],
+ "每隔几秒：适合快速看剧情；每秒几张：适合动作或口播；每隔 N 帧：按帧精确取样；每一帧：最完整但图片最多、最占空间。": [
+  "enhancements.js:46"
+ ],
+ "配合左边的抽帧方式填写：秒表示每几秒一张，fps 表示每秒几张，帧表示每几帧一张。数量越大，图片越密。": [
+  "enhancements.js:47"
+ ],
+ "从视频第几秒开始抽帧；0 表示从开头。只影响抽帧，不改变原视频。": [
+  "enhancements.js:48"
+ ],
+ "从起始秒数往后截取多长；0 表示一直到视频结束。不是输出视频的时长。": [
+  "enhancements.js:49"
+ ],
+ "这次最多导出多少张图片，达到上限就停止；不会删除已下载的视频。": [
+  "enhancements.js:50"
+ ],
+ "抽帧时请求的画面高度上限；1080p 更清楚但更慢，720p 更省时间，原始最高画质取平台能给的最好版本。": [
+  "enhancements.js:51"
+ ],
+ "抽帧时另外保存一条音轨，方便之后做语音识别或给 AI 听口播；不需要声音可以关闭。": [
+  "enhancements.js:52"
+ ],
+ "博主主页：按主页作品列表读取；我的喜欢/收藏：读取账号里的对应列表；关键词搜索：按关键词找视频。抖音的喜欢和收藏可以留空目标。": [
+  "enhancements.js:53"
+ ],
+ "这一次最多读取多少条视频清单；不是下载数量，下载前还能再勾选。": [
+  "enhancements.js:54"
+ ],
+ "直接下载只保存视频和字幕；生成 AI 包会另外整理分镜、台词和资料；合并成一份适合一次分析多集。": [
+  "enhancements.js:55"
+ ],
+ "只处理上次清单之后新增的视频，适合追更；第一次运行会先记录当前清单，不会把旧视频全下一遍。": [
+  "enhancements.js:56"
+ ],
+ "保留原视频到每期的“附加素材”；关闭可以省空间，但以后不能再从原片重新抽帧。": [
+  "enhancements.js:57"
+ ],
+ "软件按这个颜色在每张截图里重新找字幕区域；白色、黄色、绿色最常见。颜色选错会找不到字幕。": [
+  "enhancements.js:58"
+ ],
+ "画框的默认形状：横条适合底部单行字幕，矩形适合两行，方块适合竖排或角标，整幅宽适合铺满屏幕的字幕。": [
+  "enhancements.js:59"
+ ],
+ "手动画框的宽度，按画面宽度百分比计算；100% 就是整幅宽。": [
+  "enhancements.js:60"
+ ],
+ "手动画框的高度，按画面高度百分比计算；太小会切掉字，太大会带进无关画面。": [
+  "enhancements.js:61"
+ ],
+ "从视频第几秒开始截图；0 表示从开头。": [
+  "enhancements.js:62"
+ ],
+ "从起始时间往后截取多长；0 表示一直到片尾。": [
+  "enhancements.js:63"
+ ],
+ "每隔几秒截一张字幕区域；间隔越大越省图，也越容易漏掉短暂字幕。": [
+  "enhancements.js:64"
+ ],
+ "这次最多拼多少条字幕；达到上限就停止，不是全片完整转写。": [
+  "enhancements.js:65"
+ ],
+ "自动会按电脑性能选择；低占用更慢但不容易卡；高性能更快，可能占用更多 CPU。": [
+  "enhancements.js:66"
+ ],
+ "电脑录制最稳；手机录制需要手机伴侣在线，手机会收到通知后录；开播时问我则每次弹选择。": [
+  "enhancements.js:67"
+ ],
+ "原画优先保留最高清晰度但更占空间；高清/标清优先在网络不稳定时更稳。": [
+  "enhancements.js:68"
+ ],
+ "同时最多录几路直播；数值越高越吃带宽和磁盘，普通电脑建议 2–8 路。": [
+  "enhancements.js:69"
+ ],
+ "开启后电脑检测到开播就自动录；关闭仍可在主播卡片上手动点“开始录制”。": [
+  "enhancements.js:70"
+ ],
+ "只在设定的星期和时间段内监控；结束时间早于开始时间表示跨午夜。电脑休眠时无法录制。": [
+  "enhancements.js:71"
+ ],
+ "定时监控的开始时间，北京时间；和结束时间相同表示全天。": [
+  "enhancements.js:72"
+ ],
+ "定时监控的结束时间；早于开始时间表示跨到第二天。": [
+  "enhancements.js:73"
+ ],
+ "开播后提前多少分钟提醒你准备提问；只发电脑通知，不会自动发消息。": [
+  "enhancements.js:74"
+ ],
+ "两次提醒之间隔多少分钟；0 表示只提醒一次。": [
+  "enhancements.js:75"
+ ],
+ "日常分析平衡图片数量和细节；快速概览图更少；看清细节图更多、更大，处理也更慢。": [
+  "enhancements.js:76"
+ ],
+ "自动优先用现成字幕，没有字幕时做语音识别；只用字幕不跑语音；关闭则不生成口述文字。": [
+  "enhancements.js:77"
+ ],
+ "已经有 SRT/VTT/JSON 字幕时填完整路径，可跳过语音识别；文件时间要和视频对得上。": [
+  "enhancements.js:78"
+ ],
+ "只分析从第几秒开始的片段；0 表示从片头。": [
+  "enhancements.js:79"
+ ],
+ "从起始时间往后分析多长；0 表示到片尾。不是导出视频的时长。": [
+  "enhancements.js:80"
+ ],
+ "调整此功能的处理参数。": [
+  "enhancements.js:90"
+ ],
+ "每张拼图最多画面<input id=\"analysisCellsPerSheet\" type=\"number\" value=\"0\" min=\"0\" max=\"10000\" step=\"1\"><small>填写 1、4、9 等整数；0 自动。超出会另起一张，最后一张允许不足。</small>": [
+  "enhancements.js:110"
+ ],
+ "上移视频": [
+  "enhancements.js:118"
+ ],
+ "下移视频": [
+  "enhancements.js:118"
+ ],
+ "<input type=\"checkbox\" id=\"replaceGeneratedMaterials\">覆盖本任务上次生成的素材文件夹（原始视频保留）": [
+  "enhancements.js:119"
+ ],
+ "可先修改分镜参数，再重新生成。覆盖仅在旧目录没有移动、修改或新增文件时执行；否则另存并保留旧结果。": [
+  "enhancements.js:120"
+ ],
+ "可修改分镜参数后重新生成；覆盖仅在旧目录未移动或修改时执行。": [
+  "enhancements.js:124"
+ ],
+ "按此流程的原参数重新生成所选内容；覆盖前会核对旧素材。": [
+  "enhancements.js:124"
+ ],
+ "<summary>修改分镜参数后重新生成</summary><div data-regeneration-fields></div>": [
+  "enhancements.js:126"
+ ],
+ "选择台词来源：自动优先字幕，没有时使用语音识别；只用字幕不会识别语音；关闭则不生成口述文本。": [
+  "enhancements.js:127"
+ ],
+ "\\n\\n跳过：\\n": [
+  "enhancements.js:136"
+ ],
+ "旧素材已被重新生成替换": [
+  "enhancements.js:139"
+ ],
+ "历史素材已清理": [
+  "enhancements.js:139"
+ ],
+ "清理替换前的旧版备份": [
+  "enhancements.js:139"
+ ],
+ "清理历史素材": [
+  "enhancements.js:139"
+ ]
+}

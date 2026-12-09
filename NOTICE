@@ -36,4 +36,11 @@ and Tencent/ncnn. Their own copyrights and licenses apply. UI labels
 "Video Model 1-6" are display aliases only; actual upstream names and licenses
 are listed in THIRD_PARTY_NOTICES.md.
 
+DLSS 5 lab entries:
+The "DLSS 5 lab" page only stores local paths and launches third-party
+programs. Veyra-NRVideo (GPL-3.0) and NeuralScreen (PolyForm Strict 1.0.0,
+non-commercial) are NOT bundled, copied, or relicensed by VideoDesk. Their
+programs, models, DLLs and NVIDIA runtimes remain under their own terms.
+VideoDesk does not provide or redistribute those components.
+
 See THIRD_PARTY_NOTICES.md for dependency and model attribution.

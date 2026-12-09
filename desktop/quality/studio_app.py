@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import json
+import copy
 import time
 import shutil
 import hashlib
@@ -30,7 +31,7 @@ except Exception:
 from PIL import Image, ImageOps, ImageSequence, ImageChops, ImageFilter, ImageCms
 import io
 
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QRect, QPoint, QCoreApplication
+from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QRect, QPoint, QCoreApplication, QUrl
 from PySide6.QtGui import (
     QPixmap, QIcon, QColor, QPainter, QPen, QDesktopServices, QAction, QFont, QImage
 )
@@ -44,8 +45,8 @@ from PySide6.QtWidgets import (
     QScrollArea, QGridLayout, QToolButton, QFontComboBox, QSizePolicy, QFrame
 )
 
-APP_NAME = "AI 画质工作台"
-APP_VERSION = "3.2.0"
+APP_NAME = "LumaDesk Enhance"
+APP_VERSION = "3.3.0"
 
 # 桌面壳可以注入一个通用的图片/视频/音频预览器；独立运行时退回系统播放器。
 PREVIEW_FN = None
@@ -54,6 +55,7 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".jfif",
              ".psd", ".avif", ".heic", ".heif"}
 ANIM_EXT = {".gif", ".apng", ".webp"}
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".wmv", ".flv", ".m4v", ".mpg", ".mpeg", ".ts", ".3gp"}
+AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wma"}
 GIF_EXT = {".gif", ".apng"}
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -276,6 +278,7 @@ ENGINES = Path(os.getenv("QUALITY_ENGINES") or (app_dir() / "engines"))
 FFMPEG = Path(os.getenv("QUALITY_FFMPEG") or (ENGINES / "ffmpeg" / "ffmpeg.exe"))
 CFG_DIR = Path(os.getenv("QUALITY_CFG_DIR") or (app_dir() / ".local" / "quality-studio"))
 CFG_FILE = CFG_DIR / "config.json"
+ACTIVE_JOB_FILE = CFG_DIR / "active_jobs.json"
 
 
 def _migrate_legacy_cfg():
@@ -296,6 +299,11 @@ _migrate_legacy_cfg()
 DEFAULT_CFG = {
     "gpu": "0",
     "tile": "0",
+    "engine": "Real-ESRGAN",
+    "model": "auto",
+    "scale": 2,
+    "noise": 0,
+    "style": "自动（按引擎）",
     "tta": False,
     "threads": "1:2:2",
     "outdir": str(Path.home() / "AI画质输出"),
@@ -334,8 +342,8 @@ DEFAULT_CFG = {
     "no_upscale": False,
     "container": "mp4",
     "vfmt": "settings",
-    "encoder": "libx264",
-    "venc_platform": "software",
+    "encoder": "auto",
+    "venc_platform": "auto",
     "venc_codec": "h264",
     "bit_depth": 8,
     "tune": "none",
@@ -377,7 +385,9 @@ DEFAULT_CFG = {
     "win_w": 1400,
     "win_h": 900,
     "tray": False,
-    "auto_restore_queue": False,
+    "auto_restore_queue": True,
+    "auto_resume_active": True,
+    "param_memory": "remember",
     "batch_threads": 8,
     "auto_clear": False,
     "auto_skip": False,
@@ -402,7 +412,30 @@ DEFAULT_CFG = {
     "watch_enabled_video": False,
     "watch_dir_interp": "",
     "watch_enabled_interp": False,
+    # 第三方 DLSS 5 实验入口：只记录用户本机 exe 路径，不随LumaDesk打包。
+    "dlss_veyra_exe": "",
+    "dlss_neuralscreen_exe": "",
 }
+
+# “每次恢复作者默认”只重置画质处理参数；输出目录、主题、托盘、窗口大小等
+# 个人偏好不在重置范围，否则每次启动都要重新设置。
+QUALITY_DEFAULT_KEYS = [
+    "gpu", "tile", "tta", "threads", "crf", "vbitrate", "quality_mode",
+    "engine", "model", "scale", "noise", "style",
+    "anime_proc", "preserve", "rename_prefix", "rename_suffix", "rename_index",
+    "index_start", "fmt", "quality", "keep_icc", "convert_srgb", "alpha_clarity",
+    "skip_small_px", "exif_rotate", "keep_alpha", "pre_downscale", "pre_downscale_px",
+    "custom_res", "cust_w", "cust_h", "keep_aspect", "no_upscale", "container",
+    "vfmt", "encoder", "venc_platform", "venc_codec", "bit_depth", "tune", "preset",
+    "audio_codec", "audio_bitrate", "keep_subs", "keep_chapters", "gop", "bframes",
+    "speed_boost", "hwdec", "deinterlace", "pix_fmt", "color_range", "colorspace",
+    "color_transfer", "color_primaries", "color_auto", "extra_args", "turbo",
+    "segment", "reduce_fps", "gif_format", "gif_loop", "gif_colors", "gif_dither",
+    "gif_quality", "gif_optimize", "gif_alpha", "gif_loop_optimize", "smart_dedupe",
+    "scene_protect", "scene_threshold", "audio_denoise", "syncgap", "upscale",
+    "interp", "interp_engine", "interp_model", "interp_scale", "target_fps",
+    "trim_start", "trim_end", "reprocess",
+]
 
 
 # ---------------------------------------------------------------- 引擎定义
@@ -505,21 +538,73 @@ ENGINE_SPEC = {
 INTERP_SPEC = {
     "RIFE": {
         "exe": "rife/rife-ncnn-vulkan.exe",
-        "models": [("rife-v4.6", "Video Model 1 · 通用（推荐）"), ("rife-anime", "Video Model 2 · 动漫")],
+        "models": [("rife-v4.6", "RIFE v4.6｜真人/剧集首选"), ("rife-anime", "RIFE Anime｜动漫/线条更干净")],
     },
     "IFRNet": {
         "exe": "ifrnet/ifrnet-ncnn-vulkan.exe",
-        "models": [("IFRNet_Vimeo90K", "Video Model 3 · 通用"), ("IFRNet_GoPro", "Video Model 4 · 运动")],
+        "models": [("IFRNet_Vimeo90K", "IFRNet Vimeo｜实拍通用备选"), ("IFRNet_GoPro", "IFRNet GoPro｜运动/体育镜头")],
     },
     "CAIN": {
         "exe": "cain/cain-ncnn-vulkan.exe",
-        "models": [("cain", "Video Model 5 · 快速/低配")],
+        "models": [("cain", "CAIN｜低配/速度最快")],
     },
     "DAIN": {
         "exe": "dain/dain-ncnn-vulkan.exe",
-        "models": [("best", "Video Model 6 · 高质慢速")],
+        "models": [("best", "DAIN｜高质但很慢")],
     },
 }
+
+# “自动”不是猜一个随机模型，而是每个引擎先给一个最稳的默认；如果画风选了
+# 动漫/文字/老照片，再换成对应专场。用户仍可随时改回手动模型。
+AUTO_MODEL = {
+    "Real-ESRGAN": "realesrgan-x4plus",
+    "Real-CUGAN": "models-se",
+    "waifu2x": "models-cunet",
+    "SRMD": "models-srmd",
+    "RealSR": "models-DF2K",
+    "Anime4K": "acnet-legacy-gan",
+    "waifu2x-converter": "models_rgb",
+    "waifu2x-caffe": "upconv_7_photo",
+}
+
+AUTO_INTERP_MODEL = {
+    "RIFE": "rife-v4.6",
+    "IFRNet": "IFRNet_Vimeo90K",
+    "CAIN": "cain",
+    "DAIN": "best",
+}
+
+
+def style_is_anime(style: str) -> bool:
+    text = str(style or "").lower()
+    return any(word in text for word in ("动漫", "二次元", "线稿", "插画", "anime", "番剧"))
+
+
+def resolve_auto_model(engine: str, style: str = "", mode: str = "image", source: str = "") -> str:
+    """把“自动”落成一个真实模型名；不根据单个文件乱变，保证同一批参数一致。"""
+    eng = str(engine or "Real-ESRGAN")
+    if eng == "Real-ESRGAN":
+        if style_is_anime(style):
+            return "realesr-animevideov3" if mode in ("gif", "video") else "realesrgan-x4plus-anime"
+        if "文字" in str(style) or "截图" in str(style):
+            return "realesrgan-x4plus"
+    if eng == "Real-CUGAN":
+        if style_is_anime(style):
+            return "models-se"
+        return "models-se"
+    if eng == "waifu2x" and style_is_anime(style):
+        return "models-upconv_7_anime_style_art_rgb"
+    if eng == "RealSR" and ("jpeg" in str(source).lower() or "微信" in str(style)):
+        return "models-DF2K_JPEG"
+    return AUTO_MODEL.get(eng, (ENGINE_SPEC.get(eng, {}).get("models") or [("", "")])[0][0])
+
+
+def resolve_auto_interp_model(engine: str, style: str = "") -> str:
+    eng = str(engine or "RIFE")
+    if eng == "RIFE" and style_is_anime(style):
+        return "rife-anime"
+    return AUTO_INTERP_MODEL.get(eng, (INTERP_SPEC.get(eng, {}).get("models") or [("", "")])[0][0])
+
 
 # 人话版引擎/模型说明。只描述这台机器上已经能离线跑的模型，不虚构新算法。
 ENGINE_GUIDE = {
@@ -671,6 +756,27 @@ _GENERIC_MODEL_GUIDE = (
 )
 
 
+def fill_engine_combo(combo: QComboBox, spec: dict, guide: dict):
+    """下拉框直接显示“引擎名｜用途”，悬停再给完整白话说明。"""
+    for name in spec:
+        short, detail = guide.get(name, ("", "适合当前素材"))
+        combo.addItem(f"{name}｜{short}" if short else name, name)
+        combo.setItemData(
+            combo.count() - 1,
+            f"{short}：{detail}" if short else detail,
+            Qt.ToolTipRole,
+        )
+
+
+def model_item_tip(engine: str, model: str) -> str:
+    if str(model) == "auto":
+        return ("自动选择：按当前引擎、画风和素材类型挑一个稳妥模型；"
+                "不用记模型名，想自己指定时再展开下拉。")
+    stars, title, fit, avoid, speed = MODEL_GUIDE.get(
+        (engine, model), _GENERIC_MODEL_GUIDE)
+    return f"{stars} {title}\n适合：{fit}\n不建议：{avoid}\n速度：{speed}"
+
+
 def model_guide_html(engine: str, model: str) -> str:
     stars, title, fit, avoid, speed = MODEL_GUIDE.get(
         (engine, model), _GENERIC_MODEL_GUIDE)
@@ -703,12 +809,23 @@ def make_guide_label() -> QLabel:
 
 
 def load_cfg() -> dict:
-    cfg = dict(DEFAULT_CFG)
+    cfg = copy.deepcopy(DEFAULT_CFG)
+    raw = {}
     try:
         if CFG_FILE.exists():
-            cfg.update(json.loads(CFG_FILE.read_text(encoding="utf-8")))
+            raw = json.loads(CFG_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                cfg.update(raw)
     except Exception:
         pass
+    # 老配置里编码平台被写死成 software；首次升级时迁回自动。
+    if not raw.get("param_memory") and str(cfg.get("venc_platform", "")).lower() == "software":
+        cfg["venc_platform"] = "auto"
+    # “每次作者默认”：只重置画质参数，不动输出目录/主题/窗口/托盘等偏好。
+    if cfg.get("param_memory") == "default":
+        for key in QUALITY_DEFAULT_KEYS:
+            if key in DEFAULT_CFG:
+                cfg[key] = copy.deepcopy(DEFAULT_CFG[key])
     return cfg
 
 
@@ -716,6 +833,25 @@ def save_cfg(cfg: dict):
     try:
         CFG_DIR.mkdir(parents=True, exist_ok=True)
         CFG_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def read_active_jobs() -> dict:
+    try:
+        data = json.loads(ACTIVE_JOB_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def write_active_jobs(data: dict):
+    """原子写，避免关机/崩溃时留下半个 JSON。"""
+    try:
+        CFG_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = ACTIVE_JOB_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, ACTIVE_JOB_FILE)
     except Exception:
         pass
 
@@ -866,8 +1002,17 @@ class Worker(QThread):
         super().__init__()
         self.jobs = jobs
         self.mode = mode
-        self.cfg = cfg
-        self.outdir = outdir
+        # 任务参数在点击“开始”时冻结，后面改设置/控件不会污染正在跑的任务。
+        self.cfg = copy.deepcopy(cfg)
+        # 恢复旧任务或外部调用可能带着“自动”占位，进 Worker 前必须落成真实模型。
+        if str(self.cfg.get("model") or "") == "auto":
+            self.cfg["model"] = resolve_auto_model(
+                str(self.cfg.get("engine") or "Real-ESRGAN"),
+                str(self.cfg.get("style") or ""), mode, str(jobs[0].path if jobs else ""))
+        if str(self.cfg.get("interp_model") or "") == "auto":
+            self.cfg["interp_model"] = resolve_auto_interp_model(
+                str(self.cfg.get("interp_engine") or "RIFE"), str(self.cfg.get("style") or ""))
+        self.outdir = Path(outdir)
         self._cancel = False
         self._proc = None
         self._pause = threading.Event()
@@ -2295,8 +2440,16 @@ class AnalyzeDialog(QDialog):
         lay.addLayout(btns)
 
     def _browse(self):
-        p, _ = QFileDialog.getOpenFileName(self, "选择要分析的素材", "",
-                                           "媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.avif *.gif *.apng *.mp4 *.mkv *.mov *.webm *.avi *.flv *.ts);;所有文件 (*.*)")
+        title = "选择要分析的素材"
+        media_filter = ("媒体文件 (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.avif *.gif *.apng "
+                        "*.mp4 *.mkv *.mov *.webm *.avi *.flv *.ts);;所有文件 (*.*)")
+        try:
+            from desktop import i18n
+            title = i18n.t(title)
+            media_filter = i18n.t(media_filter)
+        except Exception:
+            pass
+        p, _ = QFileDialog.getOpenFileName(self, title, "", media_filter)
         if p:
             self.path_edit.setText(p)
 
@@ -2460,17 +2613,27 @@ class SettingsDialog(QDialog):
         self.log_file = self._check("把日志写入文件", "log_file")
         self.remember_size = self._check("记住窗口大小", "remember_size")
         self.tray = self._check("关闭时最小化到托盘", "tray")
-        self.restore_queue = self._check("启动时恢复上次文件队列", "auto_restore_queue")
+        self.restore_queue = self._check("启动时恢复上次文件列表（含完成状态）", "auto_restore_queue")
+        self.auto_resume = self._check("关闭后保留未完成任务，下次启动自动继续", "auto_resume_active")
         self.reprocess = self._check("重新处理已完成的项目", "reprocess")
         self.auto_clear = self._check("全部成功后自动清空列表", "auto_clear")
+        self.param_memory = self._combo(
+            [("沿用上次选择（推荐）", "remember"), ("每次恢复作者默认（画质参数）", "default")],
+            "param_memory", "remember")
+        self.param_memory.setToolTip(
+            "沿用上次选择：编码平台、输出格式、插帧等画质参数保持上次的选法。\n"
+            "每次恢复作者默认：启动时把画质参数重置为作者默认（编码平台=自动），"
+            "但不会改输出目录、主题、托盘和窗口大小。"
+        )
         self.font_family = QFontComboBox()
         self.font_family.setCurrentFont(QFont(str(self.cfg.get("font_family", "Microsoft YaHei UI"))))
         for x in (self.open_after, self.shutdown_after, self.finish_sound, self.summary_popup,
                   self.skip_failed, self.overwrite, self.delete_source, self.replace_original,
-                  self.log_file, self.remember_size, self.tray, self.restore_queue, self.reprocess,
-                  self.auto_clear):
+                  self.log_file, self.remember_size, self.tray, self.restore_queue,
+                  self.auto_resume, self.reprocess, self.auto_clear):
             form.addRow("", x)
         form.addRow("失败重试", self.retry)
+        form.addRow("参数记忆", self.param_memory)
         form.addRow("主题", self.theme)
         form.addRow("全局字号", self.font_size)
         form.addRow("界面字体", self.font_family)
@@ -2505,7 +2668,7 @@ class SettingsDialog(QDialog):
     def _tab_video(self):
         w, form = self._form_tab()
         self.container = self._combo([("MP4", "mp4"), ("MKV", "mkv"), ("MOV", "mov"), ("WEBM", "webm")], "container", "mp4")
-        self.venc_platform = self._combo(ENC_PLATFORM_ITEMS, "venc_platform", "software")
+        self.venc_platform = self._combo(ENC_PLATFORM_ITEMS, "venc_platform", "auto")
         self.venc_codec = self._combo(ENC_CODEC_ITEMS, "venc_codec", "h264")
         self.encoder = self._combo([
             ("自动（按平台选择）", "auto"),
@@ -2686,10 +2849,14 @@ class SettingsDialog(QDialog):
         b3.clicked.connect(self._import_preset)
         b4 = QPushButton("恢复默认设置")
         b4.clicked.connect(self._reset)
+        b5 = QPushButton("压缩 / 模糊 图片·视频·音频")
+        b5.clicked.connect(self._open_media_tools)
+        b5.setToolTip("批量压缩体积，或对图片/视频做整张高斯模糊；输出到单独目录，不改原文件。")
         row1 = QHBoxLayout(); row1.addWidget(b1); row1.addWidget(b2)
         row2 = QHBoxLayout(); row2.addWidget(b3); row2.addWidget(b4)
         form.addRow("", row1)
         form.addRow("", row2)
+        form.addRow("", b5)
         about = QLabel(
             f"<b>{APP_NAME} v{APP_VERSION}</b><br>"
             "完全本地运行，没有任何会员限制。<br>"
@@ -2703,6 +2870,10 @@ class SettingsDialog(QDialog):
         return w
 
     # ---------- 按钮 ----------
+    def _open_media_tools(self):
+        dlg = MediaToolsDialog(self, self.cfg)
+        dlg.exec()
+
     def _benchmark(self):
         dlg = BenchmarkDialog(self)
         dlg.exec()
@@ -2753,6 +2924,7 @@ class SettingsDialog(QDialog):
             ("delete_source", self.delete_source), ("replace_original", self.replace_original),
             ("log_file", self.log_file), ("remember_size", self.remember_size),
             ("tray", self.tray), ("auto_restore_queue", self.restore_queue),
+            ("auto_resume_active", self.auto_resume),
             ("keep_icc", self.keep_icc), ("convert_srgb", self.convert_srgb),
             ("alpha_clarity", self.alpha_clarity),
             ("exif_rotate", self.exif_rotate),
@@ -2767,6 +2939,7 @@ class SettingsDialog(QDialog):
         ]:
             self.cfg[key] = w.isChecked()
         self.cfg["retry"] = self.retry.value()
+        self.cfg["param_memory"] = self.param_memory.currentData() or "remember"
         self.cfg["theme"] = self.theme.currentData()
         self.cfg["font_size"] = self.font_size.value()
         self.cfg["font_family"] = self.font_family.currentFont().family()
@@ -2853,6 +3026,366 @@ class BenchmarkDialog(QDialog):
         btn.clicked.connect(run)
 
 
+# ---------------------------------------------------------------- 压缩 / 模糊
+MEDIA_FILTER = (
+    "支持的文件|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.avif;*.heic;*.heif;"
+    "*.mp4;*.mov;*.mkv;*.avi;*.webm;*.flv;*.m4v;*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.opus|"
+    "图片|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.avif;*.heic;*.heif|"
+    "视频|*.mp4;*.mov;*.mkv;*.avi;*.webm;*.flv;*.m4v|"
+    "音频|*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.opus|所有文件|*.*"
+)
+
+
+def media_kind(path: Path) -> str:
+    ext = path.suffix.lower()
+    if ext in IMAGE_EXT:
+        return "image"
+    if ext in VIDEO_EXT:
+        return "video"
+    if ext in AUDIO_EXT:
+        return "audio"
+    return ""
+
+
+def media_output_path(src: Path, outdir: Path, suffix: str, ext: str | None = None) -> Path:
+    outdir.mkdir(parents=True, exist_ok=True)
+    target = outdir / f"{src.stem}{suffix}{ext or src.suffix}"
+    if not target.exists():
+        return target
+    for n in range(2, 1000):
+        candidate = outdir / f"{src.stem}{suffix}_{n}{ext or src.suffix}"
+        if not candidate.exists():
+            return candidate
+    return outdir / f"{src.stem}{suffix}_{int(time.time())}{ext or src.suffix}"
+
+
+def _ffmpeg_media(args: list[str], cancel=lambda: False):
+    if not FFMPEG.exists():
+        raise RuntimeError(f"找不到 FFmpeg：{FFMPEG}")
+    proc = subprocess.Popen(
+        [str(FFMPEG), "-hide_banner", "-y", "-loglevel", "error", *args],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        creationflags=CREATE_NO_WINDOW,
+    )
+    try:
+        while proc.poll() is None:
+            if cancel():
+                proc.kill()
+                raise Cancelled()
+            time.sleep(0.12)
+        _, err = proc.communicate(timeout=2)
+    except Exception:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        raise
+    if proc.returncode:
+        raise RuntimeError((err or "FFmpeg 处理失败").strip()[-900:])
+
+
+def compress_blur_image(src: Path, target: Path, options: dict) -> None:
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im)
+        if options.get("compress"):
+            max_edge = int(options.get("max_edge") or 0)
+            if max_edge and max(im.size) > max_edge:
+                im.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+        if options.get("blur"):
+            im = im.filter(ImageFilter.GaussianBlur(float(options.get("blur_radius") or 8)))
+        fmt = str(options.get("image_format") or "auto")
+        if fmt == "auto":
+            fmt = "webp" if (im.mode in ("RGBA", "LA") or "transparency" in im.info) else "jpg"
+        if fmt == "jpg" and im.mode not in ("RGB", "L"):
+            rgba = im.convert("RGBA")
+            bg = Image.new("RGB", rgba.size, "white")
+            bg.paste(rgba, mask=rgba.getchannel("A"))
+            im = bg
+        if fmt == "jpg":
+            im.convert("RGB").save(target, "JPEG", quality=int(options.get("image_quality", 82)), optimize=True)
+        elif fmt == "webp":
+            im.save(target, "WEBP", quality=int(options.get("image_quality", 82)), method=6)
+        else:
+            im.save(target, "PNG", optimize=True)
+
+
+def compress_blur_video(src: Path, target: Path, options: dict, cancel=lambda: False) -> None:
+    filters = []
+    height = int(options.get("video_height") or 0)
+    if height:
+        filters.append(f"scale=-2:{height}")
+    if options.get("blur"):
+        filters.append(f"gblur=sigma={float(options.get('blur_radius') or 8):g}")
+    args = ["-i", str(src)]
+    if filters:
+        args += ["-vf", ",".join(filters)]
+    args += ["-c:v", "libx264", "-preset", "medium", "-crf", str(int(options.get("video_crf", 26))),
+             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", str(options.get("audio_bitrate", "128k")),
+             "-movflags", "+faststart", str(target)]
+    _ffmpeg_media(args, cancel)
+
+
+def compress_audio(src: Path, target: Path, options: dict, cancel=lambda: False) -> None:
+    if src.suffix.lower() == ".mp3":
+        args = ["-i", str(src), "-vn", "-c:a", "libmp3lame", "-b:a", str(options.get("audio_bitrate", "128k")), str(target)]
+    else:
+        args = ["-i", str(src), "-vn", "-c:a", "aac", "-b:a", str(options.get("audio_bitrate", "128k")), str(target)]
+    _ffmpeg_media(args, cancel)
+
+
+class MediaToolsWorker(QThread):
+    sig_item = Signal(int, str, str)
+    sig_log = Signal(str)
+    sig_done = Signal(bool, int, int)
+
+    def __init__(self, files, options, outdir, parent=None):
+        super().__init__(parent)
+        self.files = list(files)
+        self.options = dict(options)
+        self.outdir = Path(outdir)
+        self._cancel = False
+
+    def cancel(self):
+        self._cancel = True
+
+    def run(self):
+        ok = failed = 0
+        for row, src in enumerate(self.files):
+            if self._cancel:
+                break
+            src = Path(src)
+            kind = media_kind(src)
+            self.sig_item.emit(row, "处理中", "")
+            try:
+                if kind == "image":
+                    if self.options.get("compress"):
+                        ext = ".webp" if str(self.options.get("image_format")) == "webp" else ".jpg" if str(self.options.get("image_format")) in ("jpg", "auto") else ".png"
+                    elif self.options.get("blur"):
+                        ext = ".png"
+                    else:
+                        ext = src.suffix
+                    suffix = "_压缩模糊" if self.options.get("compress") and self.options.get("blur") else "_模糊" if self.options.get("blur") else "_压缩"
+                    target = media_output_path(src, self.outdir, suffix, ext)
+                    compress_blur_image(src, target, self.options)
+                elif kind == "video":
+                    if not self.options.get("compress") and not self.options.get("blur"):
+                        raise ValueError("视频没有选择压缩或模糊")
+                    suffix = "_压缩模糊" if self.options.get("compress") and self.options.get("blur") else "_模糊" if self.options.get("blur") else "_压缩"
+                    target = media_output_path(src, self.outdir, suffix, ".mp4")
+                    compress_blur_video(src, target, self.options, lambda: self._cancel)
+                elif kind == "audio":
+                    if not self.options.get("compress"):
+                        raise ValueError("音频只能压缩，不能模糊")
+                    target = media_output_path(src, self.outdir, "_压缩", ".mp3" if src.suffix.lower() == ".mp3" else ".m4a")
+                    compress_audio(src, target, self.options, lambda: self._cancel)
+                else:
+                    raise ValueError("不支持的文件类型")
+                ok += 1
+                self.sig_item.emit(row, "完成", str(target))
+                self.sig_log.emit(f"完成：{src.name} → {target.name}")
+            except Cancelled:
+                self.sig_item.emit(row, "已取消", "")
+                break
+            except Exception as exc:
+                failed += 1
+                self.sig_item.emit(row, "失败", str(exc)[:260])
+                self.sig_log.emit(f"失败：{src.name} · {str(exc)[:300]}")
+        self.sig_done.emit(not self._cancel, ok, failed)
+
+
+class MediaToolsDialog(QDialog):
+    """图片、视频、音频的体积压缩与画面模糊，批量处理，独立于超分任务。"""
+
+    def __init__(self, parent=None, cfg=None):
+        super().__init__(parent)
+        self.setWindowTitle("压缩与模糊 · 图片 / 视频 / 音频")
+        self.resize(960, 720)
+        self.files = []
+        self.worker = None
+        self.cfg = dict(cfg or DEFAULT_CFG)
+        lay = QVBoxLayout(self)
+        intro = QLabel("压缩用于减小文件体积；模糊用于柔化整张图片或整段画面（音频只能压缩）。"
+                       "输出写到单独目录，不改原文件。")
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#8fa2b6;")
+        lay.addWidget(intro)
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["文件", "类型", "状态", "输出 / 说明"])
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        lay.addWidget(self.table, 1)
+        file_row = QHBoxLayout()
+        for text, fn in (("添加文件", self._add_files), ("移除选中", self._remove_selected), ("清空", self._clear_files)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            file_row.addWidget(b)
+        file_row.addStretch(1)
+        lay.addLayout(file_row)
+
+        box = QGroupBox("处理方式")
+        form = QFormLayout(box)
+        self.chk_compress = QCheckBox("压缩体积（图片 / 视频 / 音频）")
+        self.chk_compress.setChecked(True)
+        self.chk_blur = QCheckBox("画面模糊（仅图片 / 视频）")
+        self.chk_blur.setToolTip("整张图片或整段画面使用高斯模糊；不是局部打码。模糊程度在下方调节。")
+        form.addRow("", self.chk_compress)
+        form.addRow("", self.chk_blur)
+        self.img_fmt = QComboBox()
+        for label, val in (("自动（推荐）", "auto"), ("JPG（体积小）", "jpg"), ("WEBP（更小，支持透明）", "webp"), ("PNG（无损）", "png")):
+            self.img_fmt.addItem(label, val)
+        self.img_quality = QSpinBox(); self.img_quality.setRange(1, 100); self.img_quality.setValue(82)
+        self.img_quality.setToolTip("JPG/WEBP 的质量；越高越清晰、文件越大。")
+        self.max_edge = QSpinBox(); self.max_edge.setRange(0, 16384); self.max_edge.setValue(0); self.max_edge.setSuffix(" px")
+        self.max_edge.setToolTip("长边超过这个值时先缩小；0 表示不改变图片尺寸。")
+        form.addRow("图片格式", self.img_fmt)
+        form.addRow("图片质量", self.img_quality)
+        form.addRow("图片长边上限", self.max_edge)
+        self.video_crf = QSpinBox(); self.video_crf.setRange(14, 40); self.video_crf.setValue(26)
+        self.video_crf.setToolTip("视频 CRF：数值越小越清晰、文件越大；26 适合压缩分享，18 接近原画。")
+        self.video_height = QSpinBox(); self.video_height.setRange(0, 4320); self.video_height.setValue(0); self.video_height.setSuffix(" px")
+        self.video_height.setToolTip("输出高度；0 保持原分辨率，1080 适合大多数平台。")
+        form.addRow("视频 CRF", self.video_crf)
+        form.addRow("视频高度", self.video_height)
+        self.audio_bitrate = QComboBox()
+        for label, val in (("96 kbps（更小）", "96k"), ("128 kbps（标准）", "128k"), ("192 kbps（更好）", "192k"), ("256 kbps（高质）", "256k")):
+            self.audio_bitrate.addItem(label, val)
+        self.audio_bitrate.setCurrentIndex(1)
+        form.addRow("音频码率", self.audio_bitrate)
+        self.blur_radius = QDoubleSpinBox(); self.blur_radius.setRange(0.5, 50.0); self.blur_radius.setValue(8.0); self.blur_radius.setDecimals(1); self.blur_radius.setSuffix(" px")
+        self.blur_radius.setToolTip("模糊半径；8–15 适合柔化背景，20 以上会明显看不清细节。")
+        form.addRow("模糊程度", self.blur_radius)
+        lay.addWidget(box)
+
+        out_row = QHBoxLayout()
+        out_row.addWidget(QLabel("输出目录"))
+        self.outdir = QLineEdit(str(Path(self.cfg.get("outdir") or DEFAULT_CFG["outdir"]) / "压缩与模糊"))
+        out_row.addWidget(self.outdir, 1)
+        b = QPushButton("选择")
+        b.clicked.connect(self._pick_outdir)
+        out_row.addWidget(b)
+        lay.addLayout(out_row)
+
+        self.status = QLabel("尚未开始。")
+        self.status.setStyleSheet("color:#8fa2b6;")
+        lay.addWidget(self.status)
+        self.progress = QProgressBar(); self.progress.setRange(0, 100); self.progress.setValue(0)
+        lay.addWidget(self.progress)
+        self.log = QPlainTextEdit(); self.log.setReadOnly(True); self.log.setMaximumHeight(105)
+        lay.addWidget(self.log)
+        buttons = QHBoxLayout()
+        self.btn_start = QPushButton("开始处理")
+        self.btn_start.setObjectName("primary")
+        self.btn_start.clicked.connect(self._start)
+        self.btn_cancel = QPushButton("取消")
+        self.btn_cancel.setEnabled(False)
+        self.btn_cancel.clicked.connect(self._cancel)
+        bclose = QPushButton("关闭")
+        bclose.clicked.connect(self.close)
+        buttons.addStretch(1); buttons.addWidget(self.btn_start); buttons.addWidget(self.btn_cancel); buttons.addWidget(bclose)
+        lay.addLayout(buttons)
+
+    def _add_files(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, "选择要压缩或模糊的文件", "", MEDIA_FILTER)
+        added = 0
+        for value in paths:
+            p = Path(value)
+            if not media_kind(p):
+                self.log.appendPlainText(f"跳过不支持的文件：{p.name}")
+                continue
+            if str(p) in self.files:
+                continue
+            self.files.append(str(p)); row = self.table.rowCount(); self.table.insertRow(row)
+            self.table.setItem(row, 0, QTableWidgetItem(p.name))
+            self.table.item(row, 0).setToolTip(str(p))
+            self.table.setItem(row, 1, QTableWidgetItem({"image": "图片", "video": "视频", "audio": "音频"}[media_kind(p)]))
+            self.table.setItem(row, 2, QTableWidgetItem("等待"))
+            self.table.setItem(row, 3, QTableWidgetItem("—"))
+            added += 1
+        if added:
+            self.status.setText(f"已添加 {len(self.files)} 个文件，选择处理方式后开始。")
+
+    def _remove_selected(self):
+        if self.worker is not None:
+            return
+        rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
+        for row in rows:
+            self.table.removeRow(row); self.files.pop(row)
+
+    def _clear_files(self):
+        if self.worker is not None:
+            return
+        self.table.setRowCount(0); self.files.clear(); self.progress.setValue(0); self.status.setText("尚未开始。")
+
+    def _pick_outdir(self):
+        path = QFileDialog.getExistingDirectory(self, "选择输出目录", self.outdir.text())
+        if path:
+            self.outdir.setText(path)
+
+    def _start(self):
+        if self.worker is not None:
+            return
+        if not self.files:
+            QMessageBox.information(self, "还没有文件", "先添加图片、视频或音频。")
+            return
+        if not self.chk_compress.isChecked() and not self.chk_blur.isChecked():
+            QMessageBox.information(self, "选择处理方式", "至少勾选“压缩体积”或“画面模糊”。")
+            return
+        options = {
+            "compress": self.chk_compress.isChecked(), "blur": self.chk_blur.isChecked(),
+            "image_format": self.img_fmt.currentData(), "image_quality": self.img_quality.value(),
+            "max_edge": self.max_edge.value(), "video_crf": self.video_crf.value(),
+            "video_height": self.video_height.value(), "audio_bitrate": self.audio_bitrate.currentData(),
+            "blur_radius": self.blur_radius.value(),
+        }
+        outdir = Path(self.outdir.text().strip() or DEFAULT_CFG["outdir"])
+        outdir.mkdir(parents=True, exist_ok=True)
+        self.log.clear(); self.progress.setValue(0)
+        self.btn_start.setEnabled(False); self.btn_cancel.setEnabled(True)
+        self.status.setText("正在处理 0 / %d…" % len(self.files))
+        self.worker = MediaToolsWorker(self.files, options, outdir, self)
+        self.worker.sig_item.connect(self._on_item)
+        self.worker.sig_log.connect(self.log.appendPlainText)
+        self.worker.sig_done.connect(self._on_done)
+        self.worker.start()
+
+    def _cancel(self):
+        if self.worker is not None:
+            self.worker.cancel(); self.btn_cancel.setEnabled(False); self.status.setText("正在取消当前文件…")
+
+    def _on_item(self, row: int, status: str, detail: str):
+        if row < self.table.rowCount():
+            self.table.setItem(row, 2, QTableWidgetItem(status))
+            if status == "完成":
+                self.table.item(row, 2).setForeground(QColor("#7dd3b0"))
+                self.table.setItem(row, 3, QTableWidgetItem(Path(detail).name if detail else "—"))
+            elif status == "失败":
+                self.table.item(row, 2).setForeground(QColor("#f0a6a6"))
+                self.table.setItem(row, 3, QTableWidgetItem(detail))
+        done = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2) and self.table.item(r, 2).text() in ("完成", "失败"))
+        self.progress.setValue(int(100 * done / max(1, len(self.files))))
+        self.status.setText(f"正在处理 {done} / {len(self.files)}…")
+
+    def _on_done(self, completed: bool, ok: int, failed: int):
+        self.worker = None
+        self.btn_start.setEnabled(True); self.btn_cancel.setEnabled(False)
+        self.progress.setValue(100 if completed else self.progress.value())
+        self.status.setText(("处理完成" if completed else "已取消") + f"：成功 {ok}，失败 {failed}。输出在 {self.outdir.text()}")
+        if completed:
+            self.log.appendPlainText(f"全部结束：成功 {ok}，失败 {failed}。")
+
+    def closeEvent(self, event):
+        if self.worker is not None:
+            self.worker.cancel()
+            if not self.worker.wait(1500):
+                QMessageBox.information(self, "正在处理", "已请求取消，当前文件结束后再关闭。")
+                event.ignore()
+                return
+        super().closeEvent(event)
+
+
 class TaskPanel(QWidget):
     log = Signal(str)
 
@@ -2889,6 +3422,12 @@ class TaskPanel(QWidget):
         self.worker: Worker | None = None
         self._paused = False
         self._bg_auto_paused = False
+        self._active_cfg = None
+        self._active_outdir = None
+        self._active_rows = None
+        self._shutting_down = False
+        self._user_cancelled = False
+        self._last_state_save = 0.0
         self._watch_seen = set()
         self.watch_dir = str(self.cfg.get(f"watch_dir_{mode}", "") or "").strip()
         self.setAcceptDrops(True)
@@ -2972,8 +3511,10 @@ class TaskPanel(QWidget):
         self.btn_start = QPushButton("开始处理")
         self.btn_start.setObjectName("primary")
         self.btn_start.setMinimumWidth(110)
+        self.btn_start.setToolTip("点击后会把当前参数复制一份冻结给本次任务；运行中改设置只影响下一次。")
         self.btn_pause = QPushButton("暂停")
         self.btn_pause.setEnabled(False)
+        self.btn_pause.setToolTip("暂停会真正挂起当前引擎进程，几乎不占 CPU/显卡；可最小化到后台，继续时原地恢复。")
         self.btn_stop = QPushButton("取消")
         self.btn_stop.setEnabled(False)
         self.btn_analyze = QPushButton("画面分析")
@@ -3045,9 +3586,10 @@ class TaskPanel(QWidget):
 
         if self.mode == "interp":
             self.ieng = QComboBox()
-            for e in INTERP_SPEC:
-                self.ieng.addItem(e, e)
+            fill_engine_combo(self.ieng, INTERP_SPEC, INTERP_ENGINE_GUIDE)
+            self.ieng.setToolTip("插帧引擎：真人/运动优先 RIFE；低配赶时间用 CAIN；老片精修才用 DAIN。")
             self.imodel = QComboBox()
+            self.imodel.setToolTip("插帧模型：不确定选通用；动漫选 Anime；运动镜头选 GoPro。")
             self.mult = QComboBox()
             for s in (2, 4):
                 self.mult.addItem(f"{s} 倍帧率", s)
@@ -3060,11 +3602,7 @@ class TaskPanel(QWidget):
             self.lbl_summary.setWordWrap(True)
             self.lbl_summary.setStyleSheet("color:#8b98a8; font-size:12px;")
             form.addRow(label_tip("插帧引擎", "插帧：在两帧之间补出过渡帧，让画面更顺；不同引擎适合不同显卡。"), self.ieng)
-            self.ieng_hint = make_guide_label()
-            form.addRow(self.ieng_hint)
-            self.interp_hint = make_guide_label()
             form.addRow(label_tip("模型", "插帧模型：动画/实拍选对应版本；选错会出现重影。"), self.imodel)
-            form.addRow(self.interp_hint)
             form.addRow(label_tip("补帧倍数", "2 倍=帧率翻倍；4 倍更顺但文件更大、编码更慢。"), self.mult)
             form.addRow(label_tip("指定帧率", "想要固定输出帧率时填；0 或留空表示只按倍数补。"), self.target_fps)
             form.addRow("", self.chk_scene)
@@ -3088,11 +3626,10 @@ class TaskPanel(QWidget):
         form.addRow(label_tip("画风", "按题材一键套用现有离线模型。\n真人/照片偏细节，动漫偏线条，老照片带降噪，文字截图用照片模型；不是在线滤镜，不会上传。"), self.style)
 
         self.engine = QComboBox()
-        for e in ENGINE_SPEC:
-            self.engine.addItem(e, e)
-        self.engine.setToolTip("超分引擎：负责把画面放大并补细节的离线算法。不同引擎适合不同显卡；不确定就保持自动。")
+        fill_engine_combo(self.engine, ENGINE_SPEC, ENGINE_GUIDE)
+        self.engine.setToolTip("超分引擎：名字后面的短句就是它最擅长的素材；不确定就先用 Real-ESRGAN。")
         self.model = QComboBox()
-        self.model.setToolTip("模型：通用/照片/动漫/文字等题材；选错题材会发糊或过度锐化。")
+        self.model.setToolTip("模型：按题材选通用/照片/动漫/文字；选错会发糊或过度锐化。")
         self.scale = QComboBox()
         self.scale.setToolTip("放大倍数：2 倍最稳、最通用；4 倍更清晰但更慢，也更吃显存。")
         self.noise = QComboBox()
@@ -3100,11 +3637,7 @@ class TaskPanel(QWidget):
         self.chk_tta = QCheckBox("TTA 模式")
         self.chk_tta.setToolTip("TTA 模式：从多个方向反复推断再合成，细节更稳，但速度会慢数倍。")
         form.addRow(label_tip("超分引擎", "负责把画面放大并补细节的离线算法。不同引擎适合不同显卡；不确定就保持自动。"), self.engine)
-        self.engine_hint = make_guide_label()
-        form.addRow(self.engine_hint)
         form.addRow(label_tip("模型", "按题材选：通用/照片/动漫/文字。选错题材会发糊或过度锐化。"), self.model)
-        self.model_hint = make_guide_label()
-        form.addRow(self.model_hint)
         form.addRow(label_tip("放大倍数", "2 倍最稳、最通用；4 倍更清晰但更慢，也更吃显存。"), self.scale)
         form.addRow(label_tip("降噪等级", "放大前先抹掉噪点；噪点多选中/高，干净图选无降噪。"), self.noise)
         form.addRow("", self.chk_tta)
@@ -3156,10 +3689,9 @@ class TaskPanel(QWidget):
         elif self.mode == "gif":
             self.chk_upscale = QCheckBox("放大动图分辨率")
             self.chk_upscale.setChecked(True)
-            self.chk_interp = QCheckBox("同时插帧")
+            self.chk_interp = QCheckBox("同时插帧（勾选后执行）")
             self.ie = QComboBox()
-            for e in INTERP_SPEC:
-                self.ie.addItem(e, e)
+            fill_engine_combo(self.ie, INTERP_SPEC, INTERP_ENGINE_GUIDE)
             self.im = QComboBox()
             self.isc = QComboBox()
             for s in (2, 4):
@@ -3192,11 +3724,7 @@ class TaskPanel(QWidget):
             form.addRow("", self.chk_upscale)
             form.addRow("", self.chk_interp)
             form.addRow("插帧引擎", self.ie)
-            self.ie_hint = make_guide_label()
-            form.addRow(self.ie_hint)
             form.addRow("插帧模型", self.im)
-            self.interp_hint = make_guide_label()
-            form.addRow(self.interp_hint)
             form.addRow("插帧倍数", self.isc)
             self.gfmt.setToolTip("GIF 兼容性最好；APNG/WebP 保留完整透明；MP4/WebM 是视频格式，适合发短视频平台。")
             form.addRow(label_tip("输出格式", "GIF 兼容性最好；APNG/WebP 保留完整透明；MP4/WebM 是视频格式，适合发短视频平台。"), self.gfmt)
@@ -3222,10 +3750,9 @@ class TaskPanel(QWidget):
             idx = self.vfmt.findData(str(self.cfg.get("vfmt", "settings") or "settings"))
             if idx >= 0:
                 self.vfmt.setCurrentIndex(idx)
-            self.chk_interp = QCheckBox("超分后同时插帧")
+            self.chk_interp = QCheckBox("超分后同时插帧（勾选后执行）")
             self.ie = QComboBox()
-            for e in INTERP_SPEC:
-                self.ie.addItem(e, e)
+            fill_engine_combo(self.ie, INTERP_SPEC, INTERP_ENGINE_GUIDE)
             self.im = QComboBox()
             self.isc = QComboBox()
             for s in (2, 4):
@@ -3236,7 +3763,7 @@ class TaskPanel(QWidget):
             self.trim_start = QDoubleSpinBox(); self.trim_start.setRange(0, 36000); self.trim_start.setDecimals(1); self.trim_start.setMinimumWidth(84)
             self.trim_end = QDoubleSpinBox(); self.trim_end.setRange(0, 36000); self.trim_end.setDecimals(1); self.trim_end.setMinimumWidth(84)
             self.chk_no_up = QCheckBox("仅转格式 / 不放大")
-            self.chk_turbo = QCheckBox("Turbo 快速模式")
+            self.chk_turbo = QCheckBox("Turbo 极速模式（先快速出片，画质略降）")
             self.anim_opt = QComboBox()
             for label, val in [("关闭", 0), ("标准", 1), ("强", 2), ("最大", 3)]:
                 self.anim_opt.addItem(label, val)
@@ -3278,7 +3805,6 @@ class TaskPanel(QWidget):
             self.quality_mode.currentIndexChanged.connect(self._toggle_quality_mode)
             self.vfmt.currentIndexChanged.connect(self._update_encoder_hint)
             self._update_encoder_hint()
-            self._toggle_quality_mode()
             trim_row = QHBoxLayout(); trim_row.addWidget(QLabel("始")); trim_row.addWidget(self.trim_start, 1)
             trim_row.addWidget(QLabel("终")); trim_row.addWidget(self.trim_end, 1)
             qrow = QHBoxLayout()
@@ -3286,24 +3812,19 @@ class TaskPanel(QWidget):
             qrow.addWidget(self.crf)
             self.vfmt.setToolTip("视频输出格式：MP4 最通用；MKV 适合多轨；GIF/APNG/WebP 是动图。")
             self.chk_no_up.setToolTip("只转格式/不放大：保留原分辨率，只换封装或编码，速度快很多。")
-            self.chk_turbo.setToolTip("Turbo 快速模式：牺牲一点细节换速度；赶时间时开，成片要求高时关。")
+            self.chk_turbo.setToolTip("Turbo 极速模式：自动换成“动漫快速模型 + RIFE 补帧”，牺牲一点细节换速度；\n赶时间或先看效果时开，成片要求高时关掉。")
             form.addRow(label_tip("输出格式", "MP4 最通用；MKV 适合多轨；GIF/APNG/WebP 是动图。"), self.vfmt)
             form.addRow(label_tip("编码平台", "NVIDIA/AMD/Intel 用硬件编码，速度最快；软件编码兼容性最好。\n硬件不可用时会自动回退软件，不会让任务失败。"), self.venc_platform)
             form.addRow(label_tip("编码格式", "H.264 兼容性最好；H.265 体积更小；AV1 压缩率最高但更慢；ProRes 适合剪辑中间格式，建议 MOV。"), self.venc_codec)
             form.addRow(label_tip("视频质量", "CRF 数值越小越清晰、文件越大；固定码率适合平台限制。\n常用 CRF 18–26；6 Mbps 适合 1080p 上传。"), qrow)
             self.bitrate_label = label_tip("目标码率", "固定码率模式使用，例如 6000k（约 6 Mbps）；CRF 模式不会用到这一项。")
             form.addRow(self.bitrate_label, self.vbitrate)
-            self._toggle_quality_mode()
             form.addRow("", self.encoder_hint)
             form.addRow("", self.chk_no_up)
             form.addRow("", self.chk_turbo)
             form.addRow("", self.chk_interp)
             form.addRow(label_tip("插帧引擎", "插帧：在相邻帧之间补过渡帧，让运动更顺；不同显卡适合不同引擎。"), self.ie)
-            self.ie_hint = make_guide_label()
-            form.addRow(self.ie_hint)
             form.addRow(label_tip("插帧模型", "按动画/实拍选模型；选错会出现重影或果冻感。"), self.im)
-            self.interp_hint = make_guide_label()
-            form.addRow(self.interp_hint)
             form.addRow(label_tip("插帧倍数", "2 倍=帧率翻倍；4 倍更顺但编码更慢、文件更大。"), self.isc)
             form.addRow(label_tip("指定帧率", "填 0 表示保持原帧率、只按倍数补；填具体值则统一输出到该帧率。"), self.target_fps)
             form.addRow("", self.chk_scene)
@@ -3311,6 +3832,9 @@ class TaskPanel(QWidget):
             form.addRow(hint)
             form.addRow(trim_row)
             self.anim_alpha.setToolTip("GIF/APNG/WebP 保留透明；MP4 不保留，WebM 的 alpha 也取决于播放器。")
+            self.anim_opt.setToolTip("只在输出 GIF/APNG/WebP 时生效；MP4/MKV 导出不会用到这一项。")
+            self.anim_loop.setToolTip("0 表示无限循环；1–100 表示播放几遍后停。")
+            self.anim_quality.setToolTip("WebP/MP4/WebM 的质量参考；GIF 主要看颜色数和优化等级。")
             form.addRow(label_tip("动图优化等级", "输出 GIF/APNG/WebP 时生效；GIF 逐级压缩调色板，最大体积最小。"), self.anim_opt)
             form.addRow("", self.anim_alpha)
             form.addRow("动图循环次数", self.anim_loop)
@@ -3324,6 +3848,7 @@ class TaskPanel(QWidget):
             self._refresh_video_interp_models()
             self._toggle_interp(False)
             self._toggle_anim_options()
+            QTimer.singleShot(0, self._toggle_quality_mode)
 
         self.lbl_summary = QLabel("")
         self.lbl_summary.setWordWrap(True)
@@ -3367,11 +3892,21 @@ class TaskPanel(QWidget):
     def _refresh_engine(self):
         if self.mode == "interp":
             return
-        eng = self.engine.currentText()
+        eng = str(self.engine.currentData() or "Real-ESRGAN")
         spec = ENGINE_SPEC[eng]
+        previous = self.model.currentData()
         self.model.clear()
+        self.model.addItem("自动选择（推荐）", "auto")
+        self.model.setItemData(0, model_item_tip(eng, "auto"), Qt.ToolTipRole)
         for val, label in spec["models"]:
             self.model.addItem(label, val)
+            self.model.setItemData(self.model.count() - 1, model_item_tip(eng, val), Qt.ToolTipRole)
+        if previous == "auto":
+            self.model.setCurrentIndex(0)
+        elif previous:
+            idx = self.model.findData(previous)
+            if idx >= 0:
+                self.model.setCurrentIndex(idx)
         self.scale.clear()
         for s in spec["scales"]:
             self.scale.addItem(f"{s} 倍", s)
@@ -3396,62 +3931,59 @@ class TaskPanel(QWidget):
         self._update_guides()
 
     def _update_guides(self):
-        """把模型/引擎的白话建议直接显示在下拉框下面，而不是藏在悬停提示里。"""
+        """把人话提示挂到下拉框/模型项上，不再在下面塞深色说明条。"""
         try:
             if self.mode == "interp":
-                eng = self.ieng.currentText()
+                eng = str(self.ieng.currentData() or "RIFE")
                 model = self.imodel.currentData()
-                if hasattr(self, "ieng_hint"):
-                    self.ieng_hint.setText(engine_guide_html(eng, interp=True))
-                if hasattr(self, "interp_hint"):
-                    guide = MODEL_GUIDE.get((eng, model), _GENERIC_MODEL_GUIDE)
-                    self.interp_hint.setText(model_guide_html(eng, model))
-                    self.imodel.setToolTip(
-                        f"{guide[1]}（{guide[0]}）：适合{guide[2]}；不建议{guide[3]}；速度{guide[4]}"
-                    )
+                short, detail = INTERP_ENGINE_GUIDE.get(eng, ("", "适合当前视频"))
+                self.ieng.setToolTip(f"{short}：{detail}" if short else detail)
+                self.imodel.setToolTip(model_item_tip(eng, str(model or "")))
                 return
 
             if self.mode == "image":
-                eng = self.engine.currentText()
+                eng = str(self.engine.currentData() or "Real-ESRGAN")
                 model = self.model.currentData()
-                if hasattr(self, "engine_hint"):
-                    self.engine_hint.setText(engine_guide_html(eng))
-                if hasattr(self, "model_hint"):
-                    guide = MODEL_GUIDE.get((eng, model), _GENERIC_MODEL_GUIDE)
-                    self.model_hint.setText(model_guide_html(eng, model))
-                    self.model.setToolTip(
-                        f"{guide[1]}（{guide[0]}）：适合{guide[2]}；不建议{guide[3]}；速度{guide[4]}"
-                    )
+                short, detail = ENGINE_GUIDE.get(eng, ("", "适合当前素材"))
+                self.engine.setToolTip(f"{short}：{detail}" if short else detail)
+                self.model.setToolTip(model_item_tip(eng, str(model or "")))
                 return
 
             if hasattr(self, "ie") and hasattr(self, "im"):
-                eng = self.ie.currentText()
+                eng = str(self.ie.currentData() or "RIFE")
                 model = self.im.currentData()
-                if hasattr(self, "ie_hint"):
-                    self.ie_hint.setText(engine_guide_html(eng, interp=True))
-                if hasattr(self, "interp_hint"):
-                    guide = MODEL_GUIDE.get((eng, model), _GENERIC_MODEL_GUIDE)
-                    self.interp_hint.setText(model_guide_html(eng, model))
-                    self.im.setToolTip(
-                        f"{guide[1]}（{guide[0]}）：适合{guide[2]}；不建议{guide[3]}；速度{guide[4]}"
-                    )
+                short, detail = INTERP_ENGINE_GUIDE.get(eng, ("", "适合当前视频"))
+                self.ie.setToolTip(f"{short}：{detail}" if short else detail)
+                self.im.setToolTip(model_item_tip(eng, str(model or "")))
         except Exception:
             pass
 
     def _refresh_interp(self):
-        eng = self.ieng.currentText()
+        eng = str(self.ieng.currentData() or "RIFE")
+        previous = self.imodel.currentData()
         self.imodel.clear()
+        self.imodel.addItem("自动选择（推荐）", "auto")
+        self.imodel.setItemData(0, model_item_tip(eng, "auto"), Qt.ToolTipRole)
         for val, label in INTERP_SPEC[eng]["models"]:
             self.imodel.addItem(label, val)
+            self.imodel.setItemData(self.imodel.count() - 1, model_item_tip(eng, val), Qt.ToolTipRole)
+        idx = 0 if previous == "auto" else self.imodel.findData(previous)
+        self.imodel.setCurrentIndex(max(0, idx))
         self._update_guides()
 
     def _refresh_video_interp_models(self):
         if not hasattr(self, "ie") or self.ie is None:
             return
-        eng = self.ie.currentText()
+        eng = str(self.ie.currentData() or "RIFE")
+        previous = self.im.currentData()
         self.im.clear()
+        self.im.addItem("自动选择（推荐）", "auto")
+        self.im.setItemData(0, model_item_tip(eng, "auto"), Qt.ToolTipRole)
         for val, label in INTERP_SPEC[eng]["models"]:
             self.im.addItem(label, val)
+            self.im.setItemData(self.im.count() - 1, model_item_tip(eng, val), Qt.ToolTipRole)
+        idx = 0 if previous == "auto" else self.im.findData(previous)
+        self.im.setCurrentIndex(max(0, idx))
         self._update_guides()
 
     def _update_encoder_hint(self):
@@ -3476,32 +4008,46 @@ class TaskPanel(QWidget):
         self.vbitrate.setVisible(bitrate)
         self.vbitrate.setEnabled(bitrate)
 
+    def _set_combo_data(self, combo, value):
+        if combo is None:
+            return
+        idx = combo.findData(value)
+        if idx >= 0:
+            combo.setCurrentIndex(idx)
+
     def _toggle_turbo(self, on: bool):
         if not on:
             return
-        self.engine.setCurrentText("Real-ESRGAN")
+        self._set_combo_data(self.engine, "Real-ESRGAN")
         idx = self.model.findData("realesr-animevideov3")
         if idx >= 0:
             self.model.setCurrentIndex(idx)
         self.chk_tta.setChecked(False)
-        self.ie.setCurrentText("RIFE")
+        self._set_combo_data(self.ie, "RIFE")
         self._refresh_video_interp_models()
         idx = self.im.findData("rife-v4.6")
         if idx >= 0:
             self.im.setCurrentIndex(idx)
+        if hasattr(self, "chk_interp"):
+            self.chk_interp.setChecked(True)
 
     def _toggle_interp(self, on: bool):
+        # 这些控件始终可选：勾选框只决定“本次是否执行插帧”，
+        # 不勾也能先把引擎/模型/帧率选好，避免整排灰掉让人以为坏了。
         for w in (getattr(self, "ie", None), getattr(self, "im", None), getattr(self, "isc", None),
                   getattr(self, "target_fps", None), getattr(self, "chk_scene", None)):
             if w is not None:
-                w.setEnabled(on)
+                w.setEnabled(True)
+                if hasattr(w, "setToolTip"):
+                    w.setToolTip("先选好即可；只有勾选上面的“同时插帧/超分后同时插帧”才会执行。")
 
     def _toggle_anim_options(self):
         if not hasattr(self, "anim_opt"):
             return
         anim = str(self.vfmt.currentData()) in ("gif", "apng", "webp")
+        # 动图参数也保持可选，方便先设好再切输出格式；是否生效由格式决定。
         for w in (self.anim_opt, self.anim_alpha, self.anim_loop, self.anim_quality):
-            w.setEnabled(anim)
+            w.setEnabled(True)
         for w in (getattr(self, "venc_platform", None), getattr(self, "venc_codec", None),
                   getattr(self, "quality_mode", None), getattr(self, "crf", None),
                   getattr(self, "vbitrate", None)):
@@ -3518,7 +4064,7 @@ class TaskPanel(QWidget):
             return
         try:
             self.lbl_summary.setText(
-                f"{self.engine.currentText()} · {self.model.currentData()} · "
+                f"{self.engine.currentData()} · {self.model.currentData()} · "
                 f"{self.scale.currentData()}x · 降噪 {self.noise.currentData()}")
         except Exception:
             pass
@@ -3529,7 +4075,7 @@ class TaskPanel(QWidget):
         d = self.PRESETS[idx][1]
         if self.mode == "interp":
             if d.get("interp_engine"):
-                self.ieng.setCurrentText(d["interp_engine"])
+                self._set_combo_data(self.ieng, d["interp_engine"])
                 self._refresh_interp()
             if d.get("interp_model"):
                 j = self.imodel.findData(d["interp_model"])
@@ -3543,7 +4089,19 @@ class TaskPanel(QWidget):
                 self.target_fps.setValue(d["target_fps"])
             return
         if d.get("engine"):
-            self.engine.setCurrentText(d["engine"])
+            self._set_combo_data(self.engine, d["engine"])
+        if self.mode in ("gif", "video"):
+            if d.get("interp_engine"):
+                self._set_combo_data(self.ie, d["interp_engine"])
+                self._refresh_video_interp_models()
+            if d.get("interp_model"):
+                j = self.im.findData(d["interp_model"])
+                if j >= 0:
+                    self.im.setCurrentIndex(j)
+            if d.get("interp_scale"):
+                j = self.isc.findData(d["interp_scale"])
+                if j >= 0:
+                    self.isc.setCurrentIndex(j)
         if d.get("model"):
             j = self.model.findData(d["model"])
             if j >= 0:
@@ -3560,17 +4118,6 @@ class TaskPanel(QWidget):
             self.chk_no_up.setChecked(True)
         if self.mode in ("gif", "video") and d.get("interp") is not None:
             self.chk_interp.setChecked(bool(d["interp"]))
-            if d.get("interp_engine"):
-                self.ie.setCurrentText(d["interp_engine"])
-                self._refresh_video_interp_models()
-            if d.get("interp_model"):
-                j = self.im.findData(d["interp_model"])
-                if j >= 0:
-                    self.im.setCurrentIndex(j)
-            if d.get("interp_scale"):
-                j = self.isc.findData(d["interp_scale"])
-                if j >= 0:
-                    self.isc.setCurrentIndex(j)
 
     def _apply_style(self, idx: int):
         """画风只做参数映射；选“自动”不强行改用户当前参数。"""
@@ -3583,9 +4130,9 @@ class TaskPanel(QWidget):
         old = [w.blockSignals(True) for w in widgets]
         try:
             if d.get("engine"):
-                self.engine.setCurrentText(d["engine"])
+                self._set_combo_data(self.engine, d["engine"])
                 self._refresh_engine()
-            if d.get("model"):
+            if self.model.currentData() != "auto" and d.get("model"):
                 j = self.model.findData(d["model"])
                 if j >= 0:
                     self.model.setCurrentIndex(j)
@@ -3746,6 +4293,11 @@ class TaskPanel(QWidget):
     def _settings(self):
         dlg = SettingsDialog(self.cfg, self)
         if dlg.exec():
+            if self.cfg.get("param_memory") == "default" and hasattr(self, "venc_platform"):
+                idx = self.venc_platform.findData("auto")
+                if idx >= 0:
+                    self.venc_platform.setCurrentIndex(idx)
+                self._update_encoder_hint()
             self.outdir.setText(self.cfg.get("outdir", ""))
             apply_theme(self.cfg)
             self.log.emit("设置已保存")
@@ -3818,7 +4370,7 @@ class TaskPanel(QWidget):
             return
         eng = str(rec.get("engine") or "")
         if eng and eng in ENGINE_SPEC:
-            self.engine.setCurrentText(eng)
+            self._set_combo_data(self.engine, eng)
             self._refresh_engine()
         idx = self.model.findData(rec.get("model"))
         if idx >= 0:
@@ -3842,6 +4394,7 @@ class TaskPanel(QWidget):
     def _clear(self):
         if self.worker and self.worker.isRunning():
             return
+        self._clear_active_job()
         self.table.setRowCount(0)
         self.progress.setValue(0)
         self._set_status("就绪")
@@ -3870,6 +4423,8 @@ class TaskPanel(QWidget):
     def closeEvent(self, e):
         if hasattr(self, "watch_timer"):
             self.watch_timer.stop()
+        if self.worker and self.worker.isRunning():
+            self._save_active_job(force=True)
         super().closeEvent(e)
 
     def _menu(self, pos):
@@ -3892,19 +4447,23 @@ class TaskPanel(QWidget):
 
     # ---------- 运行 ----------
     def _collect_cfg(self) -> dict:
-        c = dict(self.cfg)
+        c = copy.deepcopy(self.cfg)
         c["outdir"] = self.outdir.text().strip() or self.cfg.get("outdir")
         if self.mode == "interp":
             c["interp"] = True
-            c["interp_engine"] = self.ieng.currentText()
-            c["interp_model"] = self.imodel.currentData()
+            c["interp_engine"] = str(self.ieng.currentData() or "RIFE")
+            model = self.imodel.currentData()
+            c["interp_model"] = (resolve_auto_interp_model(c["interp_engine"], self.style.currentData() if hasattr(self, "style") else "")
+                                 if model == "auto" else model)
             c["interp_scale"] = self.mult.currentData()
             c["target_fps"] = self.target_fps.value()
             c["scene_protect"] = self.chk_scene.isChecked()
             c["rename_suffix"] = self.cfg.get("rename_suffix", "") or f"_{c['interp_scale']}倍帧"
             return c
-        c["engine"] = self.engine.currentText()
-        c["model"] = self.model.currentData()
+        c["engine"] = str(self.engine.currentData() or "Real-ESRGAN")
+        model = self.model.currentData()
+        c["model"] = (resolve_auto_model(c["engine"], str(self.style.currentData() or ""), self.mode)
+                      if model == "auto" else model)
         c["scale"] = self.scale.currentData()
         c["noise"] = self.noise.currentData() if self.noise.isEnabled() else 0
         c["style"] = self.style.currentData()
@@ -3925,8 +4484,10 @@ class TaskPanel(QWidget):
         if self.mode == "gif":
             c["upscale"] = self.chk_upscale.isChecked()
             c["interp"] = self.chk_interp.isChecked()
-            c["interp_engine"] = self.ie.currentText()
+            c["interp_engine"] = str(self.ie.currentData() or "RIFE")
             c["interp_model"] = self.im.currentData()
+            if c["interp_model"] == "auto":
+                c["interp_model"] = resolve_auto_interp_model(c["interp_engine"], c.get("style", ""))
             c["interp_scale"] = self.isc.currentData()
             c["gif_format"] = self.gfmt.currentData()
             c["gif_loop"] = self.gloop.value()
@@ -3937,8 +4498,10 @@ class TaskPanel(QWidget):
             c["gif_quality"] = self.gquality.value()
         if self.mode == "video":
             c["interp"] = self.chk_interp.isChecked()
-            c["interp_engine"] = self.ie.currentText()
+            c["interp_engine"] = str(self.ie.currentData() or "RIFE")
             c["interp_model"] = self.im.currentData()
+            if c["interp_model"] == "auto":
+                c["interp_model"] = resolve_auto_interp_model(c["interp_engine"], c.get("style", ""))
             c["interp_scale"] = self.isc.currentData()
             c["target_fps"] = self.target_fps.value()
             c["scene_protect"] = self.chk_scene.isChecked()
@@ -3966,11 +4529,57 @@ class TaskPanel(QWidget):
                 c["engine"] = "Real-ESRGAN"
                 c["model"] = "realesr-animevideov3"
                 c["tta"] = False
+                c["interp"] = True
                 c["interp_engine"] = "RIFE"
                 c["interp_model"] = "rife-v4.6"
         if not c.get("rename_suffix"):
             c["rename_suffix"] = self.cfg.get("rename_suffix", "") or ""
         return c
+
+    def _jobs_from_table(self, rows, cfg: dict):
+        jobs = []
+        for r in rows:
+            it = self.table.item(r, 0)
+            if it is None:
+                continue
+            status_item = self.table.item(r, 2)
+            if status_item is not None and status_item.text() == "完成" and not cfg.get("reprocess"):
+                continue
+            rel = it.data(ROLE_REL)
+            jobs.append(Job(r, Path(it.data(Qt.UserRole)), Path(rel) if rel else None))
+            if status_item is not None:
+                status_item.setText("等待")
+                status_item.setForeground(QColor("#9fb3c8"))
+            if self.table.item(r, 3) is not None:
+                self.table.item(r, 3).setText("—")
+            if self.table.item(r, 4) is not None:
+                self.table.item(r, 4).setText("")
+        return jobs
+
+    def _launch_worker(self, jobs, cfg: dict, outdir: Path, resume: bool = False):
+        if not jobs:
+            return
+        self.worker = Worker(jobs, self.mode, cfg, outdir)
+        self.worker.sig_item.connect(self._on_item)
+        self.worker.sig_log.connect(self.log.emit)
+        self.worker.sig_eta.connect(self.eta.setText)
+        self.worker.sig_done.connect(self._on_done)
+        self._active_cfg = copy.deepcopy(cfg)
+        self._active_outdir = Path(outdir)
+        self._active_rows = {j.row for j in jobs}
+        self._paused = False
+        self._shutting_down = False
+        self._user_cancelled = False
+        self.worker.start()
+        self.btn_start.setEnabled(False)
+        self.btn_del.setEnabled(False)
+        self.btn_clear.setEnabled(False)
+        self.btn_pause.setEnabled(True)
+        self.btn_pause.setText("暂停")
+        self.btn_stop.setEnabled(True)
+        self.progress.setValue(0)
+        self._set_status("继续上次任务：从第 1 个未完成文件接着跑…" if resume else "正在处理…（参数已锁定到本次任务）")
+        self._save_active_job(force=True)
 
     def start(self):
         if self.worker and self.worker.isRunning():
@@ -3985,37 +4594,163 @@ class TaskPanel(QWidget):
         except Exception as e:
             QMessageBox.warning(self, APP_NAME, f"输出目录不可用：{e}")
             return
-        cfg = self._collect_cfg()
+        cfg = copy.deepcopy(self._collect_cfg())
         if cfg.get("delete_source") or cfg.get("replace_original"):
             msg = "将修改/删除源文件，确定继续？" if cfg.get("replace_original") else "成功后删除源文件，确定继续？"
             if QMessageBox.question(self, "确认", msg) != QMessageBox.Yes:
                 return
-        jobs = []
-        for r in rows:
-            it = self.table.item(r, 0)
-            if it is None:
-                continue
-            if self.table.item(r, 2).text() == "完成" and not self.cfg.get("reprocess"):
-                continue
-            rel = it.data(ROLE_REL)
-            jobs.append(Job(r, Path(it.data(Qt.UserRole)), Path(rel) if rel else None))
-            self.table.item(r, 2).setText("等待")
-            self.table.item(r, 3).setText("—")
-            self.table.item(r, 4).setText("")
+        jobs = self._jobs_from_table(rows, cfg)
         if not jobs:
             QMessageBox.information(self, APP_NAME, "没有需要处理的文件")
             return
-        self.worker = Worker(jobs, self.mode, cfg, outdir)
-        self.worker.sig_item.connect(self._on_item)
-        self.worker.sig_log.connect(self.log.emit)
-        self.worker.sig_eta.connect(self.eta.setText)
-        self.worker.sig_done.connect(self._on_done)
-        self.worker.start()
-        self.btn_start.setEnabled(False)
-        self.btn_pause.setEnabled(True)
-        self.btn_stop.setEnabled(True)
-        self.progress.setValue(0)
-        self._set_status("正在处理…")
+        self._launch_worker(jobs, cfg, outdir)
+
+    # ---------- 任务状态持久化 ----------
+    def _job_state_rows(self):
+        rows = []
+        for r in range(self.table.rowCount()):
+            if self._active_rows is not None and r not in self._active_rows:
+                continue
+            it = self.table.item(r, 0)
+            if it is None:
+                continue
+            st = self.table.item(r, 2)
+            status = st.text() if st is not None else "等待"
+            pct_item = self.table.item(r, 3)
+            pct = 0
+            try:
+                pct = int(str(pct_item.text()).replace("%", "")) if pct_item is not None else 0
+            except Exception:
+                pct = 0
+            out_item = self.table.item(r, 4)
+            rows.append({
+                "path": str(it.data(Qt.UserRole) or ""),
+                "rel": it.data(ROLE_REL) or "",
+                "status": status,
+                "pct": pct,
+                "out": out_item.text() if out_item is not None else "",
+            })
+        return rows
+
+    def _save_active_job(self, force: bool = False):
+        if not self._active_cfg:
+            return
+        now = time.time()
+        if not force and now - self._last_state_save < 1.5:
+            return
+        self._last_state_save = now
+        data = read_active_jobs()
+        data[self.mode] = {
+            "mode": self.mode,
+            "cfg": copy.deepcopy(self._active_cfg),
+            "outdir": str(self._active_outdir or ""),
+            "jobs": self._job_state_rows(),
+            "progress": self.progress.value(),
+            "paused": bool(self._paused or self._shutting_down),
+            "updated": now,
+        }
+        write_active_jobs(data)
+
+    def _clear_active_job(self):
+        try:
+            data = read_active_jobs()
+            data.pop(self.mode, None)
+            write_active_jobs(data)
+        except Exception:
+            pass
+        self._active_cfg = None
+        self._active_outdir = None
+        self._active_rows = None
+
+    def _restore_active_job(self, state: dict, auto_start: bool = True):
+        """把上次关掉/暂停的任务恢复到列表；已完成的不再跑，当前文件从头重跑。"""
+        if not isinstance(state, dict) or state.get("mode") != self.mode:
+            return False
+        if self.worker and self.worker.isRunning():
+            return False
+        cfg = state.get("cfg")
+        jobs_state = state.get("jobs") or []
+        if not isinstance(cfg, dict) or not jobs_state:
+            return False
+        outdir = str(state.get("outdir") or cfg.get("outdir") or "")
+        if not outdir:
+            return False
+        outdir_p = Path(outdir)
+        try:
+            outdir_p.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            return False
+        paths = []
+        for j in jobs_state:
+            p = Path(str(j.get("path") or ""))
+            if p.is_file():
+                paths.append(p)
+        if not paths:
+            self._clear_active_job()
+            return False
+
+        self.table.setRowCount(0)
+        self.add_paths(paths)
+        # 按源路径回填相对目录、已完成状态和输出。
+        state_by_key = {self._path_key(Path(str(j.get("path", "")))): j for j in jobs_state}
+        for r in range(self.table.rowCount()):
+            it = self.table.item(r, 0)
+            if it is None:
+                continue
+            key = self._path_key(Path(str(it.data(Qt.UserRole))))
+            saved = state_by_key.get(key)
+            if not saved:
+                continue
+            if saved.get("rel"):
+                it.setData(ROLE_REL, saved["rel"])
+            old = str(saved.get("status", "等待"))
+            st = self.table.item(r, 2)
+            if st is not None:
+                st.setText(old if old in ("完成", "失败") else "等待")
+                st.setForeground(QColor("#4ade80" if old == "完成" else "#f87171" if old == "失败" else "#9fb3c8"))
+            if self.table.item(r, 3) is not None:
+                self.table.item(r, 3).setText(f"{int(saved.get('pct', 0) or 0)}%" if old == "处理中" else ("100%" if old == "完成" else "—"))
+            if self.table.item(r, 4) is not None:
+                self.table.item(r, 4).setText(str(saved.get("out", "") or ""))
+        self.outdir.setText(outdir)
+        self._active_cfg = copy.deepcopy(cfg)
+        self._active_outdir = outdir_p
+        self._active_rows = {r for r in range(self.table.rowCount())}
+        self._shutting_down = False
+        self._user_cancelled = False
+        done_count = sum(1 for r in range(self.table.rowCount())
+                         if self.table.item(r, 2) is not None and self.table.item(r, 2).text() == "完成")
+        if self.table.rowCount():
+            self.progress.setValue(int(done_count * 100 / self.table.rowCount()))
+
+        # 上次正在处理/等待的文件都从头重跑；已完成的跳过。
+        resume_rows = []
+        for r in range(self.table.rowCount()):
+            st = self.table.item(r, 2)
+            if st is not None and st.text() == "完成":
+                continue
+            resume_rows.append(r)
+            if st is not None:
+                st.setText("等待")
+        if not resume_rows:
+            self._clear_active_job()
+            self._set_status("上次任务已全部完成")
+            return False
+        jobs = []
+        for r in resume_rows:
+            it = self.table.item(r, 0)
+            rel = it.data(ROLE_REL)
+            jobs.append(Job(r, Path(it.data(Qt.UserRole)), Path(rel) if rel else None))
+        if auto_start:
+            self._launch_worker(jobs, cfg, outdir_p, resume=True)
+            first = jobs[0].path.name
+            self.progress.setValue(int(done_count * 100 / self.table.rowCount()))
+            self._set_status(
+                f"已恢复上次任务：已完成 {done_count} 个；从“{first}”继续（当前文件从头重跑）"
+            )
+        else:
+            self._set_status("已恢复上次任务；点“开始处理”继续（使用上次提交的参数）")
+        return True
 
     def _pause(self):
         if not self.worker or not self.worker.isRunning():
@@ -4024,25 +4759,32 @@ class TaskPanel(QWidget):
         if self._paused:
             self.worker.pause()
             self.btn_pause.setText("继续")
-            self._set_status("已暂停")
+            self._set_status("已暂停（后台挂着，点继续原地恢复）")
         else:
             self.worker.resume()
             self.btn_pause.setText("暂停")
-            self._set_status("继续处理…")
+            self._set_status("继续处理…（参数仍按提交时的快照）")
+        self._save_active_job(force=True)
 
     def stop(self):
         if self.worker and self.worker.isRunning():
+            self._user_cancelled = True
+            self._paused = False
+            self._clear_active_job()
             self.worker.cancel()
             self._set_status("正在取消…")
 
     def shutdown(self):
-        """真正退出程序时调用：停轮询并终止当前子进程，不留后台线程。"""
+        """真正退出程序时调用：先保存任务现场，再终止当前子进程。"""
         try:
+            self._shutting_down = True
+            self._save_active_job(force=True)
             if getattr(self, "watch_timer", None):
                 self.watch_timer.stop()
             if self.worker and self.worker.isRunning():
                 self.worker.cancel()
                 self.worker.wait(3000)
+            self._save_active_job(force=True)
         except Exception:
             pass
 
@@ -4058,6 +4800,7 @@ class TaskPanel(QWidget):
         if self.worker and self.worker.isRunning() and not self._paused:
             self._bg_auto_paused = True
             self._pause()
+            self._save_active_job(force=True)
             self._set_status("后台待机：当前这一小段收尾后暂停，双击托盘恢复")
 
     def resume_from_background(self):
@@ -4074,17 +4817,31 @@ class TaskPanel(QWidget):
         if row < 0 or row >= self.table.rowCount():
             return
         s = self.table.item(row, 2)
+        if s is None:
+            return
         s.setText(status)
         color = {"完成": "#4ade80", "失败": "#f87171", "处理中": "#60a5fa"}.get(status, "#9fb3c8")
         s.setForeground(QColor(color))
-        if pct:
-            self.table.item(row, 3).setText(f"{pct}%")
+        if pct >= 0 and status in ("处理中", "完成"):
+            p = self.table.item(row, 3)
+            if p is not None:
+                p.setText(f"{max(0, min(100, int(pct)))}%")
         if status in ("完成", "失败") and msg:
             it = self.table.item(row, 4)
-            it.setText(msg)
-            it.setToolTip(msg)
-        done = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "完成")
-        self.progress.setValue(int((done * 100 + pct) / max(1, self.table.rowCount())))
+            if it is not None:
+                it.setText(msg)
+                it.setToolTip(msg)
+        if self._active_rows:
+            done = sum(1 for r in self._active_rows
+                       if 0 <= r < self.table.rowCount() and self.table.item(r, 2) is not None
+                       and self.table.item(r, 2).text() == "完成")
+            total = max(1, len(self._active_rows))
+        else:
+            done = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "完成")
+            total = max(1, self.table.rowCount())
+        self.progress.setValue(int((done * 100 + pct) / total))
+        # 处理中按 1.5 秒节流；完成/失败立即落盘，崩溃/关机也能知道做到哪。
+        self._save_active_job(force=status in ("完成", "失败"))
 
     def _on_done(self, ok: bool):
         self.btn_start.setEnabled(True)
@@ -4092,23 +4849,38 @@ class TaskPanel(QWidget):
         self.btn_pause.setText("暂停")
         self._paused = False
         self.btn_stop.setEnabled(False)
+        self.btn_del.setEnabled(True)
+        self.btn_clear.setEnabled(True)
+        if self._shutting_down:
+            self._save_active_job(force=True)
+            self._set_status("任务现场已保存，下次启动自动继续")
+            return
+        task_cfg = copy.deepcopy(self._active_cfg or self.cfg)
+        task_outdir = str(self._active_outdir or self.outdir.text().strip() or task_cfg.get("outdir", ""))
         self._set_status("全部完成" if ok else "已结束（有失败或取消）")
         if ok:
             self.progress.setValue(100)
-        done = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "完成")
-        failed = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "失败")
-        if self.cfg.get("summary_popup"):
+        if self._active_rows:
+            rows = [r for r in self._active_rows if 0 <= r < self.table.rowCount()]
+            done = sum(1 for r in rows if self.table.item(r, 2) is not None and self.table.item(r, 2).text() == "完成")
+            failed = sum(1 for r in rows if self.table.item(r, 2) is not None and self.table.item(r, 2).text() == "失败")
+        else:
+            done = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "完成")
+            failed = sum(1 for r in range(self.table.rowCount()) if self.table.item(r, 2).text() == "失败")
+        # 正常结束/用户取消都清掉续跑现场；只有退出程序时才保留。
+        self._clear_active_job()
+        if task_cfg.get("summary_popup"):
             QMessageBox.information(self, "处理完成", f"完成 {done} 个，失败 {failed} 个。")
-        if ok and self.cfg.get("auto_clear"):
+        if ok and task_cfg.get("auto_clear"):
             self.table.setRowCount(0)
-        if self.cfg.get("finish_sound") and winsound:
+        if task_cfg.get("finish_sound") and winsound:
             try:
                 winsound.MessageBeep()
             except Exception:
                 pass
-        if ok and self.cfg.get("open_after"):
-            open_path(self.outdir.text().strip() or self.cfg["outdir"])
-        if ok and self.cfg.get("shutdown_after"):
+        if ok and task_cfg.get("open_after"):
+            open_path(task_outdir)
+        if ok and task_cfg.get("shutdown_after"):
             os.system("shutdown /s /t 60")
 
     def _preview_selected(self):
@@ -4170,10 +4942,249 @@ class VideoCompareDialog(QDialog):
         lay.addWidget(tip)
 
 
+class DlssToolCard(QGroupBox):
+    """第三方 DLSS 5 工具的启动卡片。
+
+    这里只保存用户本机 exe 路径并启动外部程序，不复制、不打包对方的
+    代码、模型或 NVIDIA 运行时；因此不会改变LumaDesk自身的许可证边界。
+    """
+
+    def __init__(self, cfg: dict, cfg_key: str, title: str, description: str,
+                 repo_url: str, exe_names: list[str], log_fn=None,
+                 allow_video: bool = False, parent=None):
+        super().__init__(title, parent)
+        self.cfg = cfg
+        self.cfg_key = cfg_key
+        self.repo_url = repo_url
+        self.exe_names = exe_names
+        self.log_fn = log_fn or (lambda _text: None)
+        self.allow_video = allow_video
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+
+        lay = QVBoxLayout(self)
+        lay.setSpacing(8)
+
+        desc = QLabel(description)
+        desc.setWordWrap(True)
+        desc.setTextFormat(Qt.RichText)
+        desc.setOpenExternalLinks(True)
+        desc.setStyleSheet("color:#9fb3c8;font-size:12px;line-height:150%;")
+        lay.addWidget(desc)
+
+        self.path = QLineEdit(str(self.cfg.get(cfg_key, "") or ""))
+        self.path.setPlaceholderText("点“浏览”选择 " + " / ".join(exe_names))
+        self.path.setClearButtonEnabled(True)
+        self.path.editingFinished.connect(self._save_path)
+        brow = QHBoxLayout()
+        brow.addWidget(self.path, 1)
+        self.btn_browse = QPushButton("浏览")
+        self.btn_browse.clicked.connect(self._browse)
+        brow.addWidget(self.btn_browse)
+        lay.addLayout(brow)
+
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        self.status.setStyleSheet("font-size:11px;")
+        lay.addWidget(self.status)
+
+        actions = QHBoxLayout()
+        self.btn_launch = QPushButton("启动")
+        self.btn_launch.setObjectName("primary")
+        self.btn_launch.clicked.connect(self._launch)
+        actions.addWidget(self.btn_launch)
+        if allow_video:
+            self.btn_try = QPushButton("选视频试")
+            self.btn_try.setToolTip("选择一个本地视频，启动 Veyra 并直接打开它")
+            self.btn_try.clicked.connect(self._try_video)
+            actions.addWidget(self.btn_try)
+        self.btn_download = QPushButton("下载 / 更新")
+        self.btn_download.clicked.connect(self._download)
+        actions.addWidget(self.btn_download)
+        actions.addStretch()
+        lay.addLayout(actions)
+
+        self._refresh_status()
+
+    def _resolve(self) -> Path | None:
+        raw = self.path.text().strip().strip('"')
+        if not raw:
+            return None
+        p = Path(raw)
+        if p.is_dir():
+            # 便携包常见结构：根目录/版本名/Veyra.exe；允许用户直接选上层目录。
+            for pattern in (None, "*", "*/*"):
+                for name in self.exe_names:
+                    candidates = [p / name] if pattern is None else list(p.glob(pattern + "/" + name))
+                    for candidate in candidates:
+                        if candidate.is_file():
+                            return candidate
+            return None
+        return p if p.is_file() else None
+
+    def _refresh_status(self):
+        p = self._resolve()
+        if p is not None:
+            self.status.setText("● 已找到：" + str(p))
+            self.status.setStyleSheet("color:#4ade80;font-size:11px;")
+            return
+        if self.path.text().strip():
+            self.status.setText("● 路径不存在，请重新选择")
+            self.status.setStyleSheet("color:#f59e0b;font-size:11px;")
+            return
+        self.status.setText("● 未配置：先下载，解压后选择程序")
+        self.status.setStyleSheet("color:#8fa6bd;font-size:11px;")
+
+    def _save_path(self):
+        self.cfg[self.cfg_key] = self.path.text().strip().strip('"')
+        save_cfg(self.cfg)
+        self._refresh_status()
+
+    def _browse(self):
+        p = self._resolve()
+        start = str(p.parent if p is not None else Path.home())
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "选择 " + self.title() + " 程序", start,
+            "程序 (*.exe *.vbs);;所有文件 (*)",
+        )
+        if filename:
+            self.path.setText(filename)
+            self._save_path()
+
+    def _download(self):
+        QDesktopServices.openUrl(QUrl(self.repo_url + "/releases/latest"))
+
+    def _warn_missing(self):
+        QMessageBox.warning(
+            self, "DLSS 5 实验",
+            "还没有找到这个工具。\n\n"
+            "请先点“下载 / 更新”到官方 GitHub Releases 下载，解压后点“浏览”选择程序；"
+            "不要把第三方 DLL 或运行时直接放进LumaDesk的安装目录。",
+        )
+
+    def _popen(self, args: list[str], cwd: str, label: str):
+        # 第三方 GUI 不能继承LumaDesk测试/离屏模式的 Qt 环境，否则会卡在
+        # qapplication-start，主窗口一直不出来。标准流指到空设备，避免
+        # Python 退出后断开管道把第三方 GUI 卡住。
+        env = os.environ.copy()
+        for key in ("QT_QPA_PLATFORM", "QT_QPA_PLATFORM_PLUGIN_PATH"):
+            env.pop(key, None)
+        subprocess.Popen(
+            args,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.log_fn("[DLSS5] 已启动 " + label)
+
+    def _launch(self):
+        p = self._resolve()
+        if p is None:
+            self._warn_missing()
+            return
+        try:
+            if p.suffix.lower() == ".vbs":
+                self._popen(["wscript.exe", str(p)], str(p.parent), p.name)
+            else:
+                self._popen([str(p)], str(p.parent), p.name)
+        except Exception as exc:
+            QMessageBox.critical(self, "DLSS 5 实验", "启动失败：" + str(exc))
+
+    def _try_video(self):
+        p = self._resolve()
+        if p is None:
+            self._warn_missing()
+            return
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "选择要用 Veyra 试的视频", str(Path.home()),
+            "视频 (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.ts *.flv);;所有文件 (*)",
+        )
+        if not filename:
+            return
+        try:
+            self._popen([str(p), filename], str(p.parent), p.name + " → " + Path(filename).name)
+        except Exception as exc:
+            QMessageBox.critical(self, "DLSS 5 实验", "启动失败：" + str(exc))
+
+
+class DlssLabPanel(QWidget):
+    """DLSS 5 实验页：只把外部工具接成入口，不改现有画质处理链。"""
+
+    def __init__(self, cfg: dict, log_fn=None, parent=None):
+        super().__init__(parent)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        host = QWidget()
+        lay = QVBoxLayout(host)
+        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setSpacing(10)
+
+        title = QLabel("DLSS 5 实验")
+        title.setStyleSheet("font-size:18px;font-weight:700;color:#ffffff;")
+        lay.addWidget(title)
+        intro = QLabel(
+            "这里不是把 DLSS 5 模型塞进LumaDesk的画质链，而是把两个社区工具接成外部实验入口。"
+            "它们做的是“把画面当视频帧重新生成外观”，不是单纯超分；实际效果、显卡兼容和授权以各自项目为准。"
+        )
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#9fb3c8;font-size:12px;line-height:160%;")
+        lay.addWidget(intro)
+
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        self.veyra = DlssToolCard(
+            cfg, "dlss_veyra_exe", "Veyra-NRVideo · 视频 / 动漫实时增强",
+            "Windows 实时视频增强器：读取本地视频、窗口、采集卡或串流，"
+            "把超分、降噪、补帧和 DLSS 5 神经渲染串成一条链。"
+            "适合看番、试片和实时预览；不是LumaDesk的内置引擎。<br>"
+            "<span style='color:#8fa6bd'>GPL-3.0 · 需自行安装 · 官方 GitHub Releases</span><br>"
+            "<span style='color:#d8a640'>启动后效果默认关闭；请在 Pro（专业）页“NR 画面增强”里添加 NR 层并打开</span><br>"
+            "<span style='color:#d8a640'>下载选 NVIDIA portable zip，不要 AMD 包或 setup.exe</span><br>"
+            "<a href='https://github.com/Likely7/Veyra-NRVideo'>打开项目主页</a>",
+            "https://github.com/Likely7/Veyra-NRVideo",
+            ["Veyra.exe"], log_fn, allow_video=True,
+        )
+        self.neuro = DlssToolCard(
+            cfg, "dlss_neuralscreen_exe", "NeuralScreen · 全屏 / 单窗口滤镜",
+            "把 DLSS 5 神经渲染套在整个 Windows 桌面或单个窗口上，"
+            "视频、图片、浏览器画面都能被它当屏幕内容处理。"
+            "它不处理文件，只做实时覆盖层。<br>"
+            "<span style='color:#8fa6bd'>非商业许可 · 需自行安装 · 官方 GitHub Releases</span><br>"
+            "<span style='color:#d8a640'>下载 full.zip，解压后选根目录 NeuralScreen.exe 或 .vbs</span><br>"
+            "<a href='https://github.com/perseval-BLR/NeuralScreen'>打开项目主页</a>",
+            "https://github.com/perseval-BLR/NeuralScreen",
+            ["NeuralScreen.exe", "NeuralScreen.vbs"], log_fn,
+        )
+        cards.addWidget(self.veyra, 1)
+        cards.addWidget(self.neuro, 1)
+        lay.addLayout(cards)
+
+        note = QLabel(
+            "为什么不做成内置引擎：Veyra 的代码是 GPL-3.0，且包含第三方运行库；"
+            "NeuralScreen 使用非商业许可并带有 NVIDIA 运行时。"
+            "LumaDesk在这里只保存本机路径并启动外部程序，不复制、不打包它们的代码、模型或 DLL。"
+            "只从 GitHub Releases 下载；Veyra 有假冒站带木马，别从陌生域名下。"
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet(
+            "background:#18222d;border-left:3px solid #d8a640;border-radius:6px;"
+            "padding:8px 10px;color:#c8d1dc;font-size:11px;line-height:160%;"
+        )
+        lay.addWidget(note)
+        lay.addStretch()
+        scroll.setWidget(host)
+        outer.addWidget(scroll)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.cfg = load_cfg()
+        self._app_shutting_down = False
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         w = int(self.cfg.get("win_w", 1400)) if self.cfg.get("remember_size") else 1400
         h = int(self.cfg.get("win_h", 900)) if self.cfg.get("remember_size") else 900
@@ -4191,7 +5202,7 @@ class MainWindow(QMainWindow):
         hh.setContentsMargins(16, 10, 16, 10)
         title = QLabel(APP_NAME)
         title.setObjectName("Title")
-        sub = QLabel("12 个超分 / 插帧引擎 · 图片 动图 视频 · 完全离线")
+        sub = QLabel("12 个超分 / 插帧引擎 · 图片 动图 视频 · DLSS 5 外部实验入口")
         sub.setObjectName("Sub")
         hh.addWidget(title)
         hh.addWidget(sub)
@@ -4202,8 +5213,11 @@ class MainWindow(QMainWindow):
             "仍需外部条件：RTX VSR（需 NVIDIA Maxine SDK，本机未装）、RAM Cache、多语言界面。"
         ))
         hh.addStretch()
+        self.head_media_btn = QPushButton("压缩 / 模糊")
+        self.head_media_btn.setToolTip("图片、视频、音频压缩；图片/视频画面高斯模糊。")
         self.head_set_btn = QPushButton("⚙ 设置")
         self.head_about_btn = QPushButton("关于")
+        hh.addWidget(self.head_media_btn)
         hh.addWidget(self.head_set_btn)
         hh.addWidget(self.head_about_btn)
         lay.addWidget(head)
@@ -4215,6 +5229,8 @@ class MainWindow(QMainWindow):
             p.log.connect(self.append_log)
             self.tabs.addTab(p, name)
             self.panels.append(p)
+        self.dlss_lab = DlssLabPanel(self.cfg, self.append_log, self)
+        self.tabs.addTab(self.dlss_lab, "DLSS 5 实验")
         lay.addWidget(self.tabs, 1)
 
         self.logbox = QPlainTextEdit()
@@ -4226,8 +5242,9 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.head_set_btn.clicked.connect(self._settings)
+        self.head_media_btn.clicked.connect(self._open_media_tools)
         self.head_about_btn.clicked.connect(self._about)
-        self.append_log(f"{APP_NAME} v{APP_VERSION} 就绪｜6 超分 + 4 插帧引擎")
+        self.append_log(f"{APP_NAME} v{APP_VERSION} 就绪｜6 超分 + 4 插帧引擎｜DLSS 5 外部实验入口")
 
         self.tray = None
         if self.cfg.get("tray") and QSystemTrayIcon.isSystemTrayAvailable():
@@ -4237,13 +5254,15 @@ class MainWindow(QMainWindow):
             act_show = menu.addAction("显示窗口")
             act_show.triggered.connect(self.showNormal)
             act_quit = menu.addAction("退出")
-            act_quit.triggered.connect(QApplication.quit)
+            act_quit.triggered.connect(self.quit_from_tray)
             self.tray.setContextMenu(menu)
             self.tray.activated.connect(lambda reason: self.showNormal() if reason == QSystemTrayIcon.DoubleClick else None)
             self.tray.show()
 
         if self.cfg.get("auto_restore_queue"):
             self._restore_queue()
+        if self.cfg.get("auto_resume_active", True):
+            QTimer.singleShot(180, self._restore_active_jobs)
 
     def append_log(self, text: str):
         line = time.strftime("[%H:%M:%S] ") + text
@@ -4256,14 +5275,29 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
 
+    def _open_media_tools(self):
+        dlg = MediaToolsDialog(self, self.cfg)
+        dlg.exec()
+
     def _settings(self):
         dlg = SettingsDialog(self.cfg, self)
         if dlg.exec():
+            if self.cfg.get("param_memory") == "default":
+                # 编码平台是最容易被误解的一项，切到“作者默认”时立即回自动；
+                # 其余画质参数在下次启动时统一恢复作者默认。
+                self.cfg["venc_platform"] = "auto"
+                for p in self.panels:
+                    if hasattr(p, "venc_platform"):
+                        idx = p.venc_platform.findData("auto")
+                        if idx >= 0:
+                            p.venc_platform.setCurrentIndex(idx)
+                        if hasattr(p, "_update_encoder_hint"):
+                            p._update_encoder_hint()
             for p in self.panels:
                 p.outdir.setText(self.cfg.get("outdir", ""))
                 p.quality.setValue(int(self.cfg.get("quality", 95))) if hasattr(p, "quality") else None
             apply_theme(self.cfg)
-            self.append_log("设置已保存")
+            self.append_log("设置已保存" + ("；下次启动恢复作者默认画质参数" if self.cfg.get("param_memory") == "default" else ""))
 
     def _about(self):
         QMessageBox.about(
@@ -4272,6 +5306,8 @@ class MainWindow(QMainWindow):
             "<p>完全本地运行，不联网、不上传，没有任何会员限制。</p>"
             "<p><b>超分：</b>Real-ESRGAN、Real-CUGAN、waifu2x、SRMD、RealSR、Anime4K、waifu2x-caffe、waifu2x-converter<br>"
             "<b>插帧：</b>RIFE、IFRNet、CAIN、DAIN<br><b>视频：</b>FFmpeg</p>"
+            "<p><b>DLSS 5 实验：</b>外部启动 Veyra-NRVideo / NeuralScreen，"
+            "程序和 NVIDIA 运行时不随LumaDesk分发；不是 NVIDIA 官方集成。</p>"
             "<p>以上均为开源项目；FFmpeg 为 GPL 构建。</p>"
         )
 
@@ -4290,14 +5326,28 @@ class MainWindow(QMainWindow):
             p = self.panels[mapping[mode]]
             for it in items:
                 path = Path(it.get("path", ""))
-                if path.exists():
-                    before = p.table.rowCount()
-                    p.add_paths([path])
-                    rel = it.get("rel")
-                    if rel and p.table.rowCount() > before:
-                        cell = p.table.item(before, 0)
-                        if cell is not None:
-                            cell.setData(ROLE_REL, rel)
+                if not path.is_file():
+                    continue
+                before = p.table.rowCount()
+                p.add_paths([path])
+                if p.table.rowCount() <= before:
+                    continue
+                rel = it.get("rel")
+                cell = p.table.item(before, 0)
+                if cell is not None and rel:
+                    cell.setData(ROLE_REL, rel)
+                status = str(it.get("status", "等待"))
+                if status in ("完成", "失败"):
+                    sc = p.table.item(before, 2)
+                    if sc is not None:
+                        sc.setText(status)
+                        sc.setForeground(QColor("#4ade80" if status == "完成" else "#f87171"))
+                    pc = p.table.item(before, 3)
+                    if pc is not None:
+                        pc.setText(str(it.get("pct", "100%" if status == "完成" else "—")))
+                    oc = p.table.item(before, 4)
+                    if oc is not None:
+                        oc.setText(str(it.get("out", "") or ""))
 
     def _save_queue(self):
         if not self.cfg.get("auto_restore_queue"):
@@ -4309,7 +5359,16 @@ class MainWindow(QMainWindow):
                 it = p.table.item(r, 0)
                 if not it:
                     continue
-                items.append({"path": it.data(Qt.UserRole), "rel": it.data(ROLE_REL)})
+                st = p.table.item(r, 2)
+                pc = p.table.item(r, 3)
+                oc = p.table.item(r, 4)
+                items.append({
+                    "path": it.data(Qt.UserRole),
+                    "rel": it.data(ROLE_REL),
+                    "status": st.text() if st is not None else "等待",
+                    "pct": pc.text() if pc is not None else "",
+                    "out": oc.text() if oc is not None else "",
+                })
             data[mode] = items
         try:
             CFG_DIR.mkdir(parents=True, exist_ok=True)
@@ -4317,7 +5376,59 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
 
+    def _restore_active_jobs(self):
+        """启动时恢复上次被关闭/暂停的任务；已完成跳过，当前文件从头重跑。"""
+        if self._app_shutting_down:
+            return
+        data = read_active_jobs()
+        mapping = {"image": 0, "gif": 1, "video": 2, "interp": 3}
+        restored = 0
+        for mode, state in data.items():
+            if mode not in mapping or not isinstance(state, dict):
+                continue
+            p = self.panels[mapping[mode]]
+            if p.worker and p.worker.isRunning():
+                continue
+            try:
+                if p._restore_active_job(state, auto_start=True):
+                    restored += 1
+                    p.log.emit(f"已恢复上次未完成任务：{mode}")
+            except Exception as e:
+                p.log.emit(f"恢复上次任务失败（{mode}）：{e}")
+        if restored:
+            self.append_log(f"已恢复 {restored} 个上次未完成任务")
+
+    def _save_active_jobs(self):
+        for p in getattr(self, "panels", []):
+            if getattr(p, "_active_cfg", None) and getattr(p, "worker", None) and p.worker.isRunning():
+                p._save_active_job(force=True)
+
+    def shutdown(self):
+        """主窗口真正退出时调用，保证把任务现场写盘后再结束线程。"""
+        self._app_shutting_down = True
+        for p in getattr(self, "panels", []):
+            try:
+                p.shutdown()
+            except Exception:
+                pass
+        for p in getattr(self, "panels", []):
+            try:
+                p.watch_timer.stop()
+            except Exception:
+                pass
+        if self.cfg.get("remember_size"):
+            self.cfg["win_w"] = self.width()
+            self.cfg["win_h"] = self.height()
+        save_cfg(self.cfg)
+        self._save_queue()
+
+    def quit_from_tray(self):
+        """从托盘菜单真正退出：先把任务现场写盘，再结束事件循环。"""
+        self.shutdown()
+        QApplication.quit()
+
     def closeEvent(self, e):
+        self._save_active_jobs()
         if self.cfg.get("remember_size"):
             self.cfg["win_w"] = self.width()
             self.cfg["win_h"] = self.height()
@@ -4328,6 +5439,7 @@ class MainWindow(QMainWindow):
             self.hide()
             self.tray.showMessage(APP_NAME, "已最小化到托盘")
         else:
+            self.shutdown()
             e.accept()
 
 

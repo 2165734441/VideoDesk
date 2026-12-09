@@ -90,6 +90,9 @@ public class MainActivity extends Activity {
   TextView shareTip=new TextView(this);shareTip.setTextSize(11);shareTip.setTextColor(Color.rgb(20,107,99));
   shareTip.setText("下载不用复制链接：在抖音点“分享”，选择“映格手机伴侣”，会直接加入电脑下载。");
   shareTip.setPadding(0,pad/3,0,pad/3);root.addView(shareTip);
+  TextView tutorial=new TextView(this);tutorial.setTextSize(12);tutorial.setTextColor(Color.rgb(20,107,99));
+  tutorial.setText("手机开启录播教学 →");tutorial.setPadding(0,pad/4,0,pad/3);
+  tutorial.setOnClickListener(v->tutorialDialog());root.addView(tutorial);
   try{anchors=new JSONArray(getSharedPreferences("desk",0).getString("anchors","[]"));}catch(Exception ignored){}
   FrameLayout pages=new FrameLayout(this);root.addView(pages,new LinearLayout.LayoutParams(-1,0));
   WebView resolverView=new WebView(this);host.addView(resolverView,0,new FrameLayout.LayoutParams(-1,-1));resolverView.setAlpha(0f);
@@ -491,6 +494,17 @@ public class MainActivity extends Activity {
  void cancelStream(String id){if(streams!=null)streams.cancel(id);lastSignature="";}
 
  // ---------- settings ----------
+
+ void tutorialDialog(){
+  new AlertDialog.Builder(this).setTitle("手机开启录播教学")
+   .setMessage("一、电脑端打开“采集与发现 → 直播采集”，添加主播，把录制方式设为“手机录制”。\n\n"
+    +"二、手机用数据线连接电脑；打开“开发者选项”和“USB 调试”，首次连接时在手机上允许 USB 调试授权。\n\n"
+    +"三、电脑端打开“直播采集 → 手机采集 → 安装 / 更新手机伴侣”，点“向手机发送安装请求”，在手机上允许安装。\n\n"
+    +"四、打开手机伴侣，允许通知、悬浮窗、后台运行和电池不优化；在主播列表点“手机录这一路”，或把该主播设为“由手机录制”。\n\n"
+    +"五、开播后手机会自动录制并回传电脑；保持手机伴侣运行和网络连接，录完可在电脑“直播采集 → 回放”查看。\n\n"
+    +"提示：只有使用“备用：录制手机屏幕”时才需要系统录屏授权，正常直播流录制不需要。")
+   .setPositiveButton("知道了",null).show();
+ }
 
  void settingsDialog(){
   boolean deleteAfter=getSharedPreferences("desk",0).getBoolean("delete_uploaded",false);

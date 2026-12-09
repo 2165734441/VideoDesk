@@ -1,1 +1,20 @@
 .anchor26{display:flex;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line,#e5e7eb)}.anchor26 p{margin:8px 0}.anchor26 .button-row{justify-content:flex-end;align-self:center;flex-wrap:wrap;max-width:55%}.weekdays26{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.following26{max-height:260px;overflow:auto}.replay26{display:block;width:100%;max-height:600px;background:#111;border-radius:12px;margin:18px 0}.replay26[hidden]{display:none}.service26{border:1px solid var(--line,#e5e7eb);border-radius:10px;margin:14px 0;padding:14px}.subtitle26{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line,#e5e7eb)}.subtitle26 small{grid-column:1/-1;color:#667085}.subtitle26 textarea{display:block;width:100%;margin-top:6px;box-sizing:border-box;resize:vertical}.service26 input{min-width:0}#page-live .button-row,#page-translate .button-row{flex-wrap:wrap;margin:12px 0}#page-live .two-columns,#page-translate .two-columns{align-items:start}#liveReplaySelect{max-width:65%}#translateJobSelect{max-width:65%}@media(max-width:850px){.anchor26{display:block}.anchor26 .button-row{max-width:none;justify-content:flex-start}.subtitle26{grid-template-columns:1fr}}
+/* Live capture is now a compact tabbed collection page; translation lives only in the external studio. */
+#page-translate{display:none!important}
+#page-live h1{font-size:26px;letter-spacing:-.5px}
+#page-live .live-tabs{margin-top:2px}
+.live-pane{display:grid;gap:18px}
+.live-pane[hidden]{display:none!important}
+.live-phone-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 14px}
+.live-entry-card{appearance:none;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:color-mix(in srgb,var(--panel,#fff) 92%,var(--accent,#2f9e68) 8%);padding:16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;color:inherit;transition:border-color .16s,transform .16s,background .16s}
+.live-entry-card:hover{border-color:var(--accent,#2f9e68);transform:translateY(-1px)}
+.live-entry-num{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--accent,#2f9e68) 16%,var(--panel,#fff));color:var(--accent,#2f9e68);font-size:12px;font-weight:700;flex:0 0 auto}
+.live-entry-card div{min-width:0;flex:1}.live-entry-card strong{display:block;font-size:13px;color:var(--ink,#202b3c)}.live-entry-card small{display:block;margin-top:5px;color:var(--muted,#7a8596);font-size:11.5px;line-height:1.55}.live-entry-card b{white-space:nowrap;font-size:11px;color:var(--accent,#2f9e68)}
+.live-subpage{border-top:1px solid var(--line,#e5e7eb);padding-top:12px;margin-top:8px}
+.live-subpage[hidden]{display:none!important}
+.live-subpage h3{margin:10px 0 12px;font-size:15px}
+.live-subpage .button-row{margin:10px 0}
+.live-steps{padding-left:18px;margin:0 0 14px;display:grid;gap:10px}
+.live-steps li{color:var(--muted,#7a8596);font-size:11.5px;line-height:1.7}
+.live-steps li strong{display:block;color:var(--ink,#202b3c);font-size:12px;margin-bottom:2px}
+@media(max-width:760px){.live-phone-home{grid-template-columns:1fr}#page-live h1{font-size:22px}}

@@ -73,6 +73,20 @@ def _num(value, fallback=0.0) -> float:
         return fallback
 
 
+def _decode_line(raw: bytes) -> str:
+    """子进程事件行兼容 UTF-8 与中文 Windows 的 GBK/GB18030。
+
+    新版 CLI 会主动把 stdout 改成 UTF-8；旧包仍是控制台代码页。父进程
+    两种都要能读，否则中文文件名/状态会变成 �，预览路径随之 404。
+    """
+    for encoding in ("utf-8", "gb18030"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
 def _safe_json(path: Path, fallback):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -95,6 +109,8 @@ class QualityBridge:
         self.a = a
         self.root = Path(a.ROOT)
         self.studio = self.root / 'desktop' / 'quality' / 'studio_app.py'
+        self.frozen = bool(getattr(sys, 'frozen', False))
+        self.external_root = Path(os.environ.get('VIDEO_DESK_EXTERNAL_ROOT') or self.root)
         self.data = Path(a.DATA)
         self.state_file = self.data / 'quality-jobs.json'
         self.cfg_dir = self.data / 'quality-studio'
@@ -108,18 +124,49 @@ class QualityBridge:
         self.stop_flag = threading.Event()
         self._load()
         self._ensure_cfg()
+        self._migrate_cfg()
 
     # ------------------------------------------------------------ 状态
+    def _portable_path(self, value):
+        if not self.frozen or not value:
+            return value
+        raw = Path(value).expanduser()
+        try:
+            rel = raw.resolve().relative_to(self.root.resolve())
+        except (OSError, ValueError):
+            parts = raw.parts
+            if '_internal' not in parts:
+                return value
+            rel = Path(*parts[parts.index('_internal') + 1:])
+        return str(self.external_root / rel)
+
     def _load(self):
         data = _safe_json(self.state_file, [])
         if isinstance(data, list):
             for item in data:
                 if not isinstance(item, dict):
                     continue
+                if item.get('outdir'):
+                    item['outdir'] = self._portable_path(item['outdir'])
+                for f in item.get('files') or []:
+                    if isinstance(f, dict) and f.get('out'):
+                        f['out'] = self._portable_path(f['out'])
                 if item.get('status') in ('queued', 'running', 'analyzing'):
                     item['status'] = 'interrupted'
                     item['message'] = '上次服务已关闭，任务中断；输出文件仍保留。'
                 self.jobs.append(item)
+
+    def _runner_ready(self) -> bool:
+        """打包版没有 desktop/quality/studio_app.py 源码文件也能跑。
+
+        真正的判断标准是“有没有可执行的 headless 入口”，不是源码还在不在。
+        """
+        if self.studio.is_file():
+            return True
+        if self.frozen:
+            cli = Path(sys.executable).with_name('LumaDeskStudio-cli.exe')
+            return cli.is_file() or Path(sys.executable).is_file()
+        return False
 
     def _persist(self):
         _atomic_json(self.state_file, self.jobs[-200:])
@@ -136,17 +183,34 @@ class QualityBridge:
                 return
             except Exception:
                 pass
-        default_out = Path(self.a.SETTINGS.get('output') or (self.root / 'output')) / '画质增强'
+        default_out = Path(self.a.SETTINGS.get('output') or (self.external_root / 'output')) / '画质增强'
         self.cfg_file_write(json.dumps({'outdir': str(default_out)}, ensure_ascii=False))
 
     def cfg_file_write(self, text: str):
         self.cfg_dir.mkdir(parents=True, exist_ok=True)
         (self.cfg_dir / 'config.json').write_text(text, encoding='utf-8')
 
+    def _migrate_cfg(self):
+        """旧配置里的 _internal 或旧版默认输出，迁到当前包根 output/画质增强。"""
+        path = self.cfg_dir / 'config.json'
+        cfg = _safe_json(path, {})
+        if not isinstance(cfg, dict):
+            return
+        value = str(cfg.get('outdir') or '')
+        if (not value) or Path(value).expanduser() == Path.home() / 'AI画质输出':
+            value = str(Path(self.a.SETTINGS.get('output') or (self.external_root / 'output')) / '画质增强')
+        value = self._portable_path(value)
+        if value != str(cfg.get('outdir') or ''):
+            cfg['outdir'] = value
+            try:
+                self.cfg_file_write(json.dumps(cfg, ensure_ascii=False))
+            except Exception:
+                pass
+
     def default_outdir(self) -> str:
         cfg = _safe_json(self.cfg_dir / 'config.json', {})
         configured = str(cfg.get('outdir') or '').strip()
-        base = Path(self.a.SETTINGS.get('output') or (self.root / 'output'))
+        base = Path(self.a.SETTINGS.get('output') or (self.external_root / 'output'))
         mirror = base / '画质增强'
         # 旧版默认在用户主目录 AI画质输出：合并后统一回素材目录，避免两套输出。
         legacy_default = Path.home() / 'AI画质输出'
@@ -175,14 +239,14 @@ class QualityBridge:
             engines.append({'name': name, 'ready': (self.engines / folder).exists(), 'path': folder})
         running = self.current['id'] if self.current else ''
         return {
-            'ready': self.studio.exists() and self.ffmpeg.exists(),
+            'ready': self._runner_ready() and self.ffmpeg.exists(),
             'engines': engines,
             'modes': [{'id': m, 'label': MODE_LABEL[m]} for m in MODES],
             'outdir': self.default_outdir(),
             'running': running,
             'queued': sum(1 for j in self.jobs if j.get('status') == 'queued'),
             'python': sys.executable,
-            'studio': str(self.studio),
+            'studio': str(self.studio) if self.studio.exists() else '',
             'ffmpeg': str(self.ffmpeg) if self.ffmpeg.exists() else '',
         }
 
@@ -337,7 +401,7 @@ class QualityBridge:
         if getattr(sys, 'frozen', False):
             # 打包后没有独立的 python.exe：优先用随包的 CLI 子系统 EXE，
             # 它的 stdout 一定是有效管道；旧包没有 CLI 时退回主 EXE。
-            cli = Path(sys.executable).with_name('映格画质工作室-cli.exe')
+            cli = Path(sys.executable).with_name('LumaDeskStudio-cli.exe')
             if cli.is_file():
                 cmd = [str(cli), '--headless', str(payload_path)]
             else:
@@ -349,15 +413,15 @@ class QualityBridge:
         proc = subprocess.Popen(
             cmd, cwd=str(self.root), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, encoding='utf-8', errors='replace', bufsize=1,
+            text=False, bufsize=1,
             creationflags=creation,
         )
         self.proc = proc
         tail: list[str] = []
         try:
             assert proc.stdout is not None
-            for line in proc.stdout:
-                line = line.rstrip('\n')
+            for raw in proc.stdout:
+                line = _decode_line(raw).rstrip('\r\n')
                 if line.startswith('@@QJ '):
                     try:
                         evt = json.loads(line[5:])
