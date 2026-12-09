@@ -18,7 +18,7 @@ SHA-256 checksums for every release asset are attached as `SHA256SUMS.txt` on th
 
 | Workspace | Capabilities |
 | --- | --- |
-| **Enhance** | Image/video upscaling and frame interpolation, batch queues, live preview, automatic or manual model selection. 8 super-resolution/restoration engines and 4 interpolation engines are supported by the portable build. |
+| **Enhance** | Image/video upscaling and frame interpolation, batch queues, live preview, automatic or manual model selection. Super-resolution/restoration and frame-interpolation engines are bundled; the exact list depends on the installed engine folder. |
 | **Compress & Blur** | Batch image, video and audio compression; Gaussian blur for images and video; keep the audio track; export audio to MP3/M4A. |
 | **Video Workbench** | Local import, link capture, frame extraction, subtitle-region capture, asset library and AI video understanding. |
 | **Search & Automation** | Tool search, semantic media search (dialogue and on-screen text), custom tags and tag jumps, follow/watch plans, Douyin following-list import. |
@@ -34,7 +34,7 @@ The desktop shell and the web workspace share one language setting:
 
 - **English is the default** on a fresh install.
 - Switch between **English** and **简体中文** in Settings, or with the `Chinese / EN` button in the top-right of the web workspace.
-- Open windows, tooltips, table headers, placeholders, validation messages, help pages and the web UI update live; running tasks are not interrupted.
+- Open windows, tooltips, table headers, placeholders, validation messages, help pages and the web UI update live; running tasks are not interrupted. More than 2,000 UI strings and phrases are covered.
 - The setting is stored per data directory, so the portable build and a source build can use different languages.
 
 ## Requirements
