@@ -150,7 +150,8 @@ DOWNLOADERS = ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS, thread_name_prefi
 本机构建有两个 spec：
 
 - `LumaDeskStudio.spec`：完整构建。会对 `cv2/onnxruntime/pandas/shapely/sherpa_onnx/...` 做 `collect_all`，**在这台机器上会卡住**（见第 7 节）。
-- `LumaDeskStudio-min.spec`：只打包 Python 代码与 `static`，把新 `LumaDeskStudio.exe` / `-cli.exe` / `_internal` **覆盖到 3.3.0 的运行时目录**上。这是实际采用的方式，产物已实测可跑。
+- `LumaDeskStudio-min.spec`：只打包 Python 代码与 `static`，把新 `LumaDeskStudio.exe` / `-cli.exe` / `_internal` **覆盖到旧版本的运行时目录**上。这是实际采用的方式，产物已实测可跑。
+  - 覆盖基线已不在工作树里（清理时删掉了 `release\LumaDesk-Studio-3.3.0` 解压目录）。要重建基线，先解压 `release\LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip` 到 `release\LumaDesk-Studio-3.3.0`，或直接用现成的 `release\LumaDesk-Studio-3.4.0` 反推。
 
 构建命令（需先 `PYTHONPATH=E:\VideoDesk\.local`，见第 7 节）：
 
