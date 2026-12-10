@@ -212,6 +212,6 @@ previewCleanup=id=>previewCleanup25([id]);
 $('batchCleanup').onclick=()=>previewCleanup25([...cleanupSelection]).catch(e=>toast(e.message,true));
 cleanDialog.querySelector('[data-clean-submit]').onclick=()=>busy(cleanDialog.querySelector('[data-clean-submit]'),async()=>{const result=await api('/api/materials/cleanup-batch',{method:'POST',body:{ids:cleanIds25},timeoutMs:300000});cleanDialog.close();cleanupSelection.clear();await refresh();toast(`已回收 ${result.deleted} 项；跳过 ${result.skipped.length} 项${result.errors.length?'；回收失败：'+result.errors[0].reason:''}`,!!result.errors.length);if(result.warnings?.length)toast(result.warnings[0].reason,true);}).catch(e=>toast(e.message,true));
 restoreWorkflowFields();attachOptionHelp(subtitlesPage);
-goto('download');
+if(!document.getElementById('page-center') || document.getElementById('page-center').hidden)goto('download');
 if(location.hash&&document.getElementById('page-'+location.hash.slice(1)))setTimeout(()=>goto(location.hash.slice(1)),0);
 

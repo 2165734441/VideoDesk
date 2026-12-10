@@ -186,6 +186,9 @@
     var el = root;
     var tag = (el.tagName || "").toLowerCase();
     if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template") return;
+    // User-provided titles, file names and error text must never be machine-
+    // translated as if they were interface labels.
+    if (el.hasAttribute && el.hasAttribute("data-vd-no-i18n")) return;
     if (toZh) {
       ATTRS.forEach(function (a) { restoreAttr(el, a); });
       if (tag === "input" && el.type === "file") restoreFile(el);
@@ -261,6 +264,7 @@
     if (current === "en") all(false);
     else all(true);
     toggleButton();
+    try { document.dispatchEvent(new CustomEvent("vd-language", { detail: { lang: current } })); } catch (e) {}
   }
 
   function boot() {

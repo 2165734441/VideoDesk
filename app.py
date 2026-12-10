@@ -33,7 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import imageio_ffmpeg
-from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, quality, quicktools, discovery, audio_library, followup
+from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, download_center, quality, quicktools, discovery, audio_library, followup
 from integrations.verify_window import raise_window
 
 ROOT = Path(os.environ.get('VIDEO_DESK_APP_ROOT') or Path(__file__).resolve().parent)
@@ -52,6 +52,10 @@ TOKEN = secrets.token_urlsafe(32)
 FFMPEG = os.environ.get('VIDEO_DESK_FFMPEG') or shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
 LOCK = threading.RLock()
 WORKERS = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix='media')
+# Download-center tasks use a separate pool: three downloads can progress at
+# once while the analysis/AI pool keeps its existing conservative behaviour.
+DOWNLOAD_WORKERS = max(1, min(6, int(os.environ.get('VIDEO_DESK_DOWNLOAD_WORKERS') or 3)))
+DOWNLOADERS = concurrent.futures.ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS, thread_name_prefix='download')
 CRAWLERS = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix='crawler')
 DEDUP = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix='dedup')
 JOBS: dict[str, dict] = {}
@@ -1119,6 +1123,73 @@ def download(req: DownloadRequest):
         WORKERS.submit(guarded, job['id'], lambda j=job['id'], fn=action: fn(j, req.model_dump()))
         created.append(job['id'])
     return {'ids': created}
+
+
+@app.post('/api/download-center/resolve')
+def center_resolve(req: download_center.CenterResolveRequest):
+    """Resolve links without saving anything, so the user can choose quality
+    and content before the download starts."""
+    try:
+        results = download_center.resolve(sys.modules[__name__], req.urls, req.login, req.cookie_id, req.max_items)
+    except Exception as exc:
+        raise HTTPException(400, '解析链接失败：' + str(exc)[:500]) from exc
+    free = 0
+    try:
+        target = output_dir('')
+        free = shutil.disk_usage(target).free
+    except Exception:
+        pass
+    return {'results': results, 'disk_free': free, 'default_max_height': 0,
+            'download_workers': DOWNLOAD_WORKERS}
+
+
+@app.get('/api/download-center/state')
+def center_state():
+    """Small state payload for the download queue only.
+
+    The shared /api/state response includes every analysis, subtitle and
+    library job; polling that full payload while a download batch runs makes
+    the queue feel sluggish on long histories.
+    """
+    with LOCK:
+        jobs = [job for job in listed_jobs()
+                if job.get('kind') == 'download' and (job.get('options') or {}).get('center')]
+        return {'jobs': list(reversed(jobs)), 'download_workers': DOWNLOAD_WORKERS}
+
+
+@app.post('/api/download-center/start')
+def center_start(req: download_center.CenterStartRequest):
+    """Create one job per selected episode, all sharing a batch id.
+
+    Jobs are queued on the small download pool rather than the single media
+    worker, so a multi-episode selection actually overlaps network transfers.
+    """
+    output_dir(req.output)
+    if not req.items:
+        raise HTTPException(400, '请至少选择一个视频')
+    if not req.content.video and not req.content.audio:
+        raise HTTPException(400, '至少选择视频或音频中的一项')
+    batch_id = uuid.uuid4().hex[:10]
+    created = []
+    for item in req.items:
+        title = (item.title or urlparse(item.url).hostname or '视频').strip()
+        center = {
+            'url': item.url, 'title': title, 'platform': item.platform or '',
+            'bvid': item.bvid or '', 'aid': item.aid or 0, 'cid': item.cid or 0,
+            'index': item.index or 0, 'thumbnail': item.thumbnail or '',
+            'batch_id': batch_id, 'batch_title': req.batch_title or title,
+            'size': item.size or 0,
+            'login': req.login, 'cookie_id': req.cookie_id,
+            'max_height': req.max_height, 'connections': req.connections,
+            'content': req.content.model_dump(), 'item': item.model_dump(),
+        }
+        job = new_job('download', '下载中心 · ' + title, req.output, item.url,
+                      {'max_height': req.max_height, 'video_saved': bool(req.content.video),
+                       'batch_id': batch_id, 'center': center})
+        DOWNLOADERS.submit(guarded, job['id'],
+                           lambda j=job['id'], c=center: download_center.download_job(sys.modules[__name__], j, c))
+        created.append(job['id'])
+    return {'batch_id': batch_id, 'ids': created, 'count': len(created)}
 
 
 class LocalVideoRequest(BaseModel):

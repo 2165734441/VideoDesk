@@ -92,7 +92,7 @@ except Exception as exc:  # 安装缺失时仍可用画质页
     WEBENGINE_ERROR = str(exc)
 
 APP_NAME = "LumaDesk Studio"
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.4.0"
 ORG = "LumaDesk"
 
 SHELL_QSS = """
@@ -2247,3 +2247,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

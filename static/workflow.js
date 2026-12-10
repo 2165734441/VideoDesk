@@ -160,4 +160,4 @@ for(const page of ['extract','dedup']){const e=$('page-'+page),bar=document.crea
 const dedupShortcut=document.createElement('button');dedupShortcut.className='subtle';dedupShortcut.textContent='照片与截图去重';dedupShortcut.onclick=()=>goto('dedup');$('refreshJobs').before(dedupShortcut);
 setInterval(()=>{refreshAnalysisSources();if(currentPage==='analysis'&&analysisId)refreshAnalysis().catch(()=>{});},2500);
 loadAnalysisSettings().catch(e=>toast('分析组件状态读取失败：'+e.message,true));
-goto('download');
+if(!document.getElementById('page-center') || document.getElementById('page-center').hidden)goto('download');

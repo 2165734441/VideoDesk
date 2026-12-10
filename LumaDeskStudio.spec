@@ -1,5 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 import sys
+from pathlib import Path
+
+# This build host's Python is patched to load a local CA rejection list when
+# an SSLContext is created.  Freeze that file next to the bundled ssl module,
+# otherwise requests / yt-dlp / Bilibili metadata all fail with FileNotFoundError.
+_extra_datas = []
+_codex_ca = Path(r'C:\Users\21657\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\codex-rejected-cas.pem')
+if _codex_ca.is_file():
+    _extra_datas.append((str(_codex_ca), '.'))
 
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
@@ -38,7 +47,7 @@ a = Analysis(
     ['E:/VideoDesk/desktop/entry.py'],
     pathex=['E:/VideoDesk'],
     binaries=collected_binaries,
-    datas=[('app.py', '.'), ('version.json', '.'), ('static', 'static'), ('.build-assets/third_party', 'third_party'), ('bin', 'bin'), ('runtime-tools', 'runtime-tools'), ('mobile', 'mobile'), ('integrations/storyboard_bridge.mjs', 'integrations'), ('integrations/desk_client.mjs', 'integrations'), ('desktop/quality/app.ico', 'desktop/quality'), ('desktop/quality/app.png', 'desktop/quality'), ('desktop/i18n_data.json', 'desktop')] + collected_datas,
+    datas=[('app.py', '.'), ('version.json', '.'), ('static', 'static'), ('.build-assets/third_party', 'third_party'), ('bin', 'bin'), ('runtime-tools', 'runtime-tools'), ('mobile', 'mobile'), ('integrations/storyboard_bridge.mjs', 'integrations'), ('integrations/desk_client.mjs', 'integrations'), ('desktop/quality/app.ico', 'desktop/quality'), ('desktop/quality/app.png', 'desktop/quality'), ('desktop/i18n_data.json', 'desktop')] + _extra_datas + collected_datas,
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

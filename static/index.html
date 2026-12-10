@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LumaDesk · 采集与发现工作台</title>
+  <title>LumaDesk · 下载中心</title>
   <script>
     (function(){
       var query = new URLSearchParams(location.search).get('vd_theme');
@@ -10,43 +10,45 @@
       document.documentElement.dataset.vdTheme = theme;
     })();
   </script>
-  <link rel="icon" type="image/png" href="/static/icon.png?v=3.3.0.6">
-  <link rel="stylesheet" href="/static/style.css?v=3.3.0.6">
-  <link rel="stylesheet" href="/static/workflow.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/local_sources.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/hub.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/enhancements.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/materials.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/workflows25.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/media26.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/ui-refresh.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/collection-record.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/workbench-redesign.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/vd-dark.css?v=3.3.0.6">
-<link rel="stylesheet" href="/static/quicktools.css?v=3.3.0.6">
+  <link rel="icon" type="image/png" href="/static/icon.png?v=3.4.0.1">
+  <link rel="stylesheet" href="/static/style.css?v=3.4.0.1">
+  <link rel="stylesheet" href="/static/workflow.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/local_sources.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/hub.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/enhancements.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/materials.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/workflows25.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/media26.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/ui-refresh.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/collection-record.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/workbench-redesign.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/vd-dark.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/quicktools.css?v=3.4.0.1">
+<link rel="stylesheet" href="/static/download-center.css?v=3.4.0.1">
 </head>
 <body>
 <div id="appSplash" role="status" aria-live="polite"><div class="splash-card"><div class="splash-mark">◈</div><h2>LumaDesk</h2><p>正在连接本机工作台…</p><div class="splash-bar"><span></span></div></div></div>
 <script>setTimeout(function(){document.body.classList.add('ui-ready')},3000)</script>
 <aside class="sidebar">
-  <a class="brand" href="/"><span class="brand-icon"><img src="/static/icon.png?v=3.3.0.6" alt=""></span><span>LumaDesk<small>VIDEO DESK STUDIO</small></span></a>
+  <a class="brand" href="/"><span class="brand-icon"><img src="/static/icon.png?v=3.4.0.1" alt=""></span><span>LumaDesk<small>VIDEO DESK STUDIO</small></span></a>
   <div class="nav-label">工作空间</div>
   <nav aria-label="主导航">
-    <button class="nav active" data-page="download"><span>＋</span>采集与发现</button>
+    <button class="nav active" data-page="center"><span>↓</span>下载中心</button>
+    <button class="nav" data-page="download"><span>＋</span>采集与发现</button>
     <button class="nav" data-page="extract"><span>▧</span>视频抽帧</button><button class="nav" data-page="analysis"><span>▦</span>AI 视频分析</button><button class="nav" data-page="subtitles"><span>▤</span>字幕截图</button>
     <button class="nav" data-page="library"><span>▤</span>已有素材<span id="jobCount" class="count">0</span></button>
     <button class="nav" data-page="hub"><span>♫</span>音频与自动化</button>
     <button class="nav" data-page="settings"><span>⚙</span>账号与模型</button>
   </nav>
   <div class="side-note"><span class="live-dot"></span> 本机工作空间<p>视频、图片和登录资料<br>保存在这台电脑。</p></div>
-  <div class="side-bottom">为看懂每一段视频而准备<small>LOCAL FIRST · v3.3.0</small></div>
+  <div class="side-bottom">为看懂每一段视频而准备<small>LOCAL FIRST · v3.4.0</small></div>
 </aside>
 <main>
-  <header class="topbar"><span id="breadcrumb">工作空间 / 采集与发现</span><div class="topbar-tools"><div class="global-search"><input id="globalSearch" placeholder="搜功能、素材或标签，回车打开" aria-label="全局搜索"><button id="globalSearchBtn" aria-label="搜索">⌕</button></div><button id="quickOpen" class="subtle quick-open">快速修改</button><button id="memoryOpen" class="subtle">内存</button></div><span id="connectionBadge" class="local-badge"><i></i> <span id="connectionText">连接本机服务中</span></span></header>
+  <header class="topbar"><span id="breadcrumb">下载中心</span><div class="topbar-tools"><div class="global-search"><input id="globalSearch" placeholder="搜功能、素材或标签，回车打开" aria-label="全局搜索"><button id="globalSearchBtn" aria-label="搜索">⌕</button></div><button id="quickOpen" class="subtle quick-open">快速修改</button><button id="memoryOpen" class="subtle">内存</button></div><span id="connectionBadge" class="local-badge"><i></i> <span id="connectionText">连接本机服务中</span></span></header>
   <div class="content">
     <section class="savebar" aria-label="保存设置"><span>▱</span><label for="output">保存位置</label><input id="output" placeholder="例如 D:\视频素材"><button id="pickDir" class="text-btn">选择文件夹</button><button id="saveDir" class="subtle">保存设置</button></section>
 
-    <section id="page-collect" class="page">
+    <section id="page-collect" class="page" hidden>
       <div class="page-heading"><div><div class="eyebrow">COLLECT · DISCOVER · CAPTURE</div><h1>采集与发现</h1><p>链接、平台、直播、网页录制和追更都在这里；是否抽帧、是否保存原片，由你决定。</p></div><span class="badge">本机处理 · 不自动跳转</span></div>
       <div class="collect-tabs" role="tablist" aria-label="采集方式">
         <button class="collect-tab active" data-collect-tab="download"><span>↓</span>链接采集</button>
@@ -58,6 +60,11 @@
       </div>
       <div id="collectPanes"></div>
     </section>
+
+    <section id="page-center" class="page dc-page">
+      <div id="downloadCenter" class="dc-shell"></div>
+    </section>
+
 
     <section id="page-analysis" class="page" hidden>
       <div class="page-heading"><div><div class="eyebrow">AI VIDEO ANALYSIS</div><h1>AI 视频分析</h1><p>本机素材与已有素材直接选；需要视频链接时，先在“采集与发现”里下载或抽帧。</p></div><span class="badge" id="analysisEngineStatus">检查分镜组件…</span></div>
@@ -391,22 +398,38 @@
 </dialog>
 
 <video id="sourceVideo" autoplay muted playsinline hidden></video>
-<script src="/static/i18n-dict.js?v=3.3.0.6"></script>
-<script src="/static/i18n.js?v=3.3.0.6"></script>
-<script src="/static/app.js?v=3.3.0.6"></script>
-<script src="/static/collection-record.js?v=3.3.0.6"></script>
-<script src="/static/dedup.js?v=3.3.0.6"></script>
-<script src="/static/workflow.js?v=3.3.0.6"></script>
-<script src="/static/local_sources.js?v=3.3.0.6"></script>
-<script src="/static/enhancements.js?v=3.3.0.6"></script>
-<script src="/static/episodes.js?v=3.3.0.6"></script>
-<script src="/static/materials.js?v=3.3.0.6"></script>
-<script src="/static/workflows25.js?v=3.3.0.6"></script>
-<script src="/static/runtime.js?v=3.3.0.6"></script>
-<script src="/static/media26.js?v=3.3.0.6"></script>
-<script src="/static/quicktools.js?v=3.3.0.6"></script>
-<script src="/static/hub.js?v=3.3.0.6"></script>
+<script src="/static/i18n-dict.js?v=3.4.0.1"></script>
+<script src="/static/i18n.js?v=3.4.0.1"></script>
+<script src="/static/app.js?v=3.4.0.1"></script>
+<script src="/static/download-center.js?v=3.4.0.1"></script>
+<script src="/static/collection-record.js?v=3.4.0.1"></script>
+<script src="/static/dedup.js?v=3.4.0.1"></script>
+<script src="/static/workflow.js?v=3.4.0.1"></script>
+<script src="/static/local_sources.js?v=3.4.0.1"></script>
+<script src="/static/enhancements.js?v=3.4.0.1"></script>
+<script src="/static/episodes.js?v=3.4.0.1"></script>
+<script src="/static/materials.js?v=3.4.0.1"></script>
+<script src="/static/workflows25.js?v=3.4.0.1"></script>
+<script src="/static/runtime.js?v=3.4.0.1"></script>
+<script src="/static/media26.js?v=3.4.0.1"></script>
+<script src="/static/quicktools.js?v=3.4.0.1"></script>
+<script src="/static/hub.js?v=3.4.0.1"></script>
 </body></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

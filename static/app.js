@@ -16,7 +16,7 @@ function jobProgress(j){
   return `<div class="task-progress ${unknown&&!waiting?'is-indeterminate':''} ${waiting?'is-paused':''}"><div class="task-progress-label"><strong>${html(label)}</strong><span>${html(parts.join(' · '))}</span></div><div class="progress" role="progressbar" aria-label="任务总进度" aria-valuemin="0" aria-valuemax="100" ${unknown?'':`aria-valuenow="${percent}"`}><span style="width:${unknown?35:percent}%"></span></div></div>`;
 }
 const $ = id => document.getElementById(id);
-let token = '', jobs = [], currentPage = 'download';
+let token = '', jobs = [], currentPage = 'center';
 const collectPages={capture:'capture',download:'download',crawler:'crawler',live:'live',search:'search',follow:'follow'};
 const desktopShell=!!window.__VD_DESKTOP__;
 function desktopMedia(url){
@@ -82,14 +82,14 @@ function showCollectPane(name){
 }
 function goto(page) {
   const collect=collectPages[page];
-  const target=collect?'collect':page;
+  const target=collect?'collect':(page==='center'?'center':page);
   currentPage=target;
   document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== `page-${target}`);
   if(collect)showCollectPane(page);
-  const parent=collect?'download':({dedup:'library'}[page]||page);
+  const parent=collect?'download':({dedup:'library',center:'center'}[page]||page);
   document.querySelectorAll('.nav').forEach(el => el.classList.toggle('active', el.dataset.page === parent));
-  const label={live:'采集与发现 · 直播采集',collect:'采集与发现',analysis:'AI 视频分析',subtitles:'字幕截图',settings:'账号与模型',capture:'采集与发现 · 网页录制',download:'采集与发现 · 链接采集',crawler:'采集与发现 · 平台采集',search:'采集与发现 · 搜索与标签',follow:'采集与发现 · 追更与关注',extract:'视频抽帧',dedup:'照片与截图去重',library:'已有素材',hub:'音频与自动化'}[page]||'采集与发现';
-  $('breadcrumb').textContent = '工作空间 / ' + label;
+  const label={live:'采集与发现 · 直播采集',collect:'采集与发现',center:'下载中心',analysis:'AI 视频分析',subtitles:'字幕截图',settings:'账号与模型',capture:'采集与发现 · 网页录制',download:'采集与发现 · 链接采集',crawler:'采集与发现 · 平台采集',search:'采集与发现 · 搜索与标签',follow:'采集与发现 · 追更与关注',extract:'视频抽帧',dedup:'照片与截图去重',library:'已有素材',hub:'音频与自动化'}[page]||'采集与发现';
+  $('breadcrumb').textContent = page === 'center' ? label : '工作空间 / ' + label;
   if (page === 'library') {renderJobs();loadLibraryStats();}
   if (page === 'dedup' && typeof refreshDedup === 'function') refreshDedup().catch(e=>toast(e.message,true));
   if (page === 'hub' && typeof window.hubOnShow === 'function') window.hubOnShow();
@@ -810,6 +810,7 @@ if($('collectResult')) $('collectResult').addEventListener('click',async e=>{
   }catch(err){toast(err.message,true);}finally{delete b.dataset.pending;}
 });
 refresh().catch(e=>{markReady();toast(e.message,true);});
+window.vdApi=api;window.vdToast=toast;window.vdRefresh=refresh;window.vdGoto=goto;
 let statePollPending=false,stateNextCheck=0,stateBackoff=2500;
 setInterval(async()=>{if(document.hidden||statePollPending||Date.now()<stateNextCheck)return;statePollPending=true;try{await refresh();stateBackoff=jobs.some(j=>activeStatus(j.status))?2500:7000;}catch(e){$('connectionText').textContent=e.connection?'本机服务已断开':'本机服务响应异常';$('connectionBadge').classList.add('disconnected');stateBackoff=Math.min(30000,stateBackoff*2);}finally{statePollPending=false;stateNextCheck=Date.now()+stateBackoff;}},2500);
 

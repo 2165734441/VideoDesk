@@ -4,12 +4,12 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4.svg)](#requirements)
-[![Version](https://img.shields.io/badge/Version-3.3.0-2dd4bf.svg)](version.json)
+[![Version](https://img.shields.io/badge/Version-3.4.0-2dd4bf.svg)](version.json)
 
 ## Download
 
-- **Portable build (recommended):** [LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip) — about 1.95 GB. Unzip and double-click `Start LumaDesk.bat`. No Python, Node.js, FFmpeg or separate quality-engine installation is required.
-- **Source snapshot:** [LumaDesk-Studio-3.3.0-Source.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.3.0/LumaDesk-Studio-3.3.0-Source.zip) — for reading, auditing or building from source. The portable build additionally contains runtime engines and models that are not tracked in Git.
+- **Portable build (recommended):** [LumaDesk-Studio-3.4.0-Windows-x64-Portable.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.4.0/LumaDesk-Studio-3.4.0-Windows-x64-Portable.zip) — about 1.95 GB. Unzip and double-click `Start LumaDesk.bat`. No Python, Node.js, FFmpeg or separate quality-engine installation is required.
+- **Source snapshot:** [LumaDesk-Studio-3.4.0-Source.zip](https://github.com/2165734441/VideoDesk/releases/download/v3.4.0/LumaDesk-Studio-3.4.0-Source.zip) — for reading, auditing or building from source. The portable build additionally contains runtime engines and models that are not tracked in Git.
 - **All releases:** [github.com/2165734441/VideoDesk/releases](https://github.com/2165734441/VideoDesk/releases)
 
 SHA-256 checksums for every release asset are attached as `SHA256SUMS.txt` on the release page.
@@ -27,6 +27,20 @@ SHA-256 checksums for every release asset are attached as `SHA256SUMS.txt` on th
 | **Editor** | Three-track timeline, split/trim/colour/text-sticker tools, project save and MP4 export. |
 | **Subtitles & Speech** | Subtitle inspection, region screenshots, subtitle font replacement, speech recognition and local/online translation workflows. |
 | **DLSS 5 experiment** | Entry points for external Veyra-NRVideo / NeuralScreen programs only. No third-party code, models or NVIDIA runtime are bundled. |
+
+## Download center (3.4)
+
+The default workspace is now a dedicated download center:
+
+- **Bilibili quality:** resolves the account-visible formats up to 8K / 4K / HDR / Dolby when the signed-in account is entitled; without login the best public quality (usually 1080P) is used. The app never bypasses membership limits.
+- **Batch and seasons:** paste up to 30 links; multi-part videos, `ugc_season` collections, collection pages and UP-hosted seasons are expanded into selectable episodes. Select all, select one, or download the whole season.
+- **Choose exactly what is saved:** full video, separate audio, muted video, danmaku XML, comments (JSON/CSV), cover, subtitles, or a combined package. “Music only” saves just the audio file.
+- **Background concurrency:** download jobs use a separate 3-worker pool (`VIDEO_DESK_DOWNLOAD_WORKERS`, max 6), so they no longer wait behind analysis or frame-extraction jobs.
+- **Live queue:** each batch shows current / total bytes, per-episode progress, speed/stage, cancel and open-folder actions.
+- **Before-download setup:** every option has a default; change it, start, or “Save as default”. Nothing is downloaded until **Resolve** is reviewed and **Start download** is pressed.
+- **Multi-connection:** Bilibili direct media URLs and ordinary byte-range file servers are split into ranged segments when the server supports HTTP 206. Servers without range support fall back to a single stream. No access control, paywall or DRM is bypassed.
+
+> **Bilingual subtitles:** the center downloads the subtitle tracks that the site exposes and merges Chinese + English tracks into `subtitles/bilingual.srt`. It does not machine-translate a video that has no target-language track, and it does not dub audio. Netdisk share pages that require a login or a paid membership are not parsed; only direct file URLs you are allowed to access can use the multi-connection path.
 
 ## English mode
 
@@ -46,7 +60,7 @@ The desktop shell and the web workspace share one language setting:
 
 ## Run the portable build
 
-1. Download and unzip `LumaDesk-Studio-3.3.0-Windows-x64-Portable.zip` to a local disk. Avoid running it directly from inside the ZIP.
+1. Download and unzip `LumaDesk-Studio-3.4.0-Windows-x64-Portable.zip` to a local disk. Avoid running it directly from inside the ZIP.
 2. Double-click **`Start LumaDesk.bat`**. It keeps all settings, caches, output and task data inside the package's `.local` folder, so the whole folder can be copied to another PC.
 3. If you launch `LumaDeskStudio.exe` directly, data is stored under `%LOCALAPPDATA%\LumaDesk`.
 4. The app listens on a local port and opens its own desktop window. Nothing is uploaded to a cloud service unless you explicitly choose an online feature.
@@ -95,4 +109,5 @@ LumaDesk Studio builds on FastAPI, PySide6/Qt, FFmpeg, OpenCV, ONNX Runtime, she
 
 ---
 
-**Formerly published as VideoDesk Studio.** The repository URL is kept for continuity; releases from v3.3.0 onward use the LumaDesk name.
+**Formerly published as VideoDesk Studio.** The repository URL is kept for continuity; releases from v3.4.0 onward use the LumaDesk name.
+
