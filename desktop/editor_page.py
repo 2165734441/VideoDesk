@@ -25,7 +25,8 @@ except Exception:  # pragma: no cover
     QAudioOutput = QMediaPlayer = None
     MULTIMEDIA = False
 
-from desktop.editor import (AUDIO_EXT, EDITOR_QSS, EDITOR_QSS_LIGHT, ExportDialog,
+from desktop.editor import (AUDIO_EXT, EDITOR_QSS, EDITOR_QSS_LIGHT, CropDialog,
+                            ExportDialog,
                             IMAGE_EXT, VIDEO_EXT, Clip, Project, ProjectHistory,
                             TimelineWidget, fmt_time, grab_frame, media_kind,
                             probe_media)
