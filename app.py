@@ -31,6 +31,7 @@ from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import imageio_ffmpeg
 from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, download_center, quality, quicktools, discovery, audio_library, followup, agent_chat
@@ -1334,7 +1335,8 @@ async def upload_video(file: UploadFile = File(...), output: str = Form('')):
     target=Path(job['directory'])/('source'+ext)
     try:
         with target.open('wb') as stream:
-            while block:=await file.read(4*1024*1024):stream.write(block)
+            while block := await file.read(4 * 1024 * 1024):
+                await run_in_threadpool(stream.write, block)
         change(job['id'],source=str(target),status='done',message='视频副本已导入，可送往抽帧或 AI 分析')
         refresh_files(job['id'])
         return {'id':job['id']}
@@ -1357,7 +1359,7 @@ async def extract(file: UploadFile = File(...), options: str = Form('{}'), outpu
     try:
         with target.open('wb') as stream:
             while block := await file.read(4 * 1024 * 1024):
-                stream.write(block)
+                await run_in_threadpool(stream.write, block)
     except Exception:
         change(job['id'], status='error', message='导入视频中断，请重试')
         raise
@@ -1410,7 +1412,7 @@ async def chunk(jid: str, request: Request, index: int):
     try:
         with temp.open('wb') as stream:
             async for block in request.stream():
-                stream.write(block)
+                await run_in_threadpool(stream.write, block)
         # Finalization cannot race the commit of an in-flight upload.
         with SESSION_LOCKS[jid]:
             if job['kind'] != 'capture' or job['status'] != 'recording':
