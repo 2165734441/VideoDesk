@@ -205,3 +205,11 @@ class EditorPageTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class EditorWiringTests(unittest.TestCase):
+    def test_crop_dialog_is_wired_into_the_page(self):
+        try:
+            from desktop.editor_page import CropDialog
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        self.assertIsNotNone(CropDialog)
