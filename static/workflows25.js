@@ -189,7 +189,12 @@ $('extractLoadSaved')?.addEventListener('click',()=>{
   useSavedVideo(j.id,f.name);
 });
 refreshExtractJobs();
-setInterval(()=>{refreshExtractJobs();if(currentPage==='subtitles')refreshSubtitleJobs();},2500);
+function pollExtractJobs25(){
+  refreshExtractJobs();
+  if(currentPage==='subtitles')refreshSubtitleJobs();
+}
+setInterval(()=>{if(!document.hidden)pollExtractJobs25();},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollExtractJobs25();});
 
 const flowFields={board:['analysisSource','analysisMode','analysisPreset','analysisTranscript','analysisTranscriptFile','analysisStartTime','analysisDuration','analysisStrategy','analysisPickMode','analysisMaxFrames','analysisMaxSheets','analysisCellsPerSheet','analysisBatch','analysisHeight','analysisDetail','analysisOCR','analysisHotwords','analysisTerms','analysisIntegral','analysisIntegralSeconds','analysisScanGap','analysisTierMap'],rules:['extractMode','frameMode','frameValue','frameStart','frameDuration','frameLimit'],subtitles:['subtitleSource','subtitleLocate','subtitleColor','subtitleShape','subtitleBoxWidth','subtitleBoxHeight','subtitleStartTime','subtitleDuration','subtitleStripStep','subtitleStripCount','subtitlePerformance']};
 document.addEventListener('change',event=>{for(const [kind,ids] of Object.entries(flowFields))if(ids.includes(event.target.id)){workflowSettings[kind].fields[event.target.id]=event.target.type==='checkbox'?event.target.checked:event.target.value;saveLocalState();}});

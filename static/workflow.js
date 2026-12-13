@@ -158,6 +158,11 @@ renderJobs=function(){originalRenderJobs();document.querySelectorAll('#jobs .job
 // Keep contextual exits on the standalone pages; the three collection modes now live in one page.
 for(const page of ['extract','dedup']){const e=$('page-'+page),bar=document.createElement('div');bar.className='context-back';bar.innerHTML='<button class="text-btn">← 返回工作台</button>';bar.querySelector('button').onclick=()=>goto(page==='extract'?'download':'library');e.prepend(bar);}
 const dedupShortcut=document.createElement('button');dedupShortcut.className='subtle';dedupShortcut.textContent='照片与截图去重';dedupShortcut.onclick=()=>goto('dedup');$('refreshJobs').before(dedupShortcut);
-setInterval(()=>{refreshAnalysisSources();if(currentPage==='analysis'&&analysisId)refreshAnalysis().catch(()=>{});},2500);
+function pollWorkflowAnalysis(){
+  refreshAnalysisSources();
+  if(currentPage==='analysis'&&analysisId)refreshAnalysis().catch(()=>{});
+}
+setInterval(()=>{if(!document.hidden)pollWorkflowAnalysis();},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollWorkflowAnalysis();});
 loadAnalysisSettings().catch(e=>toast('分析组件状态读取失败：'+e.message,true));
 if(!document.getElementById('page-center') || document.getElementById('page-center').hidden)goto('download');
