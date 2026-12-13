@@ -1,0 +1,40 @@
+.venv/
+.local/
+.workbuddy/
+.build-assets/
+output/
+__pycache__/
+*.pyc
+.pytest_cache/
+# 画质引擎二进制/权重体积过大，随成品包分发，不进源码仓库
+engines/
+third_party/MediaCrawler/
+# 安装包体积过大不进仓库，只保留构建记录与校验清单
+release/*
+!release/*.json
+!release/*.txt
+!release/*.md
+!release/*.sha256
+runtime-tools/*.exe
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cookies.txt
+cookies*.txt
+*.log
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.tar.bz2
+.tmp/
+repro/qa/
+*.apk
+!mobile/VideoDesk-Mobile.apk
+*.idsig
+# 上游声明不分发：真实视频示例图与赞赏二维码
+third_party/dsh-video-storyboard/docs/demo-real.png
+third_party/dsh-video-storyboard/docs/assets/wechat-reward.png

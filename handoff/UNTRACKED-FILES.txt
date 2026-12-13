@@ -1,0 +1,13 @@
+handoff/00-START-HERE.md
+handoff/01-BUG-TEST-PLAN.md
+handoff/02-KNOWN-LIMITS.md
+handoff/03-BUG-REPORT-TEMPLATE.md
+integrations/agent_chat.py
+mcp/README.md
+mcp/__init__.py
+mcp/bridge.py
+mcp/server.py
+mcp/start-mcp.cmd
+scripts/package_bugfix_handoff.py
+static/agent.css
+static/agent.js
