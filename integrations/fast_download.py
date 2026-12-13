@@ -54,22 +54,6 @@ def probe(url: str, headers: dict[str, str] | None = None, timeout: int = 30) ->
     return 0, False
 
 
-def _copy_stream(response, target: Path, progress, check, offset: int = 0) -> int:
-    written = 0
-    with target.open("wb") as stream:
-        while True:
-            if check:
-                check()
-            block = response.read(1024 * 1024)
-            if not block:
-                break
-            stream.write(block)
-            written += len(block)
-            if progress:
-                progress(offset + written, 0)
-    return written
-
-
 def _download_single(url: str, target: Path, headers: dict[str, str], progress, check, stop_event=None, timeout: int = 40) -> int:
     # 先写同目录的隐藏临时文件，成功后再原子替换。这样取消/断网/磁盘满时
     # 目标位置不会留下一个看起来“已完成”的半截视频。

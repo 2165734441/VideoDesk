@@ -120,10 +120,6 @@ def _bigrams(value):
     return {value[i:i + 2] for i in range(max(0, len(value) - 1))}
 
 
-def _contains(text, query):
-    return bool(query and query in _text(text))
-
-
 def _score(query, *values):
     query = _text(query)
     if not query:

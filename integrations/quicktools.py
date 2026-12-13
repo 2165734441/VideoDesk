@@ -234,11 +234,6 @@ def _font_file() -> str:
     return ''
 
 
-def _text_escape(value: str) -> str:
-    return (str(value).replace('\\', '\\\\').replace("'", "\\'")
-            .replace(':', '\\:').replace('%', '\\%'))
-
-
 def _segment_list(segments, duration: float) -> list[tuple[float, float]]:
     rows = []
     for item in segments or []:

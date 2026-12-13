@@ -784,37 +784,6 @@ def model_item_tip(engine: str, model: str) -> str:
     return f"{stars} {title}\n适合：{fit}\n不建议：{avoid}\n速度：{speed}"
 
 
-def model_guide_html(engine: str, model: str) -> str:
-    stars, title, fit, avoid, speed = MODEL_GUIDE.get(
-        (engine, model), _GENERIC_MODEL_GUIDE)
-    return (
-        f"<b style='color:#e9c46a'>{stars} {title}</b><br>"
-        f"<span style='color:#c9d5e2'>适合：{fit}</span><br>"
-        f"<span style='color:#8fa2b6'>不建议：{avoid}　速度：{speed}</span>"
-    )
-
-
-def engine_guide_html(engine: str, interp: bool = False) -> str:
-    guide = INTERP_ENGINE_GUIDE if interp else ENGINE_GUIDE
-    short, detail = guide.get(engine, (engine, "兼容引擎。"))
-    return (
-        f"<b style='color:#7dd3b0'>引擎怎么选：{short}</b><br>"
-        f"<span style='color:#9fb0c0'>{detail}</span>"
-    )
-
-
-def make_guide_label() -> QLabel:
-    label = QLabel()
-    label.setWordWrap(True)
-    label.setTextFormat(Qt.RichText)
-    label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-    label.setStyleSheet(
-        "background:#18222d;border-left:3px solid #d8a640;border-radius:6px;"
-        "padding:7px 9px;font-size:11px;line-height:150%;"
-    )
-    return label
-
-
 def load_cfg() -> dict:
     cfg = copy.deepcopy(DEFAULT_CFG)
     raw = {}

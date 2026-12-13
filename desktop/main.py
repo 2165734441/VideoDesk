@@ -454,32 +454,6 @@ class ServerThread(threading.Thread):
             self.server.should_exit = True
 
 
-def wait_server(port: int, thread=None, timeout: float = 60.0) -> bool:
-    # 首选 uvicorn 自己的 started 标志：不依赖 HTTP 探测，也不会被
-    # 冷启动时 /api/state 的可选组件初始化拖慢。
-    if thread is not None:
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            try:
-                if thread.server is not None and getattr(thread.server, "started", False):
-                    return True
-            except Exception:
-                pass
-            time.sleep(0.2)
-        return False
-    import urllib.request
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            # 回退探测：只打最轻的 runtime-status。
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/runtime-status", timeout=2) as r:
-                if r.status == 200:
-                    return True
-        except Exception:
-            time.sleep(0.3)
-    return False
-
-
 class WebView(QWebEngineView):
     """Web view that also accepts a file dropped anywhere on this window.
 
@@ -522,30 +496,6 @@ class WebView(QWebEngineView):
 
     def createWindow(self, _type):
         return self
-
-
-class AboutDialog(QDialog):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(f"关于 {APP_NAME}")
-        self.resize(560, 380)
-        lay = QVBoxLayout(self)
-        title = QLabel(APP_NAME)
-        title.setStyleSheet("font-size:20px;font-weight:700;")
-        lay.addWidget(title)
-        body = QLabel(
-            f"<p>版本 {APP_VERSION}　·　LumaDesk 与 AI 画质工作台合并版</p>"
-            "<p><b>画质增强</b>：Real-ESRGAN / Real-CUGAN / waifu2x / SRMD / RealSR / Anime4K / "
-            "waifu2x-converter / waifu2x-caffe<br>"
-            "<b>插帧</b>：RIFE / IFRNet / CAIN / DAIN<br><b>视频</b>：FFmpeg</p>"
-            "<p>全部在本机运行，不上传、无会员限制。原有两个项目的版权、许可与免责说明继续适用。</p>"
-            "<p>桌面入口不打开外部浏览器；服务只监听 127.0.0.1，退出窗口即停止。</p>"
-        )
-        body.setWordWrap(True)
-        lay.addWidget(body)
-        btns = QDialogButtonBox(QDialogButtonBox.Ok)
-        btns.accepted.connect(self.accept)
-        lay.addWidget(btns)
 
 
 class MaintenanceDialog(QDialog):
