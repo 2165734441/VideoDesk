@@ -47,7 +47,7 @@ a = Analysis(
     ['E:/VideoDesk/desktop/entry.py'],
     pathex=['E:/VideoDesk'],
     binaries=collected_binaries,
-    datas=[('app.py', '.'), ('version.json', '.'), ('static', 'static'), ('third_party', 'third_party'), ('bin', 'bin'), ('runtime-tools', 'runtime-tools'), ('mobile', 'mobile'), ('integrations/storyboard_bridge.mjs', 'integrations'), ('integrations/desk_client.mjs', 'integrations'), ('desktop/quality/app.ico', 'desktop/quality'), ('desktop/quality/app.png', 'desktop/quality'), ('desktop/i18n_data.json', 'desktop')] + _extra_datas + collected_datas,
+    datas=[('app.py', '.'), ('version.json', '.'), ('static', 'static'), ('third_party', 'third_party'), ('bin', 'bin'), ('runtime-tools', 'runtime-tools'), ('mobile', 'mobile'), ('integrations/storyboard_bridge.mjs', 'integrations'), ('integrations/desk_client.mjs', 'integrations'), ('desktop/quality/app.ico', 'desktop/quality'), ('desktop/i18n_data.json', 'desktop')] + _extra_datas + collected_datas,
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
