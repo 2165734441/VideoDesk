@@ -1,6 +1,5 @@
 """English -> Chinese subtitles and timed narration, with durable stage receipts."""
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 import json
 import math
 import os
@@ -9,7 +8,6 @@ import queue
 import re
 import shutil
 import subprocess
-import sys
 import threading
 import time
 import wave

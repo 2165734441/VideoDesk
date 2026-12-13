@@ -5,7 +5,6 @@ querying WMI. PySide6 and PyInstaller's bootstrap import platform before
 desktop.main gets a chance to disable it, so this hook runs first.
 """
 import os
-import sys
 
 try:
     if os.name == "nt":

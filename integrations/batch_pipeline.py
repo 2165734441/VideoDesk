@@ -13,7 +13,7 @@ import time
 import uuid
 import zipfile
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, Field, model_validator
 from . import image_dedup, storyboard, ai_package, performance, workflow_settings
 from .media_probe import inspect, ProbeError
 from .material_history import title_name, digest, register_created

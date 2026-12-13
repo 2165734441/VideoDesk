@@ -47,7 +47,6 @@ def probe(name):
         import imagehash
         imagehash.phash(Image.new('RGB',(32,32)))
     elif name=='ocr':
-        import cv2
         import onnxruntime
         from rapidocr import RapidOCR
         assert RapidOCR is not None

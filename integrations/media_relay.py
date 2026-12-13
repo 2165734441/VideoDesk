@@ -8,7 +8,7 @@ import re
 import secrets
 import threading
 from urllib.parse import urljoin, urlparse
-from urllib.request import Request, build_opener, HTTPCookieProcessor, ProxyHandler
+from urllib.request import Request, build_opener, HTTPCookieProcessor
 from urllib.error import HTTPError
 
 

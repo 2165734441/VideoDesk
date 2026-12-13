@@ -13,7 +13,6 @@ import subprocess
 import sys
 import threading
 import time
-from urllib.request import Request, urlopen
 from urllib.parse import urlparse
 import uuid
 import zipfile

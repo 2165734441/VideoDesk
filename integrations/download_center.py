@@ -9,7 +9,6 @@ import csv
 import gzip
 import http.cookiejar
 import json
-import math
 import re
 import secrets
 import shutil

@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from . import ai_package
-from .material_history import title_name, linked, digest, ACTIVE
+from .material_history import title_name, linked, ACTIVE
 from .local_sources import parse_paths
 
 UPLOAD = ai_package.UPLOAD

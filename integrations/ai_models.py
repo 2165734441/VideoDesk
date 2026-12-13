@@ -8,7 +8,6 @@ import shutil
 import tarfile
 import tempfile
 from urllib.request import Request, urlopen
-import zipfile
 from . import runtime_support
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -61,18 +61,17 @@ else:
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PySide6.QtCore import Qt, QTimer, QUrl, QSize, QLockFile, QStandardPaths, QThread, Signal
-from PySide6.QtGui import QIcon, QAction, QDesktopServices, QFont, QPixmap, QMovie, QColor
+from PySide6.QtCore import Qt, QTimer, QUrl, QStandardPaths, QThread, Signal
+from PySide6.QtGui import QIcon, QAction, QDesktopServices, QPixmap, QMovie, QColor
 try:
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
 except Exception:
     QLocalServer = QLocalSocket = None
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-    QLabel, QStackedWidget, QFrame, QMessageBox, QSystemTrayIcon, QMenu,
+    QLabel, QStackedWidget, QMessageBox, QSystemTrayIcon, QMenu,
     QDialog, QFormLayout, QLineEdit, QDialogButtonBox, QCheckBox, QComboBox,
-    QFileDialog, QSizePolicy, QSlider, QTextBrowser, QScrollArea,
-    QGroupBox, QSpinBox,
+    QFileDialog, QSizePolicy, QSlider, QTextBrowser, QGroupBox, QSpinBox,
 )
 
 try:

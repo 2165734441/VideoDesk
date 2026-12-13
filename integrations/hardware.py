@@ -1,5 +1,4 @@
 """Bounded, real encoder probes. Merely listing a GPU is not a capability test."""
-import json
 import os
 from pathlib import Path
 import shutil

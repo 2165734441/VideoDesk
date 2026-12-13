@@ -491,7 +491,6 @@ def _rss(pid: int) -> int:
 def _process_tree() -> dict[int, tuple[int, str]]:
     if os.name != 'nt':
         return {}
-    from ctypes import wintypes
 
     class Entry(ctypes.Structure):
         _fields_ = [('dwSize', ctypes.c_ulong), ('cntUsage', ctypes.c_ulong),

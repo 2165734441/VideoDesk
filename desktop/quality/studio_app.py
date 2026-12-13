@@ -9,7 +9,6 @@ import json
 import copy
 import time
 import shutil
-import hashlib
 import tempfile
 import threading
 import subprocess
@@ -37,18 +36,18 @@ except Exception:
 from PIL import Image, ImageOps, ImageSequence, ImageChops, ImageFilter, ImageCms
 import io
 
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer, QRect, QPoint, QCoreApplication, QUrl
+from PySide6.QtCore import Qt, QThread, Signal, QTimer, QRect, QPoint, QCoreApplication, QUrl
 from PySide6.QtGui import (
-    QPixmap, QIcon, QColor, QPainter, QPen, QDesktopServices, QAction, QFont, QImage
+    QPixmap, QIcon, QColor, QPainter, QPen, QDesktopServices, QFont
 )
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QTabWidget, QVBoxLayout, QHBoxLayout,
     QFormLayout, QPushButton, QLabel, QComboBox, QLineEdit, QTableWidget,
     QTableWidgetItem, QFileDialog, QProgressBar, QGroupBox, QCheckBox,
     QMessageBox, QHeaderView, QAbstractItemView, QSpinBox, QDialog,
-    QPlainTextEdit, QSlider, QDoubleSpinBox, QSystemTrayIcon, QMenu,
-    QTextBrowser, QDialogButtonBox, QToolTip,
-    QScrollArea, QGridLayout, QToolButton, QFontComboBox, QSizePolicy, QFrame
+    QPlainTextEdit, QDoubleSpinBox, QSystemTrayIcon, QMenu,
+    QTextBrowser, QToolTip,
+    QScrollArea, QToolButton, QFontComboBox, QSizePolicy, QFrame
 )
 
 APP_NAME = "LumaDesk Enhance"

@@ -16,7 +16,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -700,7 +699,6 @@ class QualityBridge:
     # ------------------------------------------------------------ 原生选择框
     def pick(self, kind: str, mode: str) -> dict:
         """用 Windows 原生对话框选文件/文件夹（网页里也能选本机绝对路径）。"""
-        import base64
         if kind == 'folder':
             script = (
                 "Add-Type -AssemblyName System.Windows.Forms;"
