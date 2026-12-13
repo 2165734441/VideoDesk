@@ -1680,7 +1680,8 @@ def i18n_dict_js():
     if _I18N_JS is None:
         text = (ROOT / 'desktop' / 'i18n_data.json').read_text('utf-8')
         _I18N_JS = 'window.__VD_I18N_DICT__ = ' + text + ';'
-    return Response(_I18N_JS, media_type='application/javascript; charset=utf-8')
+    return Response(_I18N_JS, media_type='application/javascript; charset=utf-8',
+                    headers={'Cache-Control': 'no-cache'})
 
 
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
