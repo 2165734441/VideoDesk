@@ -28,7 +28,7 @@ from integrations.runtime_support import configure_platform
 configure_platform()
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -1667,6 +1667,20 @@ DISCOVERY = discovery.install(app, sys.modules[__name__])
 AUDIO_LIBRARY = audio_library.install(app, sys.modules[__name__])
 FOLLOWUP = followup.install(app, sys.modules[__name__], BATCH_PIPELINE)
 QUICKTOOLS = quicktools.install(app, sys.modules[__name__])
+
+_I18N_JS: str | None = None
+
+
+@app.get('/static/i18n-dict.js', include_in_schema=False)
+def i18n_dict_js():
+    """Serve the web dictionary from the desktop JSON, the single source of truth."""
+    global _I18N_JS
+    if _I18N_JS is None:
+        text = (ROOT / 'desktop' / 'i18n_data.json').read_text('utf-8')
+        _I18N_JS = 'window.__VD_I18N_DICT__ = ' + text + ';'
+    return Response(_I18N_JS, media_type='application/javascript; charset=utf-8')
+
+
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
