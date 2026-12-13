@@ -10,24 +10,16 @@
 from __future__ import annotations
 
 import json
-import math
 import os
-import shutil
-import tempfile
 import time
-import uuid
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import (QBrush, QColor, QFont, QIcon, QKeySequence, QLinearGradient,
-                           QPainter, QPainterPath, QPen, QPixmap, QShortcut)
-from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QColorDialog,
-                               QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-                               QFileDialog, QFormLayout, QFrame, QGridLayout, QGroupBox,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-                               QScrollArea, QScrollBar, QSizePolicy, QSlider, QSpinBox,
-                               QSplitter, QStackedWidget, QStyle, QVBoxLayout, QWidget)
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QThread, Signal
+from PySide6.QtGui import (QBrush, QColor, QFont, QLinearGradient,
+                           QPainter, QPainterPath, QPen, QPixmap)
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
+                               QFileDialog, QFormLayout, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
+                               QSizePolicy, QVBoxLayout, QWidget)
 
 try:  # QtMultimedia 在打包环境已存在；缺失时仍允许时间线/导出，只是没有内置预览。
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -37,9 +29,7 @@ except Exception:  # pragma: no cover - 仅在裁剪运行时触发
     QAudioOutput = QMediaPlayer = QVideoWidget = None
     MULTIMEDIA = False
 
-from integrations.editor import (AUDIO_EXT, IMAGE_EXT, VIDEO_EXT, Clip, EditorError,
-                                 Project, RenderCancelled, grab_frame, media_kind,
-                                 probe_media, render_project)
+from integrations.editor import (Project, RenderCancelled, render_project)
 
 
 def fmt_time(value, with_ms=False):
