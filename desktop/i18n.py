@@ -226,17 +226,19 @@ class LanguageManager(QObject):
     def __init__(self, app: QApplication):
         super().__init__(app)
         self.app = app
-        self.timer = QTimer(self)
-        self.timer.setInterval(900)
-        self.timer.timeout.connect(self.refresh)
         app.installEventFilter(self)
 
     def start(self):
-        self.timer.start()
         QTimer.singleShot(0, self.refresh)
 
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Show and isinstance(obj, QWidget) and LANG == "en":
+        # Translate when a widget is shown or re-polished; the old 900ms sweep
+        # over allWidgets() cost ~17-20ms of the GUI thread 66 times a minute
+        # for widgets that had not changed (issue 35). Switching language
+        # still calls refresh() explicitly.
+        if LANG != "en" or not isinstance(obj, QWidget):
+            return False
+        if event.type() in (QEvent.Show, QEvent.Polish):
             QTimer.singleShot(0, lambda w=obj: self.translate_widget(w))
         return False
 
