@@ -25,7 +25,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from integrations.storage import atomic_text as _atomic_text, file_lock as _file_lock
+from integrations.storage import atomic_text as _atomic_text, file_lock as _file_lock, prune_cache as _prune_cache
 import uuid
 from pathlib import Path
 from typing import Any
@@ -699,6 +699,12 @@ class QualityBridge:
             if proc.returncode != 0 or not part.exists():
                 raise HTTPException(502, f'预览转码失败：{(proc.stderr or "")[-300:]}')
             os.replace(part, target)
+            # Bound the preview cache per session as well as at startup, so a
+            # long-running window cannot fill the disk (issue 34).
+            try:
+                _prune_cache(cache_dir, max_bytes=2 * 1024 * 1024 * 1024)
+            except Exception:
+                pass
         finally:
             try:
                 tmp.unlink(missing_ok=True)

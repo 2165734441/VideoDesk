@@ -60,6 +60,58 @@ def file_lock(path, timeout=5.0):
             pass
 
 
+def prune_cache(directory, max_bytes=None, max_age_days=None):
+    """Keep a plain-file cache bounded: drop aged files, then the oldest ones.
+
+    OCR results and WebM previews were written once and never removed, so the
+    data folder only grew (issue 34). Deletes only regular files directly in
+    ``directory``; returns how many entries went away.
+    """
+    directory = Path(directory)
+    if not directory.is_dir():
+        return 0
+    entries = []
+    total = 0
+    try:
+        items = list(directory.iterdir())
+    except OSError:
+        return 0
+    for item in items:
+        try:
+            if not item.is_file():
+                continue
+            stat = item.stat()
+        except OSError:
+            continue
+        entries.append((stat.st_mtime, stat.st_size, item))
+        total += stat.st_size
+    removed = 0
+    if max_age_days:
+        cutoff = time.time() - max_age_days * 86400
+        for entry in list(entries):
+            mtime, size, item = entry
+            if mtime >= cutoff:
+                continue
+            try:
+                item.unlink()
+            except OSError:
+                continue
+            entries.remove(entry)
+            total -= size
+            removed += 1
+    if max_bytes:
+        for mtime, size, item in sorted(entries):
+            if total <= max_bytes:
+                break
+            try:
+                item.unlink()
+            except OSError:
+                continue
+            total -= size
+            removed += 1
+    return removed
+
+
 def quarantine(path):
     """Move an unreadable metadata file aside instead of silently dropping it."""
     path = Path(path)

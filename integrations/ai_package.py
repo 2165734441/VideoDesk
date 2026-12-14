@@ -309,6 +309,11 @@ def build(a,jid,source,info,rows,transcript_info,evidence,work,settings,left,rig
     if not ocr:warnings.append('已关闭画面文字 OCR，细字请直接核对图像')
     # Share exact-pixel results across retries, which can receive a new job ID.
     cache=Path(getattr(a,'DATA',work))/'ocr-cache-v1';cache.mkdir(exist_ok=True)
+    try:
+        from integrations.storage import prune_cache
+        prune_cache(cache, max_bytes=512*1024*1024, max_age_days=30)
+    except Exception:
+        pass
     unique=[];seen={};timeline=[]
     ocr_started=time.monotonic()
     with OcrSession(a,jid,threads=settings.get('ocr_threads',2)) as session:
