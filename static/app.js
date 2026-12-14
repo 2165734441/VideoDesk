@@ -550,7 +550,7 @@ async function showFiles(jid) {
   const files=j.files||[];
   $('filesList').innerHTML=files.length?files.slice(0,350).map(f=>{
     const href=`/api/jobs/${jid}/files/${f.name.split('/').map(encodeURIComponent).join('/')}`;
-    return `<div class="file-row">${isImage(f.name)?`<img loading="lazy" class="file-thumb" src="${href}" data-preview-url="${href}" data-preview-name="${html(f.name)}" alt="${html(f.name)} 预览" title="左键单击查看大图" tabindex="0">`:''}<div><a href="${href}" target="_blank" rel="noopener">${html(f.name)}</a><small>${(f.size/1024/1024).toFixed(2)} MB</small></div>${isVideo(f.name)?`<button class="subtle" data-extract-id="${jid}" data-file="${html(f.name)}">用此视频抽帧</button>`:''}${(isVideo(f.name)||isImage(f.name))?`<button class="subtle" data-quick-id="${jid}" data-quick-file="${html(f.name)}">快速修改</button>`:''}<a download href="${href}">保存</a></div>`;
+    return `<div class="file-row">${isImage(f.name)?`<img loading="lazy" class="file-thumb" src="${href}?w=160" data-preview-url="${href}" data-preview-name="${html(f.name)}" alt="${html(f.name)} 预览" title="左键单击查看大图" tabindex="0">`:''}<div><a href="${href}" target="_blank" rel="noopener">${html(f.name)}</a><small>${(f.size/1024/1024).toFixed(2)} MB</small></div>${isVideo(f.name)?`<button class="subtle" data-extract-id="${jid}" data-file="${html(f.name)}">用此视频抽帧</button>`:''}${(isVideo(f.name)||isImage(f.name))?`<button class="subtle" data-quick-id="${jid}" data-quick-file="${html(f.name)}">快速修改</button>`:''}<a download href="${href}">保存</a></div>`;
   }).join('')+(files.length>350?'<p class="mini-note">仅显示前 350 个文件，其余请打开本机素材目录。</p>':''):'<p class="mini-note">暂时没有可展示文件。任务完成或取消后将更新，也可直接打开本机目录。</p>';
   if(!$('filesDialog').open) $('filesDialog').showModal();
 }

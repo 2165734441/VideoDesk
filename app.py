@@ -1651,11 +1651,54 @@ def open_folder(jid: str):
     return {'ok': True}
 
 
+_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff'}
+
+
+def _thumbnail_for(path: Path, width: int):
+    """Cached downscaled copy of a screenshot, for the material dialog.
+
+    The dialog used to load full-resolution images (issue 33). Thumbnails live
+    in DATA/thumb-cache keyed by path+mtime+size+width, so an edited file gets
+    a new cache entry instead of a stale image.
+    """
+    if path.suffix.lower() not in _IMAGE_SUFFIXES:
+        return None
+    try:
+        import hashlib
+        from PIL import Image, ImageOps
+    except Exception:
+        return None
+    try:
+        stat = path.stat()
+        key = hashlib.sha1(
+            f'{path}|{stat.st_mtime_ns}|{stat.st_size}|{width}'.encode('utf-8')).hexdigest()[:24]
+        cache = DATA / 'thumb-cache'
+        cache.mkdir(parents=True, exist_ok=True)
+        target = cache / f'{key}.jpg'
+        if target.is_file() and target.stat().st_size > 0:
+            return target
+        temp = cache / f'.{key}.{os.getpid()}.tmp'
+        with Image.open(path) as image:
+            image = ImageOps.exif_transpose(image)
+            if image.mode not in ('RGB', 'L'):
+                image = image.convert('RGB')
+            image.thumbnail((width, width * 4), Image.LANCZOS)
+            image.save(temp, 'JPEG', quality=82, optimize=True)
+        os.replace(temp, target)
+        return target
+    except Exception:
+        return None
+
+
 @app.get('/api/jobs/{jid}/files/{relative:path}')
-def get_file(jid: str, relative: str):
+def get_file(jid: str, relative: str, w: int = 0):
     path = safe_file(job_by_id(jid), relative)
     if any(part.startswith('.') for part in Path(relative).parts):
         raise HTTPException(404)
+    if 16 <= w <= 1024:
+        thumb = _thumbnail_for(path, w)
+        if thumb is not None:
+            return FileResponse(thumb, media_type='image/jpeg')
     return FileResponse(path)
 
 
