@@ -19,6 +19,16 @@ const $ = id => document.getElementById(id);
 // Task timestamps follow the viewer's own locale and timezone; the old code
 // forced zh-CN + Asia/Shanghai for everyone (issue 38).
 const localStamp = ms => new Date(Number(ms) * 1000).toLocaleString();
+// Re-rendering the whole card grid on every poll destroys an open category
+// <select> (issue 32). Skip the redraw while the user is inside that control.
+function jobListInteracting() { const el = document.activeElement; return !!(el && el.tagName === 'SELECT' && el.closest && el.closest('#jobs')); }
+document.addEventListener('focusout', event => {
+  const el = event.target;
+  if (el && el.tagName === 'SELECT' && el.closest && el.closest('#jobs') && window.__vdJobsDirty) {
+    window.__vdJobsDirty = false;
+    setTimeout(renderJobs, 0);
+  }
+}, true);
 let token = '', jobs = [], currentPage = 'center';
 const collectPages={capture:'capture',download:'download',crawler:'crawler',live:'live',search:'search',follow:'follow'};
 const desktopShell=!!window.__VD_DESKTOP__;
@@ -116,7 +126,7 @@ async function refresh() {
   $('connectionText').textContent='本地服务已连接';$('connectionBadge').classList.remove('disconnected');
   if (!$('output').value) $('output').value = state.settings.output;
   $('jobCount').textContent = jobs.length;
-  if (currentPage === 'library') {renderJobs();loadLibraryStats();fillEnhanceJobs();if(!workbenchLoaded)loadWorkbench().catch(e=>toast(e.message,true));}
+  if (currentPage === 'library') {if(!jobListInteracting())renderJobs();else window.__vdJobsDirty=true;loadLibraryStats();fillEnhanceJobs();if(!workbenchLoaded)loadWorkbench().catch(e=>toast(e.message,true));}
   if ($('youtubeStatus') && state.youtube) $('youtubeStatus').textContent=state.youtube.ready?'YouTube 组件已就绪':'YouTube 需 Node.js 22+ 与 yt-dlp[default]';
   if ($('engineStatus') && state.engines) $('engineStatus').textContent = state.engines.mediacrawler ? '双引擎已安装' : 'MediaCrawler 环境待安装';
   if (currentPage === 'dedup' && typeof refreshDedup === 'function') {
