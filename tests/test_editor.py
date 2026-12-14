@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,6 +18,94 @@ if str(ROOT) not in sys.path:
 
 from integrations.editor import (Clip, EditorError, Project, probe_media,
                                  render_project)
+
+
+def find_ffmpeg():
+    """Bundled engines first, then PATH; None when the box has no ffmpeg."""
+    exe = ROOT / 'engines' / 'ffmpeg' / 'ffmpeg.exe'
+    probe = ROOT / 'engines' / 'ffmpeg' / 'ffprobe.exe'
+    if exe.is_file() and probe.is_file():
+        return exe, probe
+    exe = shutil.which('ffmpeg')
+    probe = shutil.which('ffprobe')
+    if exe and probe:
+        return Path(exe), Path(probe)
+    return None, None
+
+
+FIXTURE = ROOT / '.local' / 'ai22-qa' / 'fixtures' / '第二个视频.mp4'
+
+
+def ensure_fixture(ffmpeg, target=None, runner=None):
+    """Return a real clip for the render tests, generating one if needed.
+
+    The render tests used to skip unless a hand-copied QA fixture happened to
+    exist, so the ffmpeg export path was effectively never executed (issue 40).
+    Now a two-second testsrc clip is synthesised when ffmpeg is present; the
+    caller still checks ``is_file()`` so a broken encoder degrades to a skip
+    with a reason instead of an error.
+    """
+    target = Path(target) if target is not None else FIXTURE
+    if target.is_file():
+        return target
+    run = runner or subprocess.run
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temp = target.with_name(f'{target.stem}-testsrc{target.suffix}')
+        run([str(ffmpeg), '-y', '-f', 'lavfi', '-i',
+             'testsrc=duration=2:size=320x240:rate=10',
+             '-pix_fmt', 'yuv420p', str(temp)],
+            check=True, capture_output=True, timeout=120)
+        os.replace(temp, target)
+    except Exception:
+        return target
+    return target
+
+
+class FixtureHelperTests(unittest.TestCase):
+    """锁住 #40 的装配逻辑，免得它退化回"永远跳过"而没人发现。"""
+
+    def test_find_ffmpeg_returns_a_pair_or_nothing(self):
+        exe, probe = find_ffmpeg()
+        self.assertEqual(exe is None, probe is None)
+
+    def test_ensure_fixture_generates_and_moves_into_place(self):
+        calls = []
+
+        def runner(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            Path(cmd[-1]).write_bytes(b'\x00' * 64)
+
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / 'nested' / 'clip.mp4'
+            got = ensure_fixture('ffmpeg', target=target, runner=runner)
+            self.assertTrue(got.is_file())
+            self.assertEqual(got, target)
+            self.assertFalse((target.parent / 'clip-testsrc.mp4').exists())
+        self.assertEqual(len(calls), 1)
+        cmd, kwargs = calls[0]
+        self.assertEqual(cmd[0], 'ffmpeg')
+        self.assertIn('lavfi', cmd)
+        self.assertTrue(kwargs.get('check'))
+
+    def test_ensure_fixture_keeps_an_existing_clip(self):
+        def runner(cmd, **kwargs):
+            raise AssertionError('已有素材时不应再调用编码器')
+
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / 'clip.mp4'
+            target.write_bytes(b'existing')
+            self.assertEqual(ensure_fixture('ffmpeg', target=target,
+                                           runner=runner), target)
+
+    def test_ensure_fixture_degrades_when_the_encoder_is_broken(self):
+        def runner(cmd, **kwargs):
+            raise OSError('没有这个可执行文件')
+
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / 'clip.mp4'
+            got = ensure_fixture('ffmpeg', target=target, runner=runner)
+            self.assertFalse(got.is_file())
 
 
 class ProjectModelTests(unittest.TestCase):
@@ -85,13 +175,12 @@ class ProjectModelTests(unittest.TestCase):
 class RenderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ffmpeg = ROOT / 'engines' / 'ffmpeg' / 'ffmpeg.exe'
-        cls.ffprobe = ROOT / 'engines' / 'ffmpeg' / 'ffprobe.exe'
-        if not cls.ffmpeg.is_file() or not cls.ffprobe.is_file():
-            raise unittest.SkipTest('本机没有 ffmpeg/ffprobe')
-        cls.source = ROOT / '.local' / 'ai22-qa' / 'fixtures' / '第二个视频.mp4'
+        cls.ffmpeg, cls.ffprobe = find_ffmpeg()
+        if cls.ffmpeg is None or cls.ffprobe is None:
+            raise unittest.SkipTest('本机没有 ffmpeg/ffprobe（engines 与 PATH 都没有）')
+        cls.source = ensure_fixture(cls.ffmpeg)
         if not cls.source.is_file():
-            raise unittest.SkipTest('缺少测试视频')
+            raise unittest.SkipTest('缺少测试视频且无法用 lavfi 生成')
 
     def test_render_video_crop_and_progress(self):
         info = probe_media(self.source, self.ffprobe)
@@ -121,11 +210,12 @@ class EditorPageTests(unittest.TestCase):
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
         cls.app = QApplication.instance() or QApplication([])
-        cls.ffmpeg = ROOT / 'engines' / 'ffmpeg' / 'ffmpeg.exe'
-        cls.ffprobe = ROOT / 'engines' / 'ffmpeg' / 'ffprobe.exe'
-        cls.source = ROOT / '.local' / 'ai22-qa' / 'fixtures' / '第二个视频.mp4'
-        if not cls.ffmpeg.is_file() or not cls.source.is_file():
-            raise unittest.SkipTest('本机缺少剪辑测试依赖')
+        cls.ffmpeg, cls.ffprobe = find_ffmpeg()
+        if cls.ffmpeg is None:
+            raise unittest.SkipTest('本机没有 ffmpeg（engines 与 PATH 都没有）')
+        cls.source = ensure_fixture(cls.ffmpeg)
+        if not cls.source.is_file():
+            raise unittest.SkipTest('缺少测试视频且无法用 lavfi 生成')
 
     def setUp(self):
         from desktop.editor_page import EditorPage
