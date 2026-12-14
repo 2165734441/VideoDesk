@@ -106,6 +106,9 @@ document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('clic
 document.querySelectorAll('[data-collect-tab]').forEach(el => el.addEventListener('click', () => goto(el.dataset.collectTab)));
 async function refresh() {
   const state = await api('/api/state');if(state.application!=='video-desk')throw new Error('此地址已失效，请从系统托盘重新打开映格工作台。'); token = state.token; jobs = state.jobs;
+  const persist = state.runtime && state.runtime.persistence;
+  if (persist && persist.ok === false && persist.message && persist.message !== window.__vdPersistWarn) { window.__vdPersistWarn = persist.message; toast('任务记录未能保存：' + persist.message, true); }
+  if (persist && persist.ok !== false) window.__vdPersistWarn = '';
   if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('video-desk-state',{detail:state}));
   $('connectionText').textContent='本地服务已连接';$('connectionBadge').classList.remove('disconnected');
   if (!$('output').value) $('output').value = state.settings.output;

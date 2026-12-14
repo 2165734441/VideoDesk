@@ -127,6 +127,57 @@ _PERSIST_EVENT = threading.Event()
 _PERSIST_STOP = threading.Event()
 _PERSIST_THREAD = None
 _PERSIST_BACKUP_AT = 0.0
+# Write failures must not be silent: the UI polls /api/state and warns while
+# jobs.json lags behind memory (issue 27).
+_PERSIST_ERROR = ''
+_PERSIST_FAILED_AT = 0.0
+_PERSIST_RETRY_LOCK = threading.Lock()
+_PERSIST_RETRY_ARMED = False
+
+
+def _set_persist_error(exc):
+    global _PERSIST_ERROR, _PERSIST_FAILED_AT
+    _PERSIST_ERROR = f'{type(exc).__name__}: {exc}'[:300]
+    _PERSIST_FAILED_AT = time.time()
+    try:
+        print(f'[persist] jobs.json 写入失败：{_PERSIST_ERROR}', file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
+def _clear_persist_error():
+    global _PERSIST_ERROR, _PERSIST_FAILED_AT
+    if _PERSIST_ERROR:
+        try:
+            print('[persist] jobs.json 写入恢复', file=sys.stderr, flush=True)
+        except Exception:
+            pass
+    _PERSIST_ERROR = ''
+    _PERSIST_FAILED_AT = 0.0
+
+
+def persist_status():
+    return {'ok': not _PERSIST_ERROR, 'message': _PERSIST_ERROR,
+            'failed_at': _PERSIST_FAILED_AT}
+
+
+def _schedule_persist_retry(delay=5.0):
+    """Re-flag the writer after a failure instead of waiting for a new change."""
+    global _PERSIST_RETRY_ARMED
+
+    def _arm():
+        global _PERSIST_RETRY_ARMED
+        with _PERSIST_RETRY_LOCK:
+            _PERSIST_RETRY_ARMED = False
+        _PERSIST_EVENT.set()
+
+    with _PERSIST_RETRY_LOCK:
+        if _PERSIST_RETRY_ARMED:
+            return
+        _PERSIST_RETRY_ARMED = True
+    timer = threading.Timer(delay, _arm)
+    timer.daemon = True
+    timer.start()
 
 
 def _jobs_text():
@@ -157,8 +208,10 @@ def _persist_loop():
                 backup = DATA / 'jobs.json.bak'
                 _PERSIST_BACKUP_AT = time.time()
             atomic_text(path, _jobs_text(), backup_from=backup)
-        except Exception:
-            pass
+            _clear_persist_error()
+        except Exception as exc:
+            _set_persist_error(exc)
+            _schedule_persist_retry()
 
 
 def start_persist_thread():
@@ -176,8 +229,11 @@ def persist():
 def flush_jobs():
     """Synchronous write, used on shutdown when the process is about to exit."""
     _PERSIST_EVENT.clear()
-    try: atomic_text(DATA / 'jobs.json', _jobs_text())
-    except Exception: pass
+    try:
+        atomic_text(DATA / 'jobs.json', _jobs_text())
+        _clear_persist_error()
+    except Exception as exc:
+        _set_persist_error(exc)
 
 
 def change(jid, **values):
@@ -898,7 +954,8 @@ def state():
                 'ffmpeg': bool(FFMPEG), 'version': VERSION,
                 'application': 'video-desk', 'installation_id': os.environ.get('VIDEO_DESK_INSTALLATION_ID', ''),
                 'engines': {'yt_dlp': runtime_support.available('download'), 'mediacrawler': crawler_available()},
-                'youtube': video_sources.youtube_support(), 'runtime':runtime_support.status()}
+                'youtube': video_sources.youtube_support(),
+                'runtime': {**runtime_support.status(), 'persistence': persist_status()}}
 
 
 @app.get('/api/agent/config')
