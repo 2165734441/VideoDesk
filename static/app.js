@@ -105,7 +105,7 @@ document.querySelectorAll('[data-page]').forEach(el => el.addEventListener('clic
 document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => goto(el.dataset.goto)));
 document.querySelectorAll('[data-collect-tab]').forEach(el => el.addEventListener('click', () => goto(el.dataset.collectTab)));
 async function refresh() {
-  const state = await api('/api/state');if(state.application!=='video-desk')throw new Error('此地址已失效，请从系统托盘重新打开映格工作台。'); token = state.token; jobs = state.jobs.filter(j=>!String(j.title||'').startsWith('测试-'));
+  const state = await api('/api/state');if(state.application!=='video-desk')throw new Error('此地址已失效，请从系统托盘重新打开映格工作台。'); token = state.token; jobs = state.jobs;
   if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('video-desk-state',{detail:state}));
   $('connectionText').textContent='本地服务已连接';$('connectionBadge').classList.remove('disconnected');
   if (!$('output').value) $('output').value = state.settings.output;
