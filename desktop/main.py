@@ -61,7 +61,7 @@ else:
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PySide6.QtCore import Qt, QTimer, QUrl, QStandardPaths, QThread, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, QStandardPaths, QThread, Signal, QLocale
 from PySide6.QtGui import QIcon, QAction, QDesktopServices, QPixmap, QMovie, QColor
 try:
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -148,6 +148,20 @@ QMainWindow, #RootCentral, #RightPane, #HelpPage { background:#f4f6fa; color:#1f
 
 _SINGLE_INSTANCE_HANDLE = None
 _RESTORE_SERVER = None
+
+
+def system_lang() -> str:
+    """First-run language: follow the OS, Chinese systems start in Chinese.
+
+    The shell used to default to English, so a fresh Chinese install showed an
+    English window around a Chinese page (issue 29). An explicit `lang` in
+    desktop-ui.json still wins.
+    """
+    try:
+        name = QLocale.system().name() or ""
+        return "zh" if name.lower().startswith("zh") else "en"
+    except Exception:
+        return "en"
 
 
 def _restore_pipe_name() -> str:
@@ -1233,7 +1247,7 @@ class MainWindow(QMainWindow):
         self.note = note
         self.cfg = self.load_cfg()
         self.theme = "light" if self.cfg.get("theme") == "light" else "dark"
-        self.lang = "en" if str(self.cfg.get("lang", "en")).lower().startswith("en") else "zh"
+        self.lang = "en" if str(self.cfg.get("lang", system_lang())).lower().startswith("en") else "zh"
         self.server_thread = None
         self.tray = None
         self.quality = None
@@ -1349,7 +1363,7 @@ class MainWindow(QMainWindow):
             cfg.setdefault("background", True)
             cfg.setdefault("close_tray", bool(cfg.get("background", True)))
             cfg.setdefault("auto_shortcut", True)
-            cfg.setdefault("lang", "en")
+            cfg.setdefault("lang", system_lang())
             cfg.setdefault("auto_clean", True)
             cfg.setdefault("cleanup_when", "startup")
             cfg.setdefault("cleanup_targets", list(maintenance.DEFAULT_TARGET_KEYS))
@@ -1365,7 +1379,7 @@ class MainWindow(QMainWindow):
                 pass
             return {"start_quality": True, "close_tray": True, "background": True,
                     "remember_size": True, "win_w": 1440, "win_h": 900, "theme": "dark",
-                    "lang": "en", "auto_shortcut": True, "auto_clean": True, "cleanup_when": "startup",
+                    "lang": system_lang(), "auto_shortcut": True, "auto_clean": True, "cleanup_when": "startup",
                     "cleanup_targets": list(maintenance.DEFAULT_TARGET_KEYS),
                     "cleanup_keep_days": 7}
 
