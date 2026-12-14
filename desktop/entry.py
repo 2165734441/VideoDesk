@@ -85,7 +85,16 @@ if __name__ == "__main__":
         if sys.stdout is None or sys.stderr is None:
             log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "VideoDesk"
             log_dir.mkdir(parents=True, exist_ok=True)
-            fh = open(log_dir / "studio-desktop-console.log", "a", encoding="utf-8", buffering=1)
+            log_path = log_dir / "studio-desktop-console.log"
+            # Keep one previous file: append-only logs grow for the life of the
+            # install and nobody prunes them (issue 36). Rotation happens before
+            # the handle is opened so the current file is never truncated.
+            try:
+                if log_path.is_file() and log_path.stat().st_size > 20 * 1024 * 1024:
+                    os.replace(log_path, log_dir / "studio-desktop-console.log.1")
+            except OSError:
+                pass
+            fh = open(log_path, "a", encoding="utf-8", buffering=1)
             if sys.stdout is None:
                 sys.stdout = fh
             if sys.stderr is None:
