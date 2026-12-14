@@ -23,7 +23,7 @@
   function timeText(value) {
     if (!value) return '未运行';
     const date = new Date(Number(value) * 1000);
-    return date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+    return date.toLocaleString(undefined, { hour12: false });
   }
 
   function showTab(name) {

@@ -181,7 +181,7 @@
   }
   function fillSelect(select, options, placeholder){const current=select.value;const signature=JSON.stringify(options);if(select.dataset.signature===signature)return;select.dataset.signature=signature;select.innerHTML=`<option value="">${placeholder}</option>`+options.map(([v,n])=>`<option value="${html(v)}">${html(n)}</option>`).join('');if(options.some(o=>o[0]===current))select.value=current;}
   function renderReplayLists(){
-    fillSelect($('liveReplaySelect'),replays.map(j=>[j.id,j.title+' · '+new Date(j.created*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})]),'选择一场录播');
+    fillSelect($('liveReplaySelect'),replays.map(j=>[j.id,j.title+' · '+new Date(j.created*1000).toLocaleString()]),'选择一场录播');
     fillSelect($('translateReplay'),replays.flatMap(j=>(j.replay||[]).map((s,i)=>[j.id+'|'+s.name,j.title+' · 第 '+(i+1)+' 段'])),'使用上面的本机视频');
   }
   function showReplay(){
