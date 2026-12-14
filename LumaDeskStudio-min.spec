@@ -7,16 +7,22 @@ packages at build time: importing onnxruntime hangs on this machine, and all
 of them are already present in the 3.3 `_internal` folder. The resulting EXE
 and PYZ are overlaid onto a copy of that folder.
 """
+import os
 import sys
 from pathlib import Path
 
+# PyInstaller injects SPECPATH (the directory holding this spec). Resolve every
+# build input against it so the package builds from any drive or folder, not
+# only from E:\VideoDesk (issue 42).
+_SPEC_ROOT = Path(SPECPATH).resolve()
+
 _extra_datas = []
-_codex_ca = Path(r'C:\Users\21657\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\codex-rejected-cas.pem')
+_codex_ca = Path(os.environ.get('LUMADESK_CODEX_CA') or (_SPEC_ROOT / 'runtime-tools' / 'codex-rejected-cas.pem'))
 if _codex_ca.is_file():
     _extra_datas.append((str(_codex_ca), '.'))
 
-if r'E:\VideoDesk' not in sys.path:
-    sys.path.insert(0, r'E:\VideoDesk')
+if str(_SPEC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SPEC_ROOT))
 
 hiddenimports = ['app', 'desktop.quality.studio_app', 'desktop.editor', 'desktop.editor_page', 'fontTools.ttLib']
 hiddenimports += [
@@ -40,14 +46,14 @@ hiddenimports += [
 ]
 
 a = Analysis(
-    ['E:/VideoDesk/desktop/entry.py'],
-    pathex=['E:/VideoDesk'],
+    [str(_SPEC_ROOT / 'desktop' / 'entry.py')],
+    pathex=[str(_SPEC_ROOT)],
     binaries=[],
-    datas=[('app.py', '.'), ('version.json', '.'), ('static', 'static'), ('third_party', 'third_party'), ('bin', 'bin'), ('runtime-tools', 'runtime-tools'), ('mobile', 'mobile'), ('integrations/storyboard_bridge.mjs', 'integrations'), ('integrations/desk_client.mjs', 'integrations'), ('desktop/quality/app.ico', 'desktop/quality'), ('desktop/i18n_data.json', 'desktop')] + _extra_datas,
+    datas=[(str(_SPEC_ROOT / 'app.py'), '.'), (str(_SPEC_ROOT / 'version.json'), '.'), (str(_SPEC_ROOT / 'static'), 'static'), (str(_SPEC_ROOT / 'third_party'), 'third_party'), (str(_SPEC_ROOT / 'bin'), 'bin'), (str(_SPEC_ROOT / 'runtime-tools'), 'runtime-tools'), (str(_SPEC_ROOT / 'mobile'), 'mobile'), (str(_SPEC_ROOT / 'integrations' / 'storyboard_bridge.mjs'), 'integrations'), (str(_SPEC_ROOT / 'integrations' / 'desk_client.mjs'), 'integrations'), (str(_SPEC_ROOT / 'desktop' / 'quality' / 'app.ico'), 'desktop/quality'), (str(_SPEC_ROOT / 'desktop' / 'i18n_data.json'), 'desktop')] + _extra_datas,
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=['E:/VideoDesk/desktop/pyi_rth_disable_wmi.py'],
+    runtime_hooks=[str(_SPEC_ROOT / 'desktop' / 'pyi_rth_disable_wmi.py')],
     excludes=['pytest', 'matplotlib', 'tkinter', 'PyQt5',
               'cv2', 'onnxruntime', 'pandas', 'shapely', 'sherpa_onnx',
               'pyclipper', 'pytz', 'sqlalchemy', 'asyncmy', 'markupsafe'],
@@ -72,8 +78,8 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['E:/VideoDesk/desktop/quality/app.ico'],
-    version='E:/VideoDesk/desktop/version_info.txt',
+    icon=[str(_SPEC_ROOT / 'desktop' / 'quality' / 'app.ico')],
+    version=str(_SPEC_ROOT / 'desktop' / 'version_info.txt'),
 )
 
 exe_cli = EXE(
@@ -92,8 +98,8 @@ exe_cli = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['E:/VideoDesk/desktop/quality/app.ico'],
-    version='E:/VideoDesk/desktop/version_info.txt',
+    icon=[str(_SPEC_ROOT / 'desktop' / 'quality' / 'app.ico')],
+    version=str(_SPEC_ROOT / 'desktop' / 'version_info.txt'),
 )
 
 coll = COLLECT(
