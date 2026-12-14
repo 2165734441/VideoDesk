@@ -1,4 +1,5 @@
 """Atomic metadata replacement with bounded retry for Windows sharing locks."""
+import contextlib
 import json
 import errno
 import os
@@ -7,6 +8,69 @@ import shutil
 import threading
 import time
 import uuid
+
+
+@contextlib.contextmanager
+def file_lock(path, timeout=5.0):
+    """Cross-process advisory lock next to a shared metadata file.
+
+    Both the web bridge and the native quality window write config.json; an
+    atomic replace keeps the file whole, the lock keeps two writers from
+    overwriting each other's read-modify-write (issue 28). Yields True when the
+    lock was taken, False when the timeout expired (the caller still writes,
+    because losing a preference is better than losing the save).
+    """
+    lock_path = Path(str(path) + '.lock')
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    stream = open(lock_path, 'a+b')
+    acquired = False
+    deadline = time.time() + max(0.0, timeout)
+    try:
+        while True:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired = True
+                break
+            except OSError:
+                if time.time() >= deadline:
+                    break
+                time.sleep(.02)
+        yield acquired
+    finally:
+        if acquired:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+        try:
+            stream.close()
+        except OSError:
+            pass
+
+
+def quarantine(path):
+    """Move an unreadable metadata file aside instead of silently dropping it."""
+    path = Path(path)
+    if not path.is_file():
+        return None
+    target = path.with_name(f'{path.name}.corrupt-{time.strftime("%Y%m%d-%H%M%S")}')
+    try:
+        os.replace(path, target)
+        return target
+    except OSError:
+        return None
 
 
 def relocate_file(source,target):

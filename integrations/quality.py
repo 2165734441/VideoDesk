@@ -24,6 +24,8 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+
+from integrations.storage import atomic_text as _atomic_text, file_lock as _file_lock
 import uuid
 from pathlib import Path
 from typing import Any
@@ -242,8 +244,16 @@ class QualityBridge:
         self.cfg_file_write(json.dumps({'outdir': str(default_out)}, ensure_ascii=False))
 
     def cfg_file_write(self, text: str):
+        """Single write path for the web bridge's config.json (issue 28).
+
+        Atomic replace plus the shared lock, so the native window's writer
+        cannot leave a half file behind or silently drop the other side's
+        change.
+        """
         self.cfg_dir.mkdir(parents=True, exist_ok=True)
-        (self.cfg_dir / 'config.json').write_text(text, encoding='utf-8')
+        path = self.cfg_dir / 'config.json'
+        with _file_lock(path):
+            _atomic_text(path, text)
 
     def _migrate_cfg(self):
         """旧配置里的 _internal 或旧版默认输出，迁到当前包根 output/画质增强。
@@ -253,29 +263,31 @@ class QualityBridge:
         之后用户在画质页改回“自动”不会被反复覆盖。
         """
         path = self.cfg_dir / 'config.json'
-        cfg = _safe_json(path, {})
-        if not isinstance(cfg, dict):
-            return
-        changed = False
-        value = str(cfg.get('outdir') or '')
-        if (not value) or Path(value).expanduser() == Path.home() / 'AI画质输出':
-            value = str(Path(self.a.SETTINGS.get('output') or (self.external_root / 'output')) / '画质增强')
-        value = self._portable_path(value)
-        if value != str(cfg.get('outdir') or ''):
-            cfg['outdir'] = value
-            changed = True
-        if not cfg.get('_perf_defaults_340'):
-            if str(cfg.get('tile') or '0') == '0':
-                cfg['tile'] = '256'
-            if float(cfg.get('segment') or 0) <= 0:
-                cfg['segment'] = 20
-            cfg['_perf_defaults_340'] = True
-            changed = True
-        if changed:
-            try:
-                self.cfg_file_write(json.dumps(cfg, ensure_ascii=False))
-            except Exception:
-                pass
+        self.cfg_dir.mkdir(parents=True, exist_ok=True)
+        with _file_lock(path):
+            cfg = _safe_json(path, {})
+            if not isinstance(cfg, dict):
+                return
+            changed = False
+            value = str(cfg.get('outdir') or '')
+            if (not value) or Path(value).expanduser() == Path.home() / 'AI画质输出':
+                value = str(Path(self.a.SETTINGS.get('output') or (self.external_root / 'output')) / '画质增强')
+            value = self._portable_path(value)
+            if value != str(cfg.get('outdir') or ''):
+                cfg['outdir'] = value
+                changed = True
+            if not cfg.get('_perf_defaults_340'):
+                if str(cfg.get('tile') or '0') == '0':
+                    cfg['tile'] = '256'
+                if float(cfg.get('segment') or 0) <= 0:
+                    cfg['segment'] = 20
+                cfg['_perf_defaults_340'] = True
+                changed = True
+            if changed:
+                try:
+                    _atomic_text(path, json.dumps(cfg, ensure_ascii=False))
+                except Exception:
+                    pass
 
     def default_outdir(self) -> str:
         cfg = _safe_json(self.cfg_dir / 'config.json', {})
@@ -635,12 +647,14 @@ class QualityBridge:
             p.mkdir(parents=True, exist_ok=True)
         except Exception:
             raise HTTPException(400, '无法创建输出目录')
-        cfg = _safe_json(self.cfg_dir / 'config.json', {})
-        if not isinstance(cfg, dict):
-            cfg = {}
-        cfg['outdir'] = str(p)
+        cfg_path = self.cfg_dir / 'config.json'
         self.cfg_dir.mkdir(parents=True, exist_ok=True)
-        (self.cfg_dir / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding='utf-8')
+        with _file_lock(cfg_path):
+            cfg = _safe_json(cfg_path, {})
+            if not isinstance(cfg, dict):
+                cfg = {}
+            cfg['outdir'] = str(p)
+            _atomic_text(cfg_path, json.dumps(cfg, ensure_ascii=False, indent=2))
         return {'ok': True, 'outdir': str(p)}
 
     # ------------------------------------------------------------ 内嵌浏览器视频预览

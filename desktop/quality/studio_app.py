@@ -13,6 +13,7 @@ import tempfile
 import threading
 import subprocess
 import ctypes
+import contextlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +27,75 @@ try:
     import winsound
 except Exception:
     winsound = None
+
+
+def _atomic_write_text(path: Path, text: str):
+    """Replace a file atomically so a crash cannot leave half a JSON document."""
+    import uuid
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name('.' + path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        with tmp.open('w', encoding='utf-8') as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        for attempt in range(8):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(min(.01 * 2 ** attempt, .2))
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+@contextlib.contextmanager
+def _config_lock(path: Path, timeout: float = 5.0):
+    """Same lock file the web bridge uses, so both writers serialise (issue 28)."""
+    lock_path = Path(str(path) + '.lock')
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    stream = open(lock_path, 'a+b')
+    acquired = False
+    deadline = time.time() + max(0.0, timeout)
+    try:
+        while True:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired = True
+                break
+            except OSError:
+                if time.time() >= deadline:
+                    break
+                time.sleep(.02)
+        yield acquired
+    finally:
+        if acquired:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+        try:
+            stream.close()
+        except OSError:
+            pass
 
 try:
     from pillow_heif import register_heif_opener
@@ -793,7 +863,12 @@ def load_cfg() -> dict:
             if isinstance(raw, dict):
                 cfg.update(raw)
     except Exception:
-        pass
+        # Keep the evidence instead of silently pretending there was no file.
+        try:
+            CFG_FILE.replace(CFG_FILE.with_name(
+                CFG_FILE.name + '.corrupt-' + time.strftime('%Y%m%d-%H%M%S')))
+        except OSError:
+            pass
     # 老配置里编码平台被写死成 software；首次升级时迁回自动。
     if not raw.get("param_memory") and str(cfg.get("venc_platform", "")).lower() == "software":
         cfg["venc_platform"] = "auto"
@@ -808,7 +883,8 @@ def load_cfg() -> dict:
 def save_cfg(cfg: dict):
     try:
         CFG_DIR.mkdir(parents=True, exist_ok=True)
-        CFG_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        with _config_lock(CFG_FILE):
+            _atomic_write_text(CFG_FILE, json.dumps(cfg, ensure_ascii=False, indent=2))
     except Exception:
         pass
 

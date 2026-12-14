@@ -1356,6 +1356,13 @@ class MainWindow(QMainWindow):
             cfg.setdefault("cleanup_keep_days", 7)
             return cfg
         except Exception:
+            # Move the unreadable file aside so the next save starts clean and
+            # the user still has the old content to recover (issue 28).
+            try:
+                from integrations.storage import quarantine
+                quarantine(self.cfg_path())
+            except Exception:
+                pass
             return {"start_quality": True, "close_tray": True, "background": True,
                     "remember_size": True, "win_w": 1440, "win_h": 900, "theme": "dark",
                     "lang": "en", "auto_shortcut": True, "auto_clean": True, "cleanup_when": "startup",
@@ -1365,7 +1372,9 @@ class MainWindow(QMainWindow):
     def save_cfg(self):
         try:
             self.cfg_path().parent.mkdir(parents=True, exist_ok=True)
-            self.cfg_path().write_text(json.dumps(self.cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+            from integrations.storage import atomic_json, file_lock
+            with file_lock(self.cfg_path()):
+                atomic_json(self.cfg_path(), self.cfg)
         except Exception:
             pass
 
