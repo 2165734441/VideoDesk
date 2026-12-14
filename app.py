@@ -867,10 +867,31 @@ def listed_jobs():
     return visible
 
 
+def job_snapshot(job):
+    """Return a copy of a job dict that is safe to hand to the JSON encoder.
+
+    The list endpoint used to return the live dicts themselves; the lock was
+    released before FastAPI serialised them, so a background thread adding a
+    field at that moment raised `dictionary changed size during iteration` and
+    the request turned into a 500 (issue 26). Copying the dict and its mutable
+    containers inside LOCK makes the response a snapshot.
+    """
+    snapshot = dict(job)
+    for key in ('files', 'frames'):
+        value = snapshot.get(key)
+        if isinstance(value, list):
+            snapshot[key] = list(value)
+    options = snapshot.get('options')
+    if isinstance(options, dict):
+        snapshot['options'] = dict(options)
+    return snapshot
+
+
 @app.get('/api/state')
 def state():
     with LOCK:
-        return {'token': TOKEN, 'settings': dict(SETTINGS), 'jobs': list(reversed(listed_jobs())),
+        return {'token': TOKEN, 'settings': dict(SETTINGS),
+                'jobs': [job_snapshot(job) for job in reversed(listed_jobs())],
                 'ffmpeg': bool(FFMPEG), 'version': VERSION,
                 'application': 'video-desk', 'installation_id': os.environ.get('VIDEO_DESK_INSTALLATION_ID', ''),
                 'engines': {'yt_dlp': runtime_support.available('download'), 'mediacrawler': crawler_available()},
