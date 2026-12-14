@@ -182,9 +182,9 @@ def _schedule_persist_retry(delay=5.0):
 
 def _jobs_text():
     with LOCK:
-        # The job file is machine data: compact separators are ~37% smaller
-        # than indent=2 on a 1000-job ledger, so every full rewrite writes
-        # less. Layout changes, keys do not. (issue 43)
+        # The job file is machine data: compact separators save roughly a
+        # third (31% on a thin 1000-job payload, 37% on the fuller QA set), so
+        # every full rewrite writes less. Layout changes, keys do not. (issue 43)
         return json.dumps(list(JOBS.values()), ensure_ascii=False, separators=(',', ':'))
 
 
