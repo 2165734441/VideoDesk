@@ -121,7 +121,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "LumaDesk Enhance"
-APP_VERSION = "3.4.0"
+APP_VERSION = "3.4.1"
 
 # 桌面壳可以注入一个通用的图片/视频/音频预览器；独立运行时退回系统播放器。
 PREVIEW_FN = None

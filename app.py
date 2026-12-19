@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import imageio_ffmpeg
-from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, download_center, quality, quicktools, discovery, audio_library, followup, agent_chat
+from integrations import image_dedup, video_sources, storyboard, local_sources, batch_pipeline, material_history, material_packages, runtime_support, live, translation, hardware, media_probe,mobile,collect,library_index,workbench_extra,playlist_collections, download_center, quality, quicktools, discovery, audio_library, followup, agent_chat, pace
 from integrations.verify_window import raise_window
 from mcp import bridge as mcp_bridge
 
@@ -799,6 +799,10 @@ def download_video(jid, req):
     from yt_dlp import YoutubeDL
     job = job_by_id(jid)
     base = Path(job['directory'])
+    if pace.is_douyin(job.get('source') or ''):
+        # 抖音连续请求过快会跳验证码：每条视频下载前按随机间隔排队。
+        change(jid, message='抖音任务排队中：稍等几秒再请求，降低触发验证的概率…')
+        pace.wait_douyin(job.get('source') or '', cancel=lambda: check_cancel(jid))
     imported = ANALYSIS_ENGINE.cookie_path(req.get('cookie_id', ''))
     cookies_path = imported or browser_cookie_file(jid, job['source'], req['login'])
 

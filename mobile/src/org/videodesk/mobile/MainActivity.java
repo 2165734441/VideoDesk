@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  JSONArray anchors=new JSONArray();
  LinearLayout list;
- TextView status,connection,listHint,listenStatus;
+ TextView status,connection,listHint,listenStatus,downloadStatus;
  StreamResolver streams;
  boolean visible=true,polling=false,permissionPending=false,cancelPermission=false,linked=false;
  boolean independent=false;
@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
   status.setMaxLines(2);status.setPadding(0,pad/4,0,pad/2);root.addView(status);
   listenStatus=new TextView(this);listenStatus.setTextSize(12);listenStatus.setTextColor(Color.rgb(20,107,99));
   listenStatus.setPadding(0,0,0,pad/3);listenStatus.setVisibility(View.GONE);root.addView(listenStatus);
+  downloadStatus=new TextView(this);downloadStatus.setTextSize(12);downloadStatus.setTextColor(Color.rgb(20,107,99));
+  downloadStatus.setPadding(0,0,0,pad/3);downloadStatus.setVisibility(View.GONE);root.addView(downloadStatus);
   ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);
   // A phone screen only fits a few cards, and a list that fills the screen
@@ -88,7 +90,7 @@ public class MainActivity extends Activity {
   barButton(playBar,"录制设置",this::recordOptionsDialog);
   root.addView(playBar);
   TextView shareTip=new TextView(this);shareTip.setTextSize(11);shareTip.setTextColor(Color.rgb(20,107,99));
-  shareTip.setText("下载不用复制链接：在抖音点“分享”，选择“映格手机伴侣”，会直接加入电脑下载。");
+  shareTip.setText("下载不用复制链接：在抖音点“分享”，选择“映格手机伴侣”，可直接下载到手机相册（电脑不在线也行），也能发送到电脑下载。");
   shareTip.setPadding(0,pad/3,0,pad/3);root.addView(shareTip);
   TextView tutorial=new TextView(this);tutorial.setTextSize(12);tutorial.setTextColor(Color.rgb(20,107,99));
   tutorial.setText("手机开启录播教学 →");tutorial.setPadding(0,pad/4,0,pad/3);
@@ -229,7 +231,7 @@ public class MainActivity extends Activity {
    .setPositiveButton("保存",(d,w)->saveAnchor(url.getText().toString(),note.getText().toString(),phone.isChecked()?1:0)).show();
  }
 
- /** Paste/share a Douyin or Bilibili video link; the desktop owns the download. */
+ /** Paste/share a Douyin or Bilibili video link; can save to the phone itself or hand it to the desktop. */
  void videoDialog(){
   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
   int pad=(int)(18*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,0);
@@ -243,9 +245,28 @@ public class MainActivity extends Activity {
   tip.setText("最省事的方式：在抖音视频页点“分享”，选“映格手机伴侣”，不用打开本软件。\n也可以从剪贴板自动填入链接，或手动粘贴。");
   box.addView(url);box.addView(tip);
   new AlertDialog.Builder(this).setTitle("下载视频")
-   .setMessage("电脑在线时加入下载队列；手机负责发起，媒体保存到电脑素材库。")
+   .setMessage("“下载到手机”：手机自己解析并保存到相册 Movies/VideoDesk，不需要电脑在线。\n“发送到电脑”：加入电脑下载队列，媒体保存到电脑素材库。")
    .setView(box).setNegativeButton("取消",null)
-   .setPositiveButton("下载",(d,w)->saveVideo(url.getText().toString())).show();
+   .setNeutralButton("发送到电脑",(d,w)->saveVideo(url.getText().toString()))
+   .setPositiveButton("下载到手机",(d,w)->fetchToPhone(url.getText().toString())).show();
+ }
+
+ /** Resolve and download on the phone itself, into the system gallery. */
+ void fetchToPhone(String text){
+  String url;
+  try{url=normalizeVideo(text);}catch(Exception e){status.setText(e.getMessage());return;}
+  try{
+   VideoFetchService.start(this,url);
+   status.setText("已开始下载：正在解析视频链接…");
+  }catch(Exception e){status.setText("无法开始下载："+e.getMessage());}
+  refreshDownloads();
+ }
+
+ void refreshDownloads(){
+  if(downloadStatus==null)return;
+  String text=VideoFetchService.summary();
+  if(text==null||text.isEmpty()){downloadStatus.setVisibility(View.GONE);return;}
+  downloadStatus.setVisibility(View.VISIBLE);downloadStatus.setText(text);
  }
 
  String clipboardText(){
@@ -278,13 +299,18 @@ public class MainActivity extends Activity {
   String s=m.group().replaceAll("[.,;!）)]+$","");
   Uri u=Uri.parse(s);String host=(u.getHost()==null?"":u.getHost().toLowerCase()),path=u.getPath()==null?"/":u.getPath();
   if(u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443&&u.getPort()!=80))throw new Exception("链接格式不安全");
-  if(Arrays.asList("v.douyin.com","www.iesdouyin.com").contains(host)){
+  if(Arrays.asList("v.douyin.com").contains(host)){
    if(!path.matches("/[A-Za-z0-9_-]{4,80}/?"))throw new Exception("抖音分享短链不完整");
    return s;
   }
+  if("www.iesdouyin.com".equals(host)){
+   if(path.matches("/share/(video|note)/\\d{5,30}/?"))return s;
+   if(path.matches("/[A-Za-z0-9_-]{4,80}/?"))return s;
+   throw new Exception("抖音分享链接不完整");
+  }
   if(Arrays.asList("www.douyin.com","douyin.com","m.douyin.com").contains(host)){
-   if(!path.matches("/video/\\d{5,30}/?"))throw new Exception("请使用抖音视频详情链接");
-   return s;
+   if(path.matches("/(video|note)/\\d{5,30}/?"))return s;
+   throw new Exception("请使用抖音视频详情链接");
   }
   if("b23.tv".equals(host)){
    if(!path.matches("/[A-Za-z0-9]{4,30}/?"))throw new Exception("B 站分享短链不完整");
@@ -552,8 +578,11 @@ public class MainActivity extends Activity {
    +"\n自动录播：由电脑执行"
    +"\n手机录制："+StreamService.captures.size()+" / "+StreamService.limit+" 路"
    +"\n待传回电脑："+pending+" 段"
+   +"\n手机直下：已保存 "+DownloadStore.all(this).length()+" 条"
    +"\n传输状态："+StreamService.transferMessage
    +"\n版本："+versionName();
+  String fetchState=VideoFetchService.summary();
+  if(fetchState!=null&&!fetchState.isEmpty())text+="\n下载状态："+fetchState;
   new AlertDialog.Builder(this).setTitle("诊断信息").setMessage(text).setPositiveButton("关闭",null).show();
  }
 
@@ -608,19 +637,26 @@ public class MainActivity extends Activity {
 
  void replayDialog(){
   JSONArray all=VideoLibrary.all(this);
-  if(all.length()==0){new AlertDialog.Builder(this).setTitle("回放").setMessage("手机里还没有录好的回放。").setPositiveButton("关闭",null).show();return;}
+  JSONArray fetched=DownloadStore.all(this);
+  if(all.length()==0&&fetched.length()==0){new AlertDialog.Builder(this).setTitle("手机里的视频").setMessage("手机里还没有录好的回放，也没有下载的视频。").setPositiveButton("关闭",null).show();return;}
   List<String> labels=new ArrayList<>();final List<String> uris=new ArrayList<>();
+  for(int i=0;i<fetched.length()&&labels.size()<20;i++){
+   JSONObject item=fetched.optJSONObject(i);if(item==null)continue;
+   long size=item.optLong("size")/1048576;
+   labels.add("已下载 · "+item.optString("title","视频")+" · "+size+" MB");
+   uris.add(item.optString("uri"));
+  }
   for(int i=all.length()-1;i>=0&&labels.size()<20;i--){
    JSONObject item=all.optJSONObject(i);if(item==null)continue;
    long size=item.optLong("size")/1048576;
    labels.add(item.optString("name","主播")+" · "+size+" MB"+(item.optBoolean("uploaded")?" · 已传电脑":" · 待传"));
    uris.add(item.optString("uri"));
   }
-  new AlertDialog.Builder(this).setTitle("手机回放")
+  new AlertDialog.Builder(this).setTitle("手机里的视频")
    .setItems(labels.toArray(new String[0]),(d,which)->{
     try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uris.get(which)),"video/mp4")
      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
-    catch(Exception e){status.setText("请在手机相册 Movies/VideoDesk 查看回放");}
+    catch(Exception e){status.setText("请在手机相册 Movies/VideoDesk 查看这条视频");}
    }).setPositiveButton("关闭",null).show();
  }
 
@@ -787,6 +823,7 @@ public class MainActivity extends Activity {
   if(independent)scan();
   render();
   listenChanged();
+  refreshDownloads();
   handler.postDelayed(this,1500);
  }};
 
@@ -800,8 +837,7 @@ public class MainActivity extends Activity {
     String url=firstUrl(shared);
     if(url.isEmpty())status.setText("没有从分享内容里找到链接");
     else if(anchorShare(url))addAnchorDialog(shared);
-    else if(shortShare(url))shareChoice(shared);
-    else saveVideo(shared);
+    else shareChoice(shared);
    }
   }
   String endpoint=i.getStringExtra("endpoint"),key=i.getStringExtra("pairing_key");
@@ -833,19 +869,12 @@ public class MainActivity extends Activity {
   return false;
  }
 
- boolean shortShare(String value){
-  try{
-   String host=(Uri.parse(value).getHost()==null?"":Uri.parse(value).getHost().toLowerCase());
-   return "v.douyin.com".equals(host)||"z.douyin.com".equals(host);
-  }catch(Exception ignored){return false;}
- }
-
  void shareChoice(String shared){
-  new AlertDialog.Builder(this).setTitle("分享链接")
-   .setMessage("这个短链接可能是视频，也可能是主播/直播/店铺。要下载视频，还是把作者加入录播？")
+  new AlertDialog.Builder(this).setTitle("获取视频")
+   .setMessage("可以直接下载到手机相册（不需要电脑在线），也可以发送到电脑下载，或把这个作者加入录播。")
+   .setNeutralButton("发送到电脑",(d,w)->saveVideo(shared))
    .setNegativeButton("加入主播",(d,w)->addAnchorDialog(shared))
-   .setPositiveButton("下载视频",(d,w)->saveVideo(shared))
-   .setNeutralButton("取消",null).show();
+   .setPositiveButton("下载到手机",(d,w)->fetchToPhone(shared)).show();
  }
 
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);acceptIntent(i);}

@@ -17,6 +17,7 @@ import asyncio
 import html
 import http.cookiejar
 import json
+import random
 import re
 import shutil
 import time
@@ -29,6 +30,7 @@ import urllib.request
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from . import pace
 from .login_browser import bring_page_to_front
 
 SOURCE_LABELS = {
@@ -39,9 +41,10 @@ SOURCE_LABELS = {
 }
 
 # Reading a list means scrolling a lazy-loaded page. The browser module has a
-# single worker shared with live checks, so this is deliberately bounded: the
-# user gets a picker within a minute instead of holding the queue forever.
-SCAN_SECONDS = 90
+# single worker shared with live checks, so this is deliberately bounded.  It
+# was raised for Douyin's slower scroll rhythm (one step every ~3 seconds)
+# so a large search result still has time to finish without feeling rushed.
+SCAN_SECONDS = 150
 # A platform captcha/login interstitial is not a hard failure: the browser is
 # already visible and the user can complete it.  Keep the task parked on the
 # challenge page instead of immediately closing the tab or failing the job.
@@ -459,6 +462,42 @@ def _click_douyin_folder(page, folder_name: str, index) -> None:
     raise ValueError('这个收藏夹里没有视频，请换一个收藏夹，或先在抖音网页里确认它还能打开')
 
 
+def _sleep_page(page, seconds: float) -> None:
+    """Wait on the page's own timer (keeps the fake page in tests instant)."""
+    try:
+        page.wait_for_timeout(max(1, int(round(seconds * 1000))))
+    except Exception:
+        time.sleep(seconds)
+
+
+def _human_scroll(page) -> None:
+    """Scroll about one screen like a wheel turn instead of jumping to the end.
+
+    Douyin's lazy loader listens to real scroll events; a wheel step also
+    avoids the instant bottom jump that looks robotic and tends to raise a
+    verification page sooner.
+    """
+    height = 900
+    try:
+        value = page.evaluate("() => Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0)")
+        if isinstance(value, (int, float)) and value > 0:
+            height = float(value)
+    except Exception:
+        pass
+    step = int(max(700, min(2200, height * random.uniform(1.5, 2.0))))
+    mouse = getattr(page, 'mouse', None)
+    if mouse is not None:
+        try:
+            mouse.wheel(0, step)
+            return
+        except Exception:
+            pass
+    try:
+        page.evaluate(f'window.scrollBy(0, {step})')
+    except Exception:
+        pass
+
+
 def _browser_result(browser, action, timeout):
     """Run action on the shared browser worker and expose queue occupancy.
 
@@ -583,10 +622,13 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
             # pane (a Douyin folder stays on the same address). Reload it so the
             # reader always starts from the page the caller asked for.
             _safe_goto(page, url)
-            start = time.monotonic()
+            dy_page = platform == 'dy' or pace.is_douyin(url)
             if folder and platform == 'dy':
                 _click_douyin_folder(page, folder_name, folder_index)
-                start = time.monotonic()
+            if dy_page:
+                # Let the search response settle before the first scroll.
+                _sleep_page(page, pace.settle_seconds())
+            start = time.monotonic()
             deadline = start + SCAN_SECONDS
             rows: dict[str, dict] = {}
 
@@ -612,6 +654,10 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
                                    '请完成验证后回到工作台，再点一次这个读取按钮。')
                     raise ValueError(message)
                 bring_page_to_front(page, profile)
+                if dy_page:
+                    # Resume gently after a solved challenge: do not scroll
+                    # again the same second the verification disappears.
+                    _sleep_page(page, pace.verify_cooldown_seconds())
                 start = time.monotonic()
                 deadline = start + SCAN_SECONDS
                 warm = min(deadline, start + WARM_SECONDS)
@@ -645,7 +691,7 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
                         pass
                     page.wait_for_timeout(1500)
                     continue
-                page.wait_for_timeout(700)
+                page.wait_for_timeout(1000 if dy_page else 700)
             if not rows:
                 if debug:
                     try:
@@ -672,11 +718,15 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
                 if len(rows) >= limit:
                     break
                 before = len(rows)
-                page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
-                page.wait_for_timeout(900)
+                if dy_page:
+                    _human_scroll(page)
+                    _sleep_page(page, pace.scroll_seconds())
+                else:
+                    page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+                    page.wait_for_timeout(900)
                 if len(rows) == before:
                     quiet += 1
-                    if quiet >= 6:
+                    if quiet >= (4 if dy_page else 6):
                         break
                 else:
                     quiet = 0
@@ -689,7 +739,7 @@ def scan(browser, url: str, limit: int = 30, folder: str = '', folder_name: str 
             # user can finish the verification and retry.
             if not keep_open:
                 browser.release(page, keep=True)
-    return _browser_result(browser, action, SCAN_SECONDS + max(MANUAL_VERIFY_SECONDS, wait_seconds) + 45)
+    return _browser_result(browser, action, SCAN_SECONDS + max(0.0, float(wait_seconds)) + 45)
 
 
 def bili_api_search(a, keyword: str, limit: int, pages: int, sort: str = '',
@@ -1294,7 +1344,8 @@ def install(app, a, pipeline):
                 warnings.append('没有找到 B 站登录 Cookie；请先在LumaDesk浏览器登录 B 站，否则搜索会失败。')
         else:
             checks.append({'name': '抖音可见浏览器', 'ok': True, 'detail': '将由可见浏览器读取搜索结果'})
-            warnings.append('抖音搜索需要登录态；遇到滑块或验证码时程序会把验证窗口切到前台并等待约 5 分钟，'
+            warnings.append('抖音搜索需要登录态；程序已放慢采集节奏（翻页间隔约 3–4 秒、每条视频下载间隔约 5–8 秒、'
+                            '每 10 条约休息半分钟），以降低验证码概率。遇到滑块或验证码时验证窗口会切到前台并等待约 5 分钟，'
                             '完成后自动继续；也可点任务上的“我已完成验证，继续”。程序不会绕过验证。')
         try:
             free = shutil.disk_usage(str(a.DATA)).free

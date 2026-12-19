@@ -35,7 +35,7 @@ def _version() -> str:
     try:
         return str(json.loads((_app_root() / "version.json").read_text("utf-8"))["version"])
     except Exception:
-        return "3.4.0"
+        return "3.4.1"
 
 
 def _usage() -> str:

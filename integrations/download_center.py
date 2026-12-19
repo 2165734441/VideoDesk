@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from . import fast_download, video_sources
+from . import fast_download, pace, video_sources
 
 
 class CenterContent(BaseModel):
@@ -280,8 +280,11 @@ def _account_note(account: dict, best_height: int, platform: str) -> str:
     return ''
 
 
-def _yt_info(a, url: str, cookie_file: str = '', *, playlist: bool = False, max_items: int = 1) -> dict:
+def _yt_info(a, url: str, cookie_file: str = '', *, playlist: bool = False, max_items: int = 1,
+             throttle: bool = True) -> dict:
     from yt_dlp import YoutubeDL
+    if throttle and pace.is_douyin(url):
+        pace.wait_douyin(url)
     opts = video_sources.ydl_options(a.DATA, cookie_file or None)
     opts.update(noplaylist=not playlist, playlistend=max_items if playlist else 1,
                 extract_flat=False, skip_download=True, quiet=True, socket_timeout=45,
@@ -992,6 +995,10 @@ def download_job(a, jid: str, request: dict) -> str:
     try:
         a.change(jid, status='running', message='准备下载', progress=1, progress_detail={},
                  progress_indeterminate=True, started=time.time())
+        if pace.is_douyin(url):
+            # 下载中心默认 3 路并发；抖音单独排队，避免连续请求触发验证。
+            a.change(jid, message='抖音任务排队中：稍等几秒再请求，降低触发验证的概率…', progress=1)
+            pace.wait_douyin(url, cancel=lambda: a.check_cancel(jid))
         # Cookie 读取可能拉起登录浏览器，必须放在任务级 try 内：超时只会让当前任务失败，
         # 不会把异常冒到 HTTP 层，也不影响同批次其他条目。
         cookie_file = str(imported or a.browser_cookie_file(jid, url, login))
@@ -1007,7 +1014,8 @@ def download_job(a, jid: str, request: dict) -> str:
         inferred: dict[str, Any] = {}
         if bili:
             try:
-                info = _yt_info(a, url, cookie_file)
+                # 抖音的等待已在任务开始时完成，这里不再重复等待。
+                info = _yt_info(a, url, cookie_file, throttle=False)
                 inferred['bvid'] = info.get('bvid') or info.get('id') or ''
                 inferred['aid'] = info.get('aid') or 0
                 inferred['cid'] = info.get('cid') or 0

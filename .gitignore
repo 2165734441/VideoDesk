@@ -6,6 +6,12 @@ output/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+Thumbs.db
+.DS_Store
 # 画质引擎二进制/权重体积过大，随成品包分发，不进源码仓库
 engines/
 third_party/MediaCrawler/
