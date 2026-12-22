@@ -44,7 +44,7 @@ class FollowupManager:
         try:
             value = json.loads(self.path.read_text('utf-8'))
             plans = value.get('plans') if isinstance(value, dict) else value
-            return plans if isinstance(plans, list) else []
+            return [item for item in plans if isinstance(item, dict)] if isinstance(plans, list) else []
         except (OSError, ValueError, TypeError):
             return []
 
@@ -52,6 +52,10 @@ class FollowupManager:
         self.a.atomic_json(self.path, {'plans': plans[-200:], 'updated': time.time()})
 
     def add(self, body):
+        with self.lock:
+            return self._add_unlocked(body)
+
+    def _add_unlocked(self, body):
         plans = self.plans()
         plan_id = str(body.get('id') or '').strip()
         old = next((item for item in plans if item.get('id') == plan_id), {})
@@ -92,7 +96,8 @@ class FollowupManager:
         return item
 
     def delete(self, plan_id):
-        self.save([item for item in self.plans() if item.get('id') != plan_id])
+        with self.lock:
+            self.save([item for item in self.plans() if item.get('id') != plan_id])
         self.running.discard(plan_id)
 
     def due(self, plan):
@@ -146,7 +151,19 @@ class FollowupManager:
                 self.running.discard(plan_id)
 
         executor = getattr(self.a, 'CRAWLERS', None) or self.a.WORKERS
-        executor.submit(self.a.guarded, job['id'], task)
+
+        def run():
+            try:
+                self.a.guarded(job['id'], task)
+            finally:
+                if plan_id in self.running:
+                    self.running.discard(plan_id)
+                    try:
+                        self.mark(plan_id, running='')
+                    except Exception:
+                        pass
+
+        executor.submit(run)
         return job
 
     def run_plan(self, jid, plan):

@@ -757,7 +757,7 @@ def bili_api_search(a, keyword: str, limit: int, pages: int, sort: str = '',
             jar.load(ignore_discard=True, ignore_expires=True)
             if any('bilibili.com' in (cookie.domain or '') for cookie in jar):
                 candidates.append((path, jar))
-        except (OSError, http.cookiejar.CookieError):
+        except (OSError, http.cookiejar.LoadError):
             continue
     if not candidates:
         raise ValueError('B 站搜索需要登录：没有找到 B 站登录 Cookie，请先在LumaDesk浏览器登录 B 站')
@@ -1156,7 +1156,7 @@ def _bili_cookie_count(a):
             jar.load(ignore_discard=True, ignore_expires=True)
             if any('bilibili.com' in (cookie.domain or '') for cookie in jar):
                 count += 1
-        except (OSError, http.cookiejar.CookieError):
+        except (OSError, http.cookiejar.LoadError):
             continue
     return count
 

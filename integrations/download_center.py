@@ -554,9 +554,9 @@ def _merge_srt(primary: str, secondary: str) -> str:
     merged = []
     for index, row in enumerate(left, 1):
         lines = [row['text']]
-        overlap = next((item for item in right if item['start'] < row['end'] and item['end'] > row['start']), None)
-        if overlap and overlap['text'] not in row['text']:
-            lines.append(overlap['text'])
+        for item in right:
+            if item['start'] < row['end'] and item['end'] > row['start'] and item['text'] not in row['text'] and item['text'] not in lines:
+                lines.append(item['text'])
         merged.append(f"{index}\n{_srt_time(row['start'])} --> {_srt_time(row['end'])}\n" + '\n'.join(lines))
     return '\n\n'.join(merged) + ('\n' if merged else '')
 
@@ -1214,7 +1214,7 @@ def download_job(a, jid: str, request: dict) -> str:
                  progress_detail={'stage': 'done', 'current_file': title, 'downloaded_bytes': 0,
                                   'total_bytes': 0, 'files': files},
                  finished=time.time())
-        return '完成 ' + title
+        return '下载完成' + (f'；{warnings[0]}' if warnings else '')
     except a.Cancelled:
         # 取消后不要留半截 .m4s / download.part：它们既不能播放，又会在磁盘上堆积。
         _cleanup_partials(base)

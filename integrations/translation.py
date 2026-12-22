@@ -501,8 +501,9 @@ def install(app, a):
 
     @app.post('/api/translation/models/import')
     def model_import(req: dict):
-        source = Path(req.get('path', ''))
-        if not source.is_absolute() or not source.is_file(): raise HTTPException(400, '请选择本地离线模型包')
+        raw = req.get('path', '')
+        source = Path(raw if isinstance(raw, str) else '')
+        if not raw or not isinstance(raw, str) or not source.is_absolute() or not source.is_file(): raise HTTPException(400, '请选择本地离线模型包')
         if not any(components.state(a.DATA)['runtime'].values()): raise HTTPException(400, '请先安装 AI 运行组件')
         job = a.new_job('translation-components', '导入离线翻译模型')
         a.DEDUP.submit(a.guarded, job['id'], lambda: components.import_models(a.DATA, source,

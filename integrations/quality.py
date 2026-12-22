@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -85,13 +86,13 @@ def _estimate_temp_bytes(info: dict, cfg: dict) -> int:
     duration, fps = float(info.get('duration') or 0), float(info.get('fps') or 0)
     if not (w and h and duration and fps):
         return 0
-    reduce = float(cfg.get('reduce_fps') or 0)
+    reduce = _num(cfg.get('reduce_fps'), 0.0)
     fps = min(fps, reduce) if reduce > 0 else fps
-    segment = float(cfg.get('segment') or 0)
+    segment = _num(cfg.get('segment'), 0.0)
     span = min(duration, segment) if segment > 0 else duration
     frames = max(1, int(span * fps))
     frame_bytes = w * h * 1.5
-    scale = max(1.0, float(cfg.get('scale') or 1))
+    scale = max(1.0, min(16.0, _num(cfg.get('scale'), 1.0)))
     upscale = not cfg.get('no_upscale')
     total = frames * (frame_bytes + (frame_bytes * scale * scale if upscale else 0))
     return int(total * 1.15) + 512 * 1024 * 1024
@@ -335,7 +336,8 @@ class QualityBridge:
     # ------------------------------------------------------------ 任务
     def list_jobs(self) -> dict:
         with self.lock:
-            return {'jobs': list(reversed(self.jobs[-50:])), 'running': self.current['id'] if self.current else ''}
+            return {'jobs': copy.deepcopy(list(reversed(self.jobs[-50:]))),
+                    'running': self.current['id'] if self.current else ''}
 
     def get_job(self, jid: str) -> dict:
         for item in self.jobs:
@@ -673,20 +675,28 @@ class QualityBridge:
         if target.exists() and target.stat().st_size > 1024:
             return FileResponse(target, media_type='video/webm')
         url = base_url.rstrip('/') + src
-        tmp = cache_dir / f'{key}.src'
+        token = uuid.uuid4().hex[:10]
+        tmp = cache_dir / f'{key}.{token}.src'
+        raw_target = cache_dir / f'{key}.{token}.download.webm'
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'VideoDeskStudio/3.0'})
             with urllib.request.urlopen(req, timeout=120) as resp:
                 ctype = resp.headers.get('Content-Type', '')
                 if 'webm' in ctype:
-                    with open(target, 'wb') as fh:
+                    with open(raw_target, 'wb') as fh:
                         shutil.copyfileobj(resp, fh)
+                    os.replace(raw_target, target)
                     return FileResponse(target, media_type='video/webm')
                 with open(tmp, 'wb') as fh:
                     shutil.copyfileobj(resp, fh)
         except Exception as e:
+            for leftover in (tmp, raw_target):
+                try:
+                    leftover.unlink(missing_ok=True)
+                except OSError:
+                    pass
             raise HTTPException(502, f'读取原视频失败：{e}')
-        part = cache_dir / f'{key}.part.webm'
+        part = cache_dir / f'{key}.{token}.part.webm'
         cmd = [str(self.ffmpeg), '-y', '-hide_banner', '-loglevel', 'error',
                '-i', str(tmp), '-vf', "scale='min(1280,iw)':-2",
                '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '5',

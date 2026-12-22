@@ -299,6 +299,7 @@ class Extra:
         if req.bitrate and not re.fullmatch(r'\d+(?:\.\d+)?[kKmM]?', req.bitrate.strip()):
             raise HTTPException(400, '码率请填写例如 2M、800k 或 1500000')
         when = _parse_when(req.schedule_at)
+        source_job = self.a.job_by_id(req.job_id) if req.job_id else None
         job = self.a.new_job('enhance', req.title or ('视频增强 · ' + source.name),
                              req.output, str(source), {
                                  'source_job': req.job_id,
@@ -309,8 +310,8 @@ class Extra:
                                  'crf': req.crf, 'preset': req.preset,
                                  'schedule_at': when,
                              })
-        self.a.change(job['id'], category=_clean_category(self.a.job_by_id(req.job_id).get('category')
-                                                          if req.job_id else CATEGORY_DEFAULT))
+        self.a.change(job['id'], category=_clean_category(
+            source_job.get('category') if source_job else CATEGORY_DEFAULT))
         if when > time.time() + 1:
             self.a.change(job['id'], status='waiting', message='等待定时开始：' + req.schedule_at)
             thread = threading.Thread(target=self._wait_and_run, args=(job['id'], when), daemon=True,
@@ -448,6 +449,7 @@ class Extra:
                 'message': '已保存提问标记与复盘目录' + ('，并截取片段' if clip else '（未找到可截取的电脑片段）')}
 
     def cancel(self, jid: str) -> dict[str, Any]:
+        self.a.job_by_id(jid)
         self.a.EVENTS[jid].set()
         thread = self._timers.pop(jid, None)
         if thread and thread.is_alive():

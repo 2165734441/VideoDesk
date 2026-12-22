@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 from datetime import datetime, timedelta, timezone
+import hashlib
 import http.cookiejar
 import json
 import math
@@ -447,6 +448,19 @@ def frame_options(opts):
     return opts
 
 
+def _frame_timeline(folder: Path, stamps: list[float]) -> list[dict]:
+    rows = []
+    for path in sorted(folder.glob('*.jpg')):
+        match = re.fullmatch(r'(\d+)\.jpg', path.name)
+        if not match:
+            continue
+        index = int(match.group(1)) - 1
+        rows.append(dict(file='frames/' + path.name,
+                         seconds=round(stamps[index], 6) if 0 <= index < len(stamps) else None,
+                         clock='source_video'))
+    return rows
+
+
 def extract_frames(jid, source, opts, input_args=None, audio_input=None, source_duration=None):
     opts = frame_options(FrameOptions(**opts))
     if input_args is None:
@@ -525,12 +539,10 @@ def extract_frames(jid, source, opts, input_args=None, audio_input=None, source_
         change(jid,source_diagnostic={'component':FFMPEG,'exit_code':0,'category':'incomplete_media','summary':'解码日志报告损坏或提前结束'})
         raise RuntimeError('视频解码不完整：检测到损坏或截断，请检查原视频或缩小到可读取的时间范围')
     stamps = [float(t) for t in re.findall(r'\bpts_time:([\d.eE+\-]+)', logs)]
-    frames = [folder/f'{i+1:06d}.jpg' for i in range(len(stamps)) if (folder/f'{i+1:06d}.jpg').is_file()]
-    if not frames:
+    timeline = _frame_timeline(folder, stamps)
+    if not timeline:
         raise RuntimeError('所选时间范围没有视频帧，请检查起始时间和视频内容。')
-    timeline = [dict(file='frames/' + path.name,
-                     seconds=round(stamps[i], 6) if i < len(stamps) else None,
-                     clock='source_video') for i, path in enumerate(frames)]
+    frames = [base / row['file'] for row in timeline]
     atomic_json(base / 'timeline.json', timeline)
     material_history.register_created(sys.modules[__name__],jid,[*frames,base/'timeline.json'])
     warnings = []
@@ -1033,7 +1045,10 @@ def runtime_repair():
 
 @app.get('/api/third-party/mediacrawler-license')
 def crawler_license():
-    return FileResponse(CRAWLER_ROOT / 'LICENSE', media_type='text/plain; charset=utf-8')
+    for candidate in (CRAWLER_ROOT / 'LICENSE', ROOT / 'third_party' / 'MediaCrawler-LICENSE.txt'):
+        if candidate.is_file():
+            return FileResponse(candidate, media_type='text/plain; charset=utf-8')
+    raise HTTPException(404, '当前安装未附带 MediaCrawler 许可证文件')
 
 
 class DedupRequest(BaseModel):
@@ -1317,7 +1332,7 @@ def center_state():
     with LOCK:
         jobs = [job for job in listed_jobs()
                 if job.get('kind') == 'download' and (job.get('options') or {}).get('center')]
-        return {'jobs': list(reversed(jobs)), 'download_workers': DOWNLOAD_WORKERS}
+        return {'jobs': [job_snapshot(job) for job in reversed(jobs)], 'download_workers': DOWNLOAD_WORKERS}
 
 
 @app.post('/api/download-center/start')
@@ -1799,17 +1814,21 @@ FOLLOWUP = followup.install(app, sys.modules[__name__], BATCH_PIPELINE)
 QUICKTOOLS = quicktools.install(app, sys.modules[__name__])
 
 _I18N_JS: str | None = None
+_I18N_ETAG = ''
 
 
 @app.get('/static/i18n-dict.js', include_in_schema=False)
-def i18n_dict_js():
+def i18n_dict_js(request: Request):
     """Serve the web dictionary from the desktop JSON, the single source of truth."""
-    global _I18N_JS
+    global _I18N_JS, _I18N_ETAG
     if _I18N_JS is None:
         text = (ROOT / 'desktop' / 'i18n_data.json').read_text('utf-8')
         _I18N_JS = 'window.__VD_I18N_DICT__ = ' + text + ';'
-    return Response(_I18N_JS, media_type='application/javascript; charset=utf-8',
-                    headers={'Cache-Control': 'no-cache'})
+        _I18N_ETAG = '"' + hashlib.sha256(_I18N_JS.encode('utf-8')).hexdigest()[:16] + '"'
+    headers = {'Cache-Control': 'no-cache', 'ETag': _I18N_ETAG}
+    if request.headers.get('if-none-match') == _I18N_ETAG:
+        return Response(status_code=304, headers=headers)
+    return Response(_I18N_JS, media_type='application/javascript; charset=utf-8', headers=headers)
 
 
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
