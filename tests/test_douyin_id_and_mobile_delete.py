@@ -180,7 +180,7 @@ class DeleteRecordingsTests(unittest.TestCase):
 
 
 class PhoneAutoMonitorTests(unittest.TestCase):
-    def test_desktop_skips_pc_anchor_while_phone_reports_auto_monitoring(self):
+    def test_desktop_still_checks_when_phone_monitors_but_has_not_captured(self):
         now = time.time()
         anchor = {'id': 'a', 'name': 'A', 'url': 'https://www.douyin.com/user/MS4wLjABAAAA_abcdefghijk',
                   'enabled': True, 'windows': [], 'record_target': 'pc', 'monitor_device': 'pc'}
@@ -192,12 +192,14 @@ class PhoneAutoMonitorTests(unittest.TestCase):
             a.start_job = Mock()
             m.start = Mock()
             m.tick()
-            m.start.assert_not_called()
-            self.assertEqual(m.runtime['a']['message'], '手机后台自动录播中')
-            phone.last_seen = now - 120
+            m.start.assert_called_once()
             m.next_check['a'] = 0
+            phone.phone_status = {'monitoring': True,
+                                  'active': [{'anchor_id': 'a', 'bytes': 1024, 'message': '录制中'}]}
             m.tick()
             m.start.assert_called_once()
+            self.assertEqual(m.runtime['a']['device'], 'phone')
+            self.assertEqual(m.runtime['a']['message'], '手机正在录制')
 
     def test_mobile_bridge_delete_route_calls_manager(self):
         with tempfile.TemporaryDirectory() as tmp:

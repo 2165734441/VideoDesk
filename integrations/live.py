@@ -346,24 +346,12 @@ class Manager:
                         self.a.EVENTS[self.active[key]].set()
                     continue
                 if allowed and time.monotonic() >= self.next_check.get(key, 0):
-                    # 手机开启“后台自动录播”并持续在线上报时，由手机负责自动检测与录制；
-                    # 电脑端不再重复检查同一主播，手机离线后这里会自动接手。
-                    if self.phone_monitoring():
-                        if self.runtime.get(key, {}).get('device') != 'phone' or self.runtime.get(key, {}).get('state') not in ('recording', 'phone-wait'):
-                            self.runtime[key] = {'state': 'idle', 'device': 'phone', 'automatic': True,
-                                                 'message': '手机后台自动录播中'}
-                        continue
-                    # A anchor handed to the phone is the phone's job to watch.
-                    # Checking it here as well spends the shared browser worker
-                    # on the same room twice, and any answer that arrives late
-                    # starts a desktop recording the user did not ask for.
-                    on_phone = self.phone_capture(key) if item.get('monitor_device') == 'phone' else None
-                    if item.get('monitor_device') == 'phone' and on_phone:
-                        # Keep the workbench honest about who is watching this
-                        # room instead of leaving a blank state behind.
-                        if self.runtime.get(key, {}).get('device') != 'phone':
-                            self.runtime[key] = {'state': 'recording', 'device': 'phone',
-                                                 'automatic': True, 'message': '手机正在录制'}
+                    # 手机已经在录这一路时才让出；手机只是“监控中”但检测失败时，
+                    # 电脑继续检查并接管，避免两边都以为对方在录而漏录。
+                    on_phone = self.phone_capture(key)
+                    if on_phone:
+                        self.runtime[key] = {'state': 'recording', 'device': 'phone', 'automatic': True,
+                                             'message': '手机正在录制'}
                         continue
                     # One check at a time: the browser worker is shared, so
                     # queueing five anchors just moves the timeout around and
@@ -581,7 +569,8 @@ class Manager:
                 # Phone first only when the user chose phone recording and the
                 # companion is actually answering; otherwise the desktop records
                 # immediately so a live start is never lost to a dead phone.
-                if anchor.get('record_target') == 'phone' and phone_tries < 2 and self.notify_phone(key, 'record', info):
+                phone_preferred = anchor.get('record_target') == 'phone' or self.phone_monitoring()
+                if phone_preferred and phone_tries < 2 and self.notify_phone(key, 'record', info):
                     self.runtime[key] = {'state': 'phone-wait', 'room_id': canonical, 'automatic': automatic, 'message': '已通知手机录制，等待手机确认'}
                     a.change(jid, message='已通知手机录制，等待手机确认')
                     confirmed_phone = False
@@ -618,7 +607,7 @@ class Manager:
                 # The phone can answer just after that window closed. Recording
                 # the same room here as well writes one live twice and doubles
                 # the load on both machines.
-                if anchor.get('record_target') == 'phone' and self.phone_capture(key):
+                if phone_preferred and self.phone_capture(key):
                     self.runtime[key] = {'state': 'recording', 'device': 'phone', 'room_id': canonical,
                                          'automatic': automatic, 'message': '手机正在录制'}
                     a.change(jid, status='running', message='手机正在录制', progress_indeterminate=True,

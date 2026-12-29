@@ -43,13 +43,13 @@ class MonitorPolicy(unittest.TestCase):
         self.manager.tick()
         self.manager.start.assert_called_once_with('a', automatic=True)
 
-    def test_desktop_stops_checking_while_the_phone_monitors(self):
+    def test_desktop_keeps_checking_while_phone_monitors_without_capturing(self):
         self.anchor(monitor_device='phone')
         self.app.MOBILE = SimpleNamespace(last_seen=time.time(), lock=threading.RLock(),
-                                         phone_status={'monitoring': True})
+                                         phone_status={'monitoring': True, 'active': []})
         self.manager.start = Mock(return_value={})
         self.manager.tick()
-        self.manager.start.assert_not_called()
+        self.manager.start.assert_called_once_with('a', automatic=True)
 
     def test_anchor_already_recording_on_the_phone_is_not_checked(self):
         self.anchor(monitor_device='phone')
