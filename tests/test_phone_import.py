@@ -1,9 +1,24 @@
-import hashlib,json,tempfile,threading,unittest
+import hashlib,json,struct,tempfile,threading,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock,patch
 from fastapi import HTTPException
-from integrations.phone_import import Imports,CHUNK
+from integrations.phone_import import Imports,CHUNK,probe_mp4
+
+
+def _box(kind, payload):
+    if isinstance(kind, str):
+        kind = kind.encode('ascii')
+    return struct.pack('>I4s', 8 + len(payload), kind) + payload
+
+
+def _minimal_mp4(filler=5000):
+    mvhd = b'\0' * 12 + struct.pack('>II', 1000, 12000) + b'\0' * 80
+    mdhd = b'\0' * 12 + struct.pack('>II', 1000, 12000) + b'\0' * 80
+    hdlr = b'\0' * 8 + b'vide' + b'\0' * 12
+    stts = b'\0' * 4 + struct.pack('>I', 1) + struct.pack('>II', 300, 40)
+    media = _box('mdia', _box('mdhd', mdhd) + _box('hdlr', hdlr) + _box('minf', _box('stbl', _box('stts', stts))))
+    return _box('ftyp', b'isom\0\0\2\0isom') + _box('moov', _box('mvhd', mvhd) + _box('trak', media)) + _box('mdat', b'x' * filler)
 
 class ImportTests(unittest.TestCase):
     def setUp(self):
@@ -41,6 +56,25 @@ class ImportTests(unittest.TestCase):
         with patch('integrations.phone_import.subprocess.run',return_value=probe):first=self.m.complete('a'*32)
         self.assertTrue(first['done']);self.assertEqual(self.m.complete('a'*32)['job'],first['job']);self.assertEqual(len(self.jobs),1)
         self.assertEqual(self.jobs[first['job']]['status'],'done');self.assertTrue(self.m.begin(self.value)['done'])
+    def test_mp4_header_probe_works_without_ffprobe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'sample.mp4'
+            path.write_bytes(_minimal_mp4())
+            duration, valid, fps = probe_mp4(path)
+        self.assertAlmostEqual(duration, 12.0, places=3)
+        self.assertTrue(valid)
+        self.assertAlmostEqual(fps, 25.0, places=3)
+
+    def test_completion_falls_back_to_mp4_header_probe_when_ffprobe_missing(self):
+        data = _minimal_mp4()
+        value = {'id': 'b' * 32, 'sha256': hashlib.sha256(data).hexdigest(),
+                 'size': len(data), 'name': '手机主播'}
+        self.m.begin(value); self.m.chunk('b' * 32, 0, data)
+        with patch('integrations.phone_import.subprocess.run', side_effect=FileNotFoundError('ffprobe')):
+            result = self.m.complete('b' * 32)
+        self.assertTrue(result['done'])
+        self.assertEqual(self.jobs[result['job']]['status'], 'done')
+
     def test_disk_full_and_incomplete_files_remain_resumable(self):
         self.m.begin(self.value)
         with patch('integrations.phone_import.shutil.disk_usage',return_value=SimpleNamespace(free=1024)):

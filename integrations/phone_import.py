@@ -1,10 +1,88 @@
 """Resumable, authenticated phone replay import. No phone paths are trusted."""
-import hashlib,json,re,shutil,subprocess,threading,time
+import hashlib,json,re,shutil,struct,subprocess,threading,time
 from pathlib import Path
 from fastapi import HTTPException
 from .storage import atomic_json
 
 CHUNK=4*1024*1024
+
+
+def _boxes(data,start=0,end=None):
+    end=len(data) if end is None else end
+    pos=start
+    while pos+8<=end:
+        size,kind=struct.unpack_from('>I4s',data,pos);header=8
+        if size==1:
+            if pos+16>end:break
+            size=struct.unpack_from('>Q',data,pos+8)[0];header=16
+        elif size==0:size=end-pos
+        if size<header or pos+size>end:break
+        yield kind,pos+header,pos+size
+        pos+=size
+
+
+def _mp4_time(payload):
+    if len(payload)<20:return 0,0
+    if payload[0]==1:
+        if len(payload)<32:return 0,0
+        return struct.unpack_from('>I',payload,20)[0],struct.unpack_from('>Q',payload,24)[0]
+    timescale,duration=struct.unpack_from('>II',payload,12)
+    if duration==0xffffffff:duration=0
+    return timescale,duration
+
+
+def _video_track(data,start,end):
+    state={'timescale':0,'duration':0,'handler':b'','samples':0,'delta':0}
+    def walk(a,b):
+        for kind,s,e in _boxes(data,a,b):
+            if kind==b'mdia':walk(s,e)
+            elif kind in (b'minf',b'stbl'):walk(s,e)
+            elif kind==b'mdhd':
+                state['timescale'],state['duration']=_mp4_time(data[s:e])
+            elif kind==b'hdlr':
+                if e-s>=12:state['handler']=data[s+8:s+12]
+            elif kind==b'stts' and e-s>=8:
+                count=struct.unpack_from('>I',data,s+4)[0];pos=s+8
+                for _ in range(min(count,(e-pos)//8)):
+                    samples,delta=struct.unpack_from('>II',data,pos)
+                    state['samples']+=samples;state['delta']+=samples*delta;pos+=8
+    walk(start,end)
+    if state['handler']!=b'vide':return None
+    fps=state['samples']*state['timescale']/state['delta'] if state['delta'] and state['timescale'] else 0.0
+    return state['timescale'],state['duration'],fps
+
+
+def probe_mp4(path):
+    """Read duration/video/fps from MP4 headers without ffprobe (phone files are MP4)."""
+    try:
+        with open(path,'rb') as f:
+            total=Path(path).stat().st_size;pos=0;moov=None
+            while pos+8<=total:
+                f.seek(pos);head=f.read(8)
+                if len(head)<8:break
+                size,kind=struct.unpack('>I4s',head);header=8
+                if size==1:
+                    extra=f.read(8)
+                    if len(extra)<8:break
+                    size=struct.unpack('>Q',extra)[0];header=16
+                elif size==0:size=total-pos
+                if size<header or pos+size>total:break
+                if kind==b'moov':
+                    if size-header>128*1024*1024:break
+                    f.seek(pos+header);moov=f.read(size-header);break
+                pos+=size
+        if not moov:return 0.0,False,0.0
+        movie_scale=movie_duration=0;has_video=False;video_scale=video_duration=0;fps=0.0
+        for kind,s,e in _boxes(moov):
+            if kind==b'mvhd':movie_scale,movie_duration=_mp4_time(moov[s:e])
+            elif kind==b'trak':
+                track=_video_track(moov,s,e)
+                if track and not has_video:
+                    has_video=True;video_scale,video_duration,fps=track
+        duration=(movie_duration/movie_scale) if movie_scale and movie_duration else ((video_duration/video_scale) if video_scale and video_duration else 0.0)
+        return duration,has_video,fps
+    except (OSError,ValueError,struct.error):
+        return 0.0,False,0.0
 
 def safe_folder(value):
     """A readable Windows folder name, never a path supplied by the phone."""
@@ -16,6 +94,7 @@ class Imports:
     def __init__(self,a):
         self.a=a;self.lock=threading.RLock();self.path=a.DATA/'phone-imports.json'
         self.items=a.load_json(self.path,{})
+        self.report_at={}
 
     def save(self):atomic_json(self.path,self.items)
 
@@ -83,7 +162,12 @@ class Imports:
             if shutil.disk_usage(part.parent).free<len(data)+256*1024**2:raise HTTPException(507,'电脑磁盘剩余空间不足，请更换输出目录')
             with part.open('ab') as f:f.write(data);f.flush()
             end=offset+len(data)
-            self.a.change(item['job'],status='transferring',message=f'手机回放传输 {end//1024//1024} / {item["size"]//1024//1024} MB',progress=round(end/item['size']*95,1))
+            # Persisting the whole job table for every 4 MiB chunk capped USB
+            # uploads at a crawl. Report at most once a second / every 16 MiB.
+            last=self.report_at.get(rid);now=time.monotonic()
+            if end>=item['size'] or last is None or end-last[1]>=16*1024*1024 or now-last[0]>=1.0:
+                self.a.change(item['job'],status='transferring',message=f'手机回放传输 {end//1024//1024} / {item["size"]//1024//1024} MB',progress=round(end/item['size']*95,1))
+                self.report_at[rid]=(now,end)
             return {'offset':end}
 
     def complete(self,rid):
@@ -100,18 +184,25 @@ class Imports:
             if digest.hexdigest()!=item['sha256']:
                 part.unlink();self.a.change(item['job'],message='校验失败，等待手机重新传输',progress=0)
                 raise HTTPException(409,'回放 SHA256 校验失败，已重置传输位置')
+            valid=False;duration=0.0;source_fps=0.0
             probe=self.a.ROOT/'runtime-tools/ffprobe.exe'
-            result=subprocess.run([str(probe),'-v','error','-show_entries','format=duration:stream=codec_type,avg_frame_rate','-of','json',str(part)],capture_output=True,text=True,timeout=60,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             try:
-                info=json.loads(result.stdout);duration=float(info['format']['duration']);valid=duration>0 and any(s['codec_type']=='video' for s in info['streams'])
-                source_fps=0.0
-                for stream in info.get('streams',[]):
-                    rate=str(stream.get('avg_frame_rate') or '')
-                    if stream.get('codec_type')=='video' and '/' in rate:
-                        num,den=rate.split('/',1)
-                        if float(den or 0)>0:source_fps=float(num)/float(den)
-            except (ValueError,KeyError,TypeError,ZeroDivisionError):valid=False;source_fps=0.0
-            if result.returncode or not valid:raise HTTPException(422,'手机回放无法播放，原文件仍保留在手机')
+                result=subprocess.run([str(probe),'-v','error','-show_entries','format=duration:stream=codec_type,avg_frame_rate','-of','json',str(part)],capture_output=True,text=True,timeout=60,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            except (OSError,subprocess.TimeoutExpired):
+                # Source checkouts and portable builds may not ship ffprobe.
+                # Phone replays are MP4, so header probing is enough to verify them.
+                duration,valid,source_fps=probe_mp4(part)
+            else:
+                try:
+                    info=json.loads(result.stdout);duration=float(info['format']['duration']);valid=duration>0 and any(s['codec_type']=='video' for s in info['streams'])
+                    for stream in info.get('streams',[]):
+                        rate=str(stream.get('avg_frame_rate') or '')
+                        if stream.get('codec_type')=='video' and '/' in rate:
+                            num,den=rate.split('/',1)
+                            if float(den or 0)>0:source_fps=float(num)/float(den)
+                except (ValueError,KeyError,TypeError,ZeroDivisionError):valid=False;source_fps=0.0
+                if result.returncode:valid=False
+            if not valid:raise HTTPException(422,'手机回放无法播放，原文件仍保留在手机')
             out=part.with_name('phone-replay.mp4')
             if part!=out:part.replace(out)
             segment={'name':out.name,'preview':out.name,'started':item['created'],'ended':item['created']+duration,'gap_before':False,'complete':True}
@@ -121,7 +212,7 @@ class Imports:
             self.a.change(item['job'],status='done',message='手机回放已导入，SHA256 校验通过',progress=100,replay=[segment])
             atomic_json(out.parent/'manifest.json',{k:self.a.job_by_id(item['job'])[k] for k in ('id','kind','title','source','created','options','frames')})
             self.a.material_history.register_created(self.a,item['job'],[out,out.parent/'replay.json',out.parent/'manifest.json']);self.a.refresh_files(item['job'])
-            item['done']=True;self.save()
+            item['done']=True;self.save();self.report_at.pop(rid,None)
             self.low_fps(item,out,item.get('name') or '手机回放',source_fps)
             return {'done':True,'job':item['job'],'sha256':item['sha256']}
 

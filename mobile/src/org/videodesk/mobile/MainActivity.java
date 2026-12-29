@@ -37,9 +37,11 @@ public class MainActivity extends Activity {
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  JSONArray anchors=new JSONArray();
  LinearLayout list;
- TextView status,connection,listHint,listenStatus,downloadStatus;
+ TextView status,connection,listHint,listenStatus,downloadStatus,transferStatus;
  Switch standaloneSwitch;
  boolean syncingSwitch=false;
+ boolean transferDialogShowing=false;
+ int seenUploadedVersion=0;
  StreamResolver streams;
  boolean visible=true,polling=false,permissionPending=false,cancelPermission=false,linked=false;
  boolean independent=false;
@@ -79,6 +81,9 @@ public class MainActivity extends Activity {
   listenStatus.setPadding(0,0,0,pad/3);listenStatus.setVisibility(View.GONE);root.addView(listenStatus);
   downloadStatus=new TextView(this);downloadStatus.setTextSize(12);downloadStatus.setTextColor(Color.rgb(20,107,99));
   downloadStatus.setPadding(0,0,0,pad/3);downloadStatus.setVisibility(View.GONE);root.addView(downloadStatus);
+  transferStatus=new TextView(this);transferStatus.setTextSize(12);transferStatus.setTextColor(Color.rgb(20,107,99));
+  transferStatus.setPadding(pad/2,pad/3,pad/2,pad/3);transferStatus.setBackgroundColor(Color.rgb(232,245,241));
+  transferStatus.setOnClickListener(v->promptDeleteUploadedIfAny());root.addView(transferStatus);
   ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);
   // A phone screen only fits a few cards, and a list that fills the screen
@@ -110,7 +115,7 @@ public class MainActivity extends Activity {
   acceptIntent(getIntent());
   render();
   handler.postDelayed(tick,1200);
-  worker.execute(()->VideoLibrary.recover(this));
+  worker.execute(()->{try{VideoLibrary.reconcile(this);}catch(Exception ignored){}VideoLibrary.recover(this);VideoLibrary.cleanup(this);});
   StreamService.sync(this);
  }
 
@@ -625,7 +630,7 @@ public class MainActivity extends Activity {
     +"二、手机用数据线连接电脑；打开“开发者选项”和“USB 调试”，首次连接时在手机上允许 USB 调试授权。\n\n"
     +"三、电脑端打开“直播采集 → 手机采集 → 安装 / 更新手机伴侣”，点“向手机发送安装请求”，在手机上允许安装。\n\n"
     +"四、打开手机伴侣，允许通知、悬浮窗、后台运行和电池不优化；默认已开启“手机后台自动录播”，切到后台或锁屏也会自动检测开播并录到手机。\n\n"
-    +"五、开播后手机会自动录制并回传电脑；保持手机伴侣运行和网络连接，录完可在电脑“直播采集 → 回放”查看。不需要某位主播的回放时，点主播卡片下方“删除录播”即可同时清理手机和电脑回放。\n\n"
+    +"五、连接数据线并打开电脑端软件后，手机里录好的视频会自动传到电脑并校验；传输完成后手机软件会弹出“传输完成”，可直接选择是否删除手机里已经传到电脑的视频。电脑端没打开时视频会保留在手机，下次打开电脑端并连线后自动续传。\n\n"
     +"提示：只有使用“备用：录制手机屏幕”时才需要系统录屏授权，正常直播流录制不需要。")
    .setPositiveButton("知道了",null).show();
  }
@@ -666,8 +671,8 @@ public class MainActivity extends Activity {
 
  void diagnostics(){
   JSONArray all=VideoLibrary.all(this);
-  int pending=0;for(int i=0;i<all.length();i++)if(!all.optJSONObject(i).optBoolean("uploaded"))pending++;
-  String text="电脑连接："+(connection.getText().toString().startsWith("●")?"已连接":"未连接")
+  int pending=0;for(int i=0;i<all.length();i++){JSONObject item=all.optJSONObject(i);if(item!=null&&!item.optBoolean("uploaded")&&!item.optBoolean("deleted")&&VideoLibrary.valid(this,item))pending++;}
+  String text="电脑连接："+(linked?"已连接":"未连接")
    +"\n自动录播："+(independent?"手机后台自动检测（电脑不重复检测）":"由电脑执行")
    +"\n手机录制："+StreamService.captures.size()+" / "+StreamService.limit+" 路"
    +"\n待传回电脑："+pending+" 段"
@@ -751,6 +756,63 @@ public class MainActivity extends Activity {
      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
     catch(Exception e){status.setText("请在手机相册 Movies/VideoDesk 查看这条视频");}
    }).setPositiveButton("关闭",null).show();
+ }
+
+ // ---------- usb replay transfer prompt ----------
+
+ void refreshTransferStatus(){
+  if(transferStatus==null)return;
+  String message=StreamService.transferMessage;
+  if(message==null||message.trim().isEmpty())message=linked?"回放同步完成":"打开电脑端并连接数据线后，自动把手机视频传到电脑";
+  transferStatus.setText(message);
+  transferStatus.setVisibility(View.VISIBLE);
+ }
+
+ boolean promptDeleteUploadedIfAny(){
+  if(!visible||isFinishing()||transferDialogShowing)return false;
+  if(VideoLibrary.hasPendingUploads(this))return false;
+  JSONArray pending=VideoLibrary.uploadsAwaitingDecision(this);
+  if(pending.length()==0)return false;
+  final List<String> ids=new ArrayList<>();long bytes=0;
+  for(int i=0;i<pending.length();i++){
+   JSONObject item=pending.optJSONObject(i);if(item==null)continue;
+   ids.add(item.optString("id"));bytes+=item.optLong("size");
+  }
+  if(ids.isEmpty())return false;
+  String size=bytes>=1073741824L?String.format(Locale.ROOT,"%.2f GB",bytes/1073741824.0):(bytes/1048576)+" MB";
+  transferDialogShowing=true;
+  new AlertDialog.Builder(this).setTitle("传输完成")
+   .setMessage("已把 "+ids.size()+" 段视频传到电脑并通过完整性校验，占用手机 "+size+"。\n\n是否删除手机里这些已经传到电脑的视频？")
+   .setPositiveButton("删除手机原片",(d,w)->deleteConfirmedUploads(ids))
+   .setNegativeButton("保留在手机",(d,w)->keepUploadedOnPhone(ids))
+   .setCancelable(false)
+   .setOnDismissListener(d->{transferDialogShowing=false;promptDeleteUploadedIfAny();})
+   .show();
+  return true;
+ }
+
+ void deleteConfirmedUploads(List<String> ids){
+  final List<String> target=new ArrayList<>(ids);
+  worker.execute(()->{
+   int deleted=VideoLibrary.deleteUploaded(this,target);int remain=VideoLibrary.uploadsAwaitingDecision(this).length();
+   String message=remain>0?"已删除手机里 "+deleted+" 段已传视频；还有 "+remain+" 段等待确认":"已删除手机里 "+deleted+" 段已传到电脑的视频";
+   runOnUiThread(()->{
+    StreamService.transferMessage=message;status.setText(message);lastSignature="";refreshTransferStatus();render();
+    try{StreamService.sync(this);}catch(Exception ignored){}
+   });
+  });
+ }
+
+ void keepUploadedOnPhone(List<String> ids){
+  final List<String> target=new ArrayList<>(ids);
+  worker.execute(()->{
+   VideoLibrary.markPrompted(this,target);int remain=VideoLibrary.uploadsAwaitingDecision(this).length();
+   String message="已保留手机原片；电脑端已保存副本"+(remain>0?"，还有 "+remain+" 段等待确认":"");
+   runOnUiThread(()->{
+    StreamService.transferMessage=message;status.setText(message);lastSignature="";refreshTransferStatus();render();
+    try{StreamService.sync(this);}catch(Exception ignored){}
+   });
+  });
  }
 
  // ---------- bridge ----------
@@ -943,6 +1005,8 @@ public class MainActivity extends Activity {
   render();
   listenChanged();
   refreshDownloads();
+  refreshTransferStatus();
+  if(VideoLibrary.uploadedVersion!=seenUploadedVersion){seenUploadedVersion=VideoLibrary.uploadedVersion;promptDeleteUploadedIfAny();}
   handler.postDelayed(this,1500);
  }};
 
@@ -997,7 +1061,7 @@ public class MainActivity extends Activity {
  }
 
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);acceptIntent(i);}
- @Override public void onResume(){super.onResume();visible=true;nextPoll=0;nextScan=0;if(independent)try{StreamService.sync(this);}catch(Exception ignored){}}
+ @Override public void onResume(){super.onResume();visible=true;nextPoll=0;nextScan=0;seenUploadedVersion=VideoLibrary.uploadedVersion;refreshTransferStatus();handler.postDelayed(this::promptDeleteUploadedIfAny,1200);if(independent)try{StreamService.sync(this);}catch(Exception ignored){}}
  @Override public void onPause(){super.onPause();visible=false;if(independent)try{StreamService.sync(this);}catch(Exception ignored){}}
  @Override public void onDestroy(){
   handler.removeCallbacksAndMessages(null);current=null;

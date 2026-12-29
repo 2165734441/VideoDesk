@@ -15,7 +15,7 @@ public class StreamService extends Service {
  /** Last time the phone got a definite live/offline answer (epoch seconds); used by the desktop fallback. */
  static volatile double detectOkAt=0;
  static void markDetectOk(){detectOkAt=System.currentTimeMillis()/1000.0;}
- static volatile String transferMessage="接线并连接手机伴侣后自动传到电脑";
+ static volatile String transferMessage="打开电脑端并连接数据线后，自动把手机视频传到电脑";
  static StreamService instance;final ScheduledExecutorService bridge=Executors.newSingleThreadScheduledExecutor();
  // 检测专用线程，和 bridge 分开：bridge 要等电脑回话，被拖住时不能连带检测一起停。
  final ScheduledExecutorService detect=Executors.newSingleThreadScheduledExecutor();
@@ -98,6 +98,7 @@ public class StreamService extends Service {
  /** 闹钟叫醒：把服务重新拉成前台，并立刻补一轮检测。 */
  static void wake(Context c){try{c.startForegroundService(new Intent(c,StreamService.class).setAction("DETECT"));}catch(Exception e){Detector.log("唤起前台服务失败："+e.getClass().getSimpleName());}}
  static void sync(Context c){c.startForegroundService(new Intent(c,StreamService.class).setAction("SYNC"));}
+ static void refreshNotification(){StreamService current=instance;if(current!=null)try{current.update();}catch(Exception ignored){}}
  static void consume(Context c,JSONObject conf){
   try{
    limit=Math.max(1,Math.min(32,conf.optInt("concurrency",limit)));
@@ -111,14 +112,23 @@ public class StreamService extends Service {
      if(!url.isEmpty()&&!captures.containsKey(id)){JSONObject anchor=new JSONObject().put("id",id).put("name",nameFor(conf,id));record(c,anchor,url,cmd.optString("cookie"),cmd.optString("agent"));Bridge.status(c,summary(),autoMonitoring(c),cmd.optString("id"));}
      else if(url.isEmpty()&&activity!=null){MainActivity open=activity;open.runOnUiThread(()->open.handleCommand(cmd));}
     }}
-   Bridge.status(c,summary(),autoMonitoring(c),null);transferMessage=VideoLibrary.transfer(c);
-  }catch(Exception e){transferMessage=e instanceof Bridge.Rejected?"回放传输："+e.getMessage():"等待 USB 连接，回放保留在手机；重连后自动续传";}
+   Bridge.status(c,summary(),autoMonitoring(c),null);
+   String before=transferMessage;transferMessage=VideoLibrary.transfer(c);
+   if(!transferMessage.equals(before))refreshNotification();
+  }catch(Exception e){
+   String next=e instanceof Bridge.Rejected?"回放传输："+e.getMessage():"等待电脑端：请打开电脑软件并连接数据线，手机视频会自动传到电脑";
+   if(!next.equals(transferMessage)){transferMessage=next;refreshNotification();}
+  }
  }
  @Override public void onCreate(){super.onCreate();instance=this;Detector.attach(this);NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel("streams","多主播录制与 USB 回放传输",NotificationManager.IMPORTANCE_LOW));keepAwake(this);
   bridge.scheduleWithFixedDelay(()->{try{
    if(awake==null||!awake.isHeld())keepAwake(this);
    consume(this,Bridge.call(this,"/v1/config",null));desktopLinked=true;
-  }catch(Exception e){desktopLinked=false;transferMessage=e instanceof Bridge.Rejected?"回放传输："+e.getMessage():"等待 USB 连接，回放保留在手机；重连后自动续传";}
+  }catch(Exception e){
+   desktopLinked=false;
+   String next=e instanceof Bridge.Rejected?"回放传输："+e.getMessage():"等待电脑端：请打开电脑软件并连接数据线，手机视频会自动传到电脑";
+   if(!next.equals(transferMessage)){transferMessage=next;update();}
+  }
   },2,6,TimeUnit.SECONDS);
   // 检测的驱动必须有自己的通道：桥接那个线程还要等电脑回话，
   // 一旦电脑离线把调用拖住，共用同一个线程池就会让检测跟着一起停摆。

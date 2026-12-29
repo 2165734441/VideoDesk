@@ -4,7 +4,7 @@ The phone always talks to 127.0.0.1:47631 and the desktop forwards that port
 over ADB, so the same bridge can run over the cable or over Wi-Fi debugging.
 Wi-Fi is preferred whenever it answers: pulling the cable then changes nothing
 for detection, recording or replay transfer."""
-import hmac,json,os,re,secrets,shutil,subprocess,threading,time,uuid
+import hmac,json,os,re,secrets,shutil,subprocess,threading,time,traceback,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from fastapi import HTTPException
@@ -289,7 +289,9 @@ class Companion:
                         self.send(404,{'error':'接口不存在'})
                     except HTTPException as exc:self.send(exc.status_code,{'error':str(exc.detail)})
                     except (ValueError,TypeError):self.send(400,{'error':'手机请求格式无效'})
-                    except Exception:self.send(500,{'error':'电脑处理手机请求失败，请在电脑检查任务'})
+                    except Exception:
+                        traceback.print_exc()
+                        self.send(500,{'error':'电脑处理手机请求失败，请在电脑检查任务'})
                 do_GET=handle_request
                 do_POST=handle_request
             self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
