@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
  JSONArray anchors=new JSONArray();
  LinearLayout list;
  TextView status,connection,listHint,listenStatus,downloadStatus;
+ Switch standaloneSwitch;
+ boolean syncingSwitch=false;
  StreamResolver streams;
  boolean visible=true,polling=false,permissionPending=false,cancelPermission=false,linked=false;
  boolean independent=false;
@@ -50,6 +52,7 @@ public class MainActivity extends Activity {
 
  @Override public void onCreate(Bundle saved){
   super.onCreate(saved);current=this;Detector.attach(this);
+  independent=getSharedPreferences("desk",0).getBoolean("independent",true);
   getWindow().setStatusBarColor(Color.rgb(20,107,99));
   getWindow().setNavigationBarColor(Color.WHITE);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -65,6 +68,11 @@ public class MainActivity extends Activity {
   root.addView(heading);
   connection=new TextView(this);connection.setTextSize(13);connection.setTextColor(Color.rgb(96,102,106));
   connection.setPadding(0,pad/3,0,0);connection.setText("正在连接电脑…");root.addView(connection);
+  standaloneSwitch=new Switch(this);standaloneSwitch.setText("手机单机自动录播（不连电脑也会自动录）");
+  standaloneSwitch.setTextSize(13);standaloneSwitch.setTextColor(Color.rgb(20,107,99));
+  standaloneSwitch.setChecked(independent);
+  standaloneSwitch.setOnCheckedChangeListener((v,checked)->{if(syncingSwitch)return;if(checked!=independent)setIndependent(checked);});
+  root.addView(standaloneSwitch);
   status=new TextView(this);status.setTextSize(12);status.setTextColor(Color.rgb(126,132,136));
   status.setMaxLines(2);status.setPadding(0,pad/4,0,pad/2);root.addView(status);
   listenStatus=new TextView(this);listenStatus.setTextSize(12);listenStatus.setTextColor(Color.rgb(20,107,99));
@@ -99,7 +107,6 @@ public class MainActivity extends Activity {
   FrameLayout pages=new FrameLayout(this);root.addView(pages,new LinearLayout.LayoutParams(-1,0));
   WebView resolverView=new WebView(this);host.addView(resolverView,0,new FrameLayout.LayoutParams(-1,-1));resolverView.setAlpha(0f);
   try{streams=new StreamResolver(this,resolverView);}catch(Exception e){status.setText("视频解析组件加载失败，请重新安装手机伴侣");}
-  independent=getSharedPreferences("desk",0).getBoolean("independent",true);
   acceptIntent(getIntent());
   render();
   handler.postDelayed(tick,1200);
@@ -341,14 +348,30 @@ public class MainActivity extends Activity {
    body.put("enabled",true).put("monitor_device","pc").put("record_target",MODES[mode]).put("quality","origin");
   }catch(Exception ignored){}
   worker.execute(()->{
-   JSONObject item=null;boolean resolved=true;
+   JSONObject item=null;boolean resolved=true;String offlineNote=null;
    try{item=Bridge.call(this,"/v1/anchors",body);}
    catch(Bridge.Rejected reject){final String reason=reject.getMessage();runOnUiThread(()->status.setText(reason));return;}
    catch(Exception offline){
     resolved=false;
-    try{body.put("id","local_"+UUID.randomUUID().toString().replace("-","").substring(0,12));item=body;}catch(Exception ignored){}
+    try{
+     body.put("id","local_"+UUID.randomUUID().toString().replace("-","").substring(0,12));
+     if(byId){
+      try{
+       JSONObject hit=DouyinLookup.resolve(url);
+       body.put("url",hit.optString("url"));
+       if(body.optString("name").trim().isEmpty())body.put("name",hit.optString("name"));
+       body.put("douyin_id",url);
+       if(mode==1)body.put("monitor_device","phone").put("record_target","phone");
+       offlineNote="已在本机解析抖音号并添加；不连接电脑也会自动录播";
+      }catch(Exception lookup){
+       final String reason="本机解析抖音号失败："+lookup.getMessage();
+       runOnUiThread(()->status.setText(reason));return;
+      }
+     }else offlineNote="已保存到手机；不连接电脑也会自动录播";
+     item=body;
+    }catch(Exception ignored){}
    }
-   final JSONObject result=item;final boolean online=resolved;if(result==null)return;
+   final JSONObject result=item;final boolean online=resolved;final String savedNote=offlineNote;if(result==null)return;
    runOnUiThread(()->{
     try{
      boolean replaced=false;
@@ -365,7 +388,7 @@ public class MainActivity extends Activity {
      getSharedPreferences("desk",0).edit().putString("anchors",anchors.toString()).apply();
     }catch(Exception ignored){}
     lastSignature="";render();
-    if(!online&&byId)status.setText("抖音号已保存；连接电脑后会自动解析并开始后台自动录播");
+    if(!online)status.setText(savedNote!=null?savedNote:"已保存到手机");
     else status.setText("phone".equals(MODES[mode])?"已添加，开播后会由这台手机自动录制":"已添加，开播后会自动录制");
    });
   });
@@ -499,6 +522,22 @@ public class MainActivity extends Activity {
    }).show();
  }
 
+ /** Toggle phone-only auto monitoring; works whether or not the desktop is connected. */
+ void setIndependent(boolean enabled){
+  independent=enabled;
+  getSharedPreferences("desk",0).edit().putBoolean("independent",enabled).apply();
+  syncingSwitch=true;
+  if(standaloneSwitch!=null)standaloneSwitch.setChecked(enabled);
+  syncingSwitch=false;
+  nextScan=0;scanAt.clear();lastSignature="";
+  try{StreamService.sync(this);}catch(Exception ignored){}
+  if(enabled){
+   status.setText("手机单机自动录播已开启：不连接电脑也会自动检测，开播自动录到手机");
+   if(visible)scan();
+  }else status.setText("已关闭手机单机自动录播，改由电脑检测开播");
+  render();
+ }
+
  /** Turn all-day auto recording on or off straight from the phone. */
  void setAuto(JSONObject a,boolean enabled){
   final String id=a.optString("id");
@@ -519,7 +558,7 @@ public class MainActivity extends Activity {
    runOnUiThread(()->{
     try{a.put("enabled",enabled);getSharedPreferences("desk",0).edit().putString("anchors",anchors.toString()).apply();}catch(Exception ignored){}
     lastSignature="";render();
-    status.setText(reason!=null?"电脑未连接，改动只存在手机里":(enabled?"已开启：全天检测，开播自动录到电脑":"已关闭自动录播"));
+    status.setText(reason!=null?"电脑未连接，改动只存在手机里":(enabled?"已开启：手机自动检测，开播自动录到手机":"已关闭自动录播"));
    });
   });
  }
@@ -572,7 +611,8 @@ public class MainActivity extends Activity {
 
  void tutorialDialog(){
   new AlertDialog.Builder(this).setTitle("手机开启录播教学")
-   .setMessage("一、电脑端打开“采集与发现 → 直播采集”，添加主播，把录制方式设为“手机录制”。\n\n"
+   .setMessage("单独用手机（不需要连接电脑）：打开本软件，确认顶部“手机单机自动录播”已勾选，点“添加主播”填抖音号即可；手机自己解析主播并自动检测，开播后自动录到手机相册 Movies/VideoDesk。\n\n"
+    +"一、电脑端打开“采集与发现 → 直播采集”，添加主播，把录制方式设为“手机录制”。\n\n"
     +"二、手机用数据线连接电脑；打开“开发者选项”和“USB 调试”，首次连接时在手机上允许 USB 调试授权。\n\n"
     +"三、电脑端打开“直播采集 → 手机采集 → 安装 / 更新手机伴侣”，点“向手机发送安装请求”，在手机上允许安装。\n\n"
     +"四、打开手机伴侣，允许通知、悬浮窗、后台运行和电池不优化；默认已开启“手机后台自动录播”，切到后台或锁屏也会自动检测开播并录到手机。\n\n"
@@ -585,7 +625,7 @@ public class MainActivity extends Activity {
   boolean deleteAfter=getSharedPreferences("desk",0).getBoolean("delete_uploaded",false);
   String[] items={
    "与电脑重新连接 / 同步主播",
-   (independent?"关闭":"开启")+"手机后台自动录播（不依赖电脑）",
+   (independent?"关闭":"开启")+"手机单机自动录播（不连电脑也会自动录）",
    (deleteAfter?"关闭":"开启")+"上传校验后删除手机原文件",
    RecordingService.recording?"停止并保存手机屏幕录制":"备用：录制手机屏幕（系统授权）",
    "手机录制的画质与帧率",
@@ -593,13 +633,8 @@ public class MainActivity extends Activity {
   };
   new AlertDialog.Builder(this).setTitle("设置").setItems(items,(d,which)->{
    if(which==0)sync();
-   else if(which==1){
-    independent=!independent;
-    getSharedPreferences("desk",0).edit().putBoolean("independent",independent).apply();
-    nextScan=0;scanAt.clear();
-    if(independent){status.setText("手机后台自动录播已开启：切到后台或锁屏也会检测，开播自动录到手机");scan();}
-    else status.setText("已关闭手机后台自动录播，改由电脑检测开播");
-   }else if(which==2){
+   else if(which==1)setIndependent(!independent);
+   else if(which==2){
     if(deleteAfter){
      getSharedPreferences("desk",0).edit().putBoolean("delete_uploaded",false).apply();
      status.setText("已关闭自动删除；今后回放上传后手机原片会保留");
@@ -801,14 +836,14 @@ public class MainActivity extends Activity {
    try{
     JSONObject config=Bridge.call(this,"/v1/config",null);
     runOnUiThread(()->{
-     connection.setText(independent?"● 电脑已连接 · 手机后台自动录播中，电脑不重复检测":"● 电脑已连接 · 自动录播在电脑执行");linked=true;
+     connection.setText(independent?"● 电脑已连接 · 手机单机自动录播中（开播自动录到手机）":"● 电脑已连接 · 自动录播在电脑执行");linked=true;
      connection.setTextColor(Color.rgb(20,107,99));
      // Clear whatever the phone-side sweep left behind: once the desktop is back
      // in charge, a stale "未取得视频流" line only confuses.
      if(independent&&StreamService.captures.isEmpty()){
       String shown=status.getText().toString();
       if(shown.contains("未取得可录制的视频流")||shown.startsWith("读取 ")||shown.startsWith("主播："))
-       status.setText("手机后台自动录播中：开播后会自动录到手机");
+       status.setText("手机单机自动录播中：开播后会自动录到手机");
      }
      acceptConfig(config);
      JSONArray commands=config.optJSONArray("commands");
@@ -821,7 +856,7 @@ public class MainActivity extends Activity {
     });
    }catch(Exception e){
     runOnUiThread(()->{
-     linked=false;connection.setText(independent?"● 手机后台自动录播中 · 不依赖电脑":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
+     linked=false;connection.setText(independent?"● 手机单机自动录播中 · 不用连接电脑，开播自动录到手机":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
      connection.setTextColor(Color.rgb(150,96,20));
     });
    }finally{polling=false;}
@@ -865,16 +900,16 @@ public class MainActivity extends Activity {
    if(!a.optString("url").startsWith("http"))continue;
    if(StreamService.captures.containsKey(id))continue;
    Long at=scanAt.get(id);
-   if(at!=null&&now-at<180000)continue;
+   if(at!=null&&now-at<90000)continue;
    scanCursor=(i+1)%count;
    scanAt.put(id,now);
-   nextScan=now+25000;
-   android.util.Log.i("VideoDeskScan","检查 "+a.optString("name",id));
+   nextScan=now+12000;
+   Detector.log("界面检查 "+a.optString("name",id));
    if(!linked)status.setText("手机正在自行检测开播："+a.optString("name","主播"));
    streams.add(a);
    return;
   }
-  nextScan=now+30000;
+  nextScan=now+15000;
  }
 
  final Runnable tick=new Runnable(){public void run(){
@@ -939,8 +974,8 @@ public class MainActivity extends Activity {
  }
 
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);acceptIntent(i);}
- @Override public void onResume(){super.onResume();visible=true;nextPoll=0;}
- @Override public void onPause(){super.onPause();visible=false;}
+ @Override public void onResume(){super.onResume();visible=true;nextPoll=0;nextScan=0;if(independent)try{StreamService.sync(this);}catch(Exception ignored){}}
+ @Override public void onPause(){super.onPause();visible=false;if(independent)try{StreamService.sync(this);}catch(Exception ignored){}}
  @Override public void onDestroy(){
   handler.removeCallbacksAndMessages(null);current=null;
   AudioPlayer.stop();

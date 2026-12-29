@@ -28,7 +28,7 @@ final class Detector {
     /** 单个主播最多看这么久；页面一直不回话也要让位给下一位。 */
     private static final long PER_ANCHOR_MS = 30000L;
     /** 同一位主播两次检查之间至少隔这么久，避免刚失败就反复请求。 */
-    private static final long REVISIT_MS = 180000L;
+    private static final long REVISIT_MS = 90000L;
 
     private final Context ctx;
     private final WebView view;
@@ -170,10 +170,12 @@ final class Detector {
                 JSONObject result = new JSONObject((String) parsed);
                 String stream = result.optString("stream_url");
                 if ("offline".equals(result.optString("state"))) {
+                    StreamService.markDetectOk();
                     end(label(anchor) + "：这位主播当前未开播");
                     return;
                 }
                 if (!stream.isEmpty()) {
+                    StreamService.markDetectOk();
                     String cookie = CookieManager.getInstance().getCookie(view.getUrl());
                     log("开播，开始录制 " + label(anchor));
                     StreamService.record(ctx, anchor, stream, cookie, view.getSettings().getUserAgentString());

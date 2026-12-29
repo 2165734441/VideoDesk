@@ -346,12 +346,18 @@ class Manager:
                         self.a.EVENTS[self.active[key]].set()
                     continue
                 if allowed and time.monotonic() >= self.next_check.get(key, 0):
-                    # 手机已经在录这一路时才让出；手机只是“监控中”但检测失败时，
-                    # 电脑继续检查并接管，避免两边都以为对方在录而漏录。
+                    # 手机已经在录这一路时让出；手机后台检测健康（最近确实得到过
+                    # 开播/未开播结果）时也不重复检查。手机检测长期失败时电脑接手，
+                    # 不能两边都以为对方在录而漏录。
                     on_phone = self.phone_capture(key)
                     if on_phone:
                         self.runtime[key] = {'state': 'recording', 'device': 'phone', 'automatic': True,
                                              'message': '手机正在录制'}
+                        continue
+                    if self.phone_monitoring_healthy():
+                        if self.runtime.get(key, {}).get('device') != 'phone' or self.runtime.get(key, {}).get('state') not in ('recording', 'phone-wait'):
+                            self.runtime[key] = {'state': 'idle', 'device': 'phone', 'automatic': True,
+                                                 'message': '手机后台自动录播中'}
                         continue
                     # One check at a time: the browser worker is shared, so
                     # queueing five anchors just moves the timeout around and
@@ -444,6 +450,24 @@ class Manager:
         for item in state.get('active') or []:
             if isinstance(item, dict) and item.get('anchor_id') == key: return item
         return None
+
+    def phone_monitoring_healthy(self):
+        """True while the companion reports auto monitoring and a recent successful check.
+
+        A phone that says "monitoring" but cannot resolve any stream (old junk
+        anchors, network/captcha failure) must not silence the desktop forever.
+        """
+        phone = getattr(self.a, 'MOBILE', None)
+        if phone is None: return False
+        try:
+            if time.time() - float(phone.last_seen or 0) >= 25: return False
+            with phone.lock: state = dict(getattr(phone, 'phone_status', {}) or {})
+            if not state.get('monitoring'): return False
+            ok_at = state.get('detect_ok_at')
+            try: ok_at = float(ok_at or 0)
+            except (TypeError, ValueError): return False
+            return ok_at > 0 and time.time() - ok_at <= 300
+        except Exception: return False
 
     def phone_monitoring(self):
         """True when the companion says it is running its own auto monitor."""
@@ -569,7 +593,7 @@ class Manager:
                 # Phone first only when the user chose phone recording and the
                 # companion is actually answering; otherwise the desktop records
                 # immediately so a live start is never lost to a dead phone.
-                phone_preferred = anchor.get('record_target') == 'phone' or self.phone_monitoring()
+                phone_preferred = anchor.get('record_target') == 'phone' or self.phone_monitoring_healthy()
                 if phone_preferred and phone_tries < 2 and self.notify_phone(key, 'record', info):
                     self.runtime[key] = {'state': 'phone-wait', 'room_id': canonical, 'automatic': automatic, 'message': '已通知手机录制，等待手机确认'}
                     a.change(jid, message='已通知手机录制，等待手机确认')

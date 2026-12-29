@@ -12,6 +12,9 @@ import java.util.concurrent.*;
 public class StreamService extends Service {
  static final ConcurrentHashMap<String,Capture> captures=new ConcurrentHashMap<>();
  static final Set<String> rawIds=ConcurrentHashMap.newKeySet();static volatile int limit=8;static volatile String lastCaptureMessage="",resolverMessage="";
+ /** Last time the phone got a definite live/offline answer (epoch seconds); used by the desktop fallback. */
+ static volatile double detectOkAt=0;
+ static void markDetectOk(){detectOkAt=System.currentTimeMillis()/1000.0;}
  static volatile String transferMessage="接线并连接手机伴侣后自动传到电脑";
  static StreamService instance;final ScheduledExecutorService bridge=Executors.newSingleThreadScheduledExecutor();
  // 检测专用线程，和 bridge 分开：bridge 要等电脑回话，被拖住时不能连带检测一起停。

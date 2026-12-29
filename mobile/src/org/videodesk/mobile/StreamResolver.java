@@ -26,7 +26,7 @@ final class StreamResolver {
   // Keep the clock running even when a page never calls back; otherwise one
   // stuck load would freeze every later check for the whole session.
   owner.handler.postDelayed(()->poll(gen),2000);
-  JSONObject anchor=current;String expected=anchor.optString("url");String quality=owner.getSharedPreferences("desk",0).getString("record_quality","standard");view.evaluateJavascript(script.replace("__EXPECTED__",JSONObject.quote(expected)).replace("__QUALITY__",JSONObject.quote(quality)),raw->{if(gen!=generation||current!=anchor)return;try{Object parsed=new JSONTokener(raw).nextValue();if(parsed instanceof String){JSONObject r=new JSONObject((String)parsed);String url=r.optString("stream_url");if("offline".equals(r.optString("state"))){fail("这位主播当前未开播");return;}
+  JSONObject anchor=current;String expected=anchor.optString("url");String quality=owner.getSharedPreferences("desk",0).getString("record_quality","standard");view.evaluateJavascript(script.replace("__EXPECTED__",JSONObject.quote(expected)).replace("__QUALITY__",JSONObject.quote(quality)),raw->{if(gen!=generation||current!=anchor)return;try{Object parsed=new JSONTokener(raw).nextValue();if(parsed instanceof String){JSONObject r=new JSONObject((String)parsed);String url=r.optString("stream_url");if("offline".equals(r.optString("state"))){StreamService.markDetectOk();fail("这位主播当前未开播");return;}
      String cookie=CookieManager.getInstance().getCookie(view.getUrl());
      if(anchor.optBoolean("_listen")){
       String hls=r.optString("hls_url");String play=hls.isEmpty()?url:hls;
@@ -34,6 +34,7 @@ final class StreamResolver {
       owner.startListening(anchor,play,cookie,view.getSettings().getUserAgentString(),!hls.isEmpty(),url);StreamService.resolverMessage="";current=null;next();return;
      }
      if(!url.isEmpty()){
+     StreamService.markDetectOk();
      StreamService.record(owner,anchor,url,cookie,view.getSettings().getUserAgentString());StreamService.resolverMessage="";owner.status.setText("已开始手机录制："+anchor.optString("name")+"；可继续选择其他主播");current=null;next();return;}
     String room=r.optString("room_url");if(!room.isEmpty()&&!room.equals(view.getUrl())){view.getSettings().setUserAgentString(mobileAgent);view.loadUrl(room);}
    }}catch(Exception ignored){}});}

@@ -66,6 +66,9 @@
    if(!v||typeof v!=='object'||answer||seen.has(v))return;seen.add(v);
    if(sec&&String(v.sec_uid||v.secUid||'')===sec){
      if(status(v.live_status)!==null)profile={state:status(v.live_status)>0?'online':'offline',name:v.nickname||''};
+     // 抖音新版主页在流式数据里把字段改成驼峰（roomId/roomData/secUid），
+     // 不再带 live_status；roomId=0 就是明确的未开播。
+     if(!profile){const cam=status(v.roomId!==undefined?v.roomId:v.roomIdStr);if(cam===0&&v.roomData&&typeof v.roomData==='object')profile={state:'offline',name:v.nickname||''};}
      let rd=v.room_data||v.roomData;
      try{if(typeof rd==='string')rd=JSON.parse(rd);}catch(e){rd=null;}
      if(rd&&typeof rd==='object'){

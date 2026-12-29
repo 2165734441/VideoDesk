@@ -270,7 +270,7 @@ class Companion:
                         if self.command=='POST' and self.path=='/v1/events':self.send(200,owner.event(value));return
                         if self.command=='POST' and self.path=='/v1/status':
                             with owner.lock:
-                                owner.phone_status={k:value.get(k) for k in ('monitoring','recording','message','active','capabilities','transfers')}
+                                owner.phone_status={k:value.get(k) for k in ('monitoring','recording','message','active','capabilities','transfers','detect_ok_at')}
                                 ack=value.get('ack')
                                 if ack:owner.commands=[c for c in owner.commands if c['id']!=ack]
                             self.send(200,{'ok':True});return

@@ -201,6 +201,25 @@ class PhoneAutoMonitorTests(unittest.TestCase):
             self.assertEqual(m.runtime['a']['device'], 'phone')
             self.assertEqual(m.runtime['a']['message'], '手机正在录制')
 
+    def test_desktop_yields_when_phone_monitoring_has_recent_success(self):
+        now = time.time()
+        anchor = {'id': 'a', 'name': 'A', 'url': 'https://www.douyin.com/user/MS4wLjABAAAA_abcdefghijk',
+                  'enabled': True, 'windows': [], 'record_target': 'phone', 'monitor_device': 'phone'}
+        phone = SimpleNamespace(last_seen=now, lock=threading.RLock(),
+                                phone_status={'monitoring': True, 'active': [], 'detect_ok_at': now - 5}, events=[])
+        with tempfile.TemporaryDirectory() as tmp:
+            a, m = make_manager(Path(tmp), {'a': anchor})
+            a.MOBILE = phone
+            m.start = Mock()
+            m.tick()
+            m.start.assert_not_called()
+            self.assertEqual(m.runtime['a']['message'], '手机后台自动录播中')
+            # A recent success from 10 minutes ago does not keep the desktop out.
+            m.next_check['a'] = 0
+            phone.phone_status['detect_ok_at'] = now - 600
+            m.tick()
+            m.start.assert_called_once()
+
     def test_mobile_bridge_delete_route_calls_manager(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
