@@ -44,8 +44,8 @@ public class StreamService extends Service {
  };
  /** 创建（首次）并驱动后台检测；主线程 Handler 和检测线程两条通道都会调它。 */
  void detectorStep(){
-  if(desktopLinked)return;                                  // 电脑在线时手机不重复检测
   MainActivity live=MainActivity.current;
+  if(!autoMonitoring(this))return;                         // 用户关闭了手机后台自动录播
   if(live!=null&&live.visible&&!live.isFinishing())return;   // 界面在前台，交给界面扫
   if(detector==null){
    try{detector=new Detector(this);Detector.log("后台检测器已接管 可见="+(live!=null&&live.visible));}
@@ -83,6 +83,7 @@ public class StreamService extends Service {
  static JSONArray active(){JSONArray a=new JSONArray();for(Capture c:captures.values())try{a.put(new JSONObject().put("anchor_id",c.anchor.optString("id")).put("name",c.anchor.optString("name")).put("bytes",c.bytes).put("seconds",(System.currentTimeMillis()-c.started)/1000).put("message",c.message));}catch(Exception ignored){}return a;}
  static String summary(){StringBuilder b=new StringBuilder("手机正在录制 "+captures.size()+" / "+limit+" 位主播");if(captures.isEmpty()&&!lastCaptureMessage.isEmpty())b.append("\n").append(lastCaptureMessage);if(!resolverMessage.isEmpty())b.append("\n").append(resolverMessage);for(Capture c:captures.values())b.append("\n").append(c.anchor.optString("name","主播")).append(" · ").append(c.bytes/1024/1024).append(" MB · ").append(c.message);return b.toString();}
  static void stop(String id){Capture c=captures.get(id);if(c!=null)c.stop();}
+ static boolean autoMonitoring(Context c){return c!=null&&c.getSharedPreferences("desk",0).getBoolean("independent",true);}
  static void stopAll(){for(Capture c:captures.values())c.stop();}
  static void record(Context c,JSONObject anchor,String url,String cookie,String agent){c.startForegroundService(new Intent(c,StreamService.class).setAction("RECORD").putExtra("anchor",anchor.toString()).putExtra("url",url).putExtra("cookie",cookie).putExtra("agent",agent));}
  /** 闹钟叫醒：把服务重新拉成前台，并立刻补一轮检测。 */
@@ -94,14 +95,14 @@ public class StreamService extends Service {
    JSONArray commands=conf.optJSONArray("commands");MainActivity activity=MainActivity.current;
    if(activity!=null){MainActivity open=activity;open.runOnUiThread(()->open.acceptConfig(conf));}
    if(commands!=null)for(int i=0;i<commands.length();i++){JSONObject cmd=commands.getJSONObject(i);String id=cmd.optString("anchor_id");String type=cmd.optString("type");
-    if("stop".equals(type)){stop(id);if(activity!=null){MainActivity open=activity;open.runOnUiThread(()->open.cancelStream(id));}Bridge.status(c,summary(),false,cmd.optString("id"));}
+    if("stop".equals(type)){stop(id);if(activity!=null){MainActivity open=activity;open.runOnUiThread(()->open.cancelStream(id));}Bridge.status(c,summary(),autoMonitoring(c),cmd.optString("id"));}
     else{String url=cmd.optString("url");
      // The desktop resolved this stream: record it even when the phone app is
      // closed, so a live start is never lost to a backgrounded Activity.
-     if(!url.isEmpty()&&!captures.containsKey(id)){JSONObject anchor=new JSONObject().put("id",id).put("name",nameFor(conf,id));record(c,anchor,url,cmd.optString("cookie"),cmd.optString("agent"));Bridge.status(c,summary(),false,cmd.optString("id"));}
+     if(!url.isEmpty()&&!captures.containsKey(id)){JSONObject anchor=new JSONObject().put("id",id).put("name",nameFor(conf,id));record(c,anchor,url,cmd.optString("cookie"),cmd.optString("agent"));Bridge.status(c,summary(),autoMonitoring(c),cmd.optString("id"));}
      else if(url.isEmpty()&&activity!=null){MainActivity open=activity;open.runOnUiThread(()->open.handleCommand(cmd));}
     }}
-   Bridge.status(c,summary(),false,null);transferMessage=VideoLibrary.transfer(c);
+   Bridge.status(c,summary(),autoMonitoring(c),null);transferMessage=VideoLibrary.transfer(c);
   }catch(Exception e){transferMessage=e instanceof Bridge.Rejected?"回放传输："+e.getMessage():"等待 USB 连接，回放保留在手机；重连后自动续传";}
  }
  @Override public void onCreate(){super.onCreate();instance=this;Detector.attach(this);NotificationManager n=getSystemService(NotificationManager.class);n.createNotificationChannel(new NotificationChannel("streams","多主播录制与 USB 回放传输",NotificationManager.IMPORTANCE_LOW));keepAwake(this);
@@ -176,6 +177,6 @@ public class StreamService extends Service {
     if(raw.isFile()&&raw.length()>1024){long saved=raw.length();message="正在保存 MP4 回放";try{VideoLibrary.finish(StreamService.this,raw,meta);message="片段已保存";Detector.log(anchor.optString("name","主播")+"：本段已保存 "+(saved/1048576)+" MB");}catch(Exception e){message="保存失败："+e.getMessage()+"；原始片段保留待恢复";Detector.log(anchor.optString("name","主播")+"："+message);cancelled=true;}}
     else{raw.delete();metadata.delete();}
     rawIds.remove(rid);if(failures>0&&!cancelled){if(failures>=5){message="连接失败 5 次，已停止；请返回伴侣重新读取直播间";break;}for(int t=0;t<50&&!cancelled;t++)Thread.sleep(100);}
-   }}catch(Exception e){message="录制停止："+e.getMessage();}finally{if(wake.isHeld())wake.release();captures.remove(anchor.optString("id"),this);lastCaptureMessage=anchor.optString("name","主播")+"："+message;Detector.log("录制结束 "+lastCaptureMessage+" 已录 "+(bytes/1048576)+" MB");transferMessage=message;MainActivity activity=MainActivity.current;if(activity!=null)activity.runOnUiThread(()->{if(MainActivity.current==activity)activity.status.setText(lastCaptureMessage);});update();Bridge.status(StreamService.this,message,false,null);}}
+   }}catch(Exception e){message="录制停止："+e.getMessage();}finally{if(wake.isHeld())wake.release();captures.remove(anchor.optString("id"),this);lastCaptureMessage=anchor.optString("name","主播")+"："+message;Detector.log("录制结束 "+lastCaptureMessage+" 已录 "+(bytes/1048576)+" MB");transferMessage=message;MainActivity activity=MainActivity.current;if(activity!=null)activity.runOnUiThread(()->{if(MainActivity.current==activity)activity.status.setText(lastCaptureMessage);});update();Bridge.status(StreamService.this,message,autoMonitoring(StreamService.this),null);}}
  }
 }

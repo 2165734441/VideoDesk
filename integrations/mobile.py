@@ -276,10 +276,13 @@ class Companion:
                             self.send(200,{'ok':True});return
                         if self.command=='POST' and self.path=='/v1/anchors':
                             req=live.Anchor(**value);self.send(200,owner.a.LIVE.put(req));return
-                        # The phone is a remote control too: it can start or stop
-                        # a desktop recording without walking back to the PC.
                         if self.command=='POST' and self.path.startswith('/v1/anchors/'):
                             parts=[p for p in self.path.split('/') if p]
+                            # 手机删除某位主播在电脑端（含手机回传导入）的全部录播回放。
+                            if len(parts)==5 and parts[:2]==['v1','anchors'] and parts[3:]==['recordings','delete']:
+                                self.send(200,owner.a.LIVE.delete_recordings(parts[2]));return
+                            # The phone is a remote control too: it can start or stop
+                            # a desktop recording without walking back to the PC.
                             if len(parts)==4 and parts[3] in ('start','stop'):
                                 self.send(200,getattr(owner.a.LIVE,parts[3])(parts[2]));return
                             self.send(404,{'error':'接口不存在'});return

@@ -2,24 +2,100 @@
 import json
 import re
 import time
-from urllib.parse import urlparse, unquote, parse_qs
+import urllib.error
+import urllib.request
+from urllib.parse import urlparse, unquote, parse_qs, quote, urlencode
 from . import following
 from .video_sources import douyin_video_id
 
 
-SUPPORTED_SOURCES = ('user', 'live', 'reflow', 'video', 'shop', 'short')
+SUPPORTED_SOURCES = ('user', 'live', 'reflow', 'video', 'shop', 'short', 'id')
+# 抖音号只接受字母、数字、下划线；纯数字同时也能匹配到主播的 short_id。
+DOUYIN_ID_RE = re.compile(r'[A-Za-z0-9_]{2,64}')
+DOUYIN_SEARCH_PREFIX = 'https://www.douyin.com/search/'
+
+
+def douyin_search_url(identifier):
+    identifier = str(identifier or '').strip()
+    if not DOUYIN_ID_RE.fullmatch(identifier):
+        raise ValueError('抖音号只支持字母、数字和下划线（2-64 位）')
+    return DOUYIN_SEARCH_PREFIX + quote(identifier, safe='') + '?type=user'
+
+
+def douyin_id_from_url(url):
+    """Return the Douyin ID encoded in a canonical search URL, else ''."""
+    try:
+        p = urlparse(str(url or ''))
+    except ValueError:
+        return ''
+    if (p.hostname or '').lower() not in ('www.douyin.com', 'douyin.com', 'm.douyin.com'):
+        return ''
+    if not p.path.startswith('/search/') or parse_qs(p.query).get('type') != ['user']:
+        return ''
+    value = unquote(p.path[len('/search/'):].strip('/'))
+    return value if DOUYIN_ID_RE.fullmatch(value) else ''
+
+
+def resolve_douyin_id(identifier, timeout=12):
+    """Resolve a 抖音号 (unique_id / short_id) to a public profile URL.
+
+    Douyin's legacy public user-info endpoint still answers by unique_id or
+    short_id without login.  It keeps the common "enter 抖音号 and record"
+    flow working in a fresh browser profile where Douyin's search page insists
+    on login.
+    """
+    identifier = str(identifier or '').strip()
+    if not DOUYIN_ID_RE.fullmatch(identifier):
+        raise ValueError('抖音号只支持字母、数字和下划线（2-64 位）')
+    url = 'https://www.iesdouyin.com/web/api/v2/user/info/?' + urlencode({'unique_id': identifier})
+    request = urllib.request.Request(url, headers={
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+                      '(KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36',
+        'Accept': 'application/json,text/plain,*/*',
+        'Referer': 'https://www.douyin.com/',
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                raise ValueError('抖音号查询结果过大')
+    except ValueError:
+        raise
+    except (OSError, urllib.error.URLError) as exc:
+        raise ValueError('读取抖音号失败，请检查网络，或改用主播主页链接') from exc
+    try:
+        payload = json.loads(raw.decode('utf-8', 'replace'))
+    except (ValueError, TypeError) as exc:
+        raise ValueError('抖音号查询返回格式异常，请改用主播主页链接') from exc
+    info = payload.get('user_info') if isinstance(payload, dict) else None
+    if not isinstance(info, dict) or payload.get('status_code') not in (0, '0', None):
+        raise ValueError('未找到抖音号「' + identifier + '」，请确认抖音号正确，或改用主播主页链接')
+    names = {str(info.get('unique_id') or '').casefold(), str(info.get('short_id') or '').casefold()}
+    if identifier.casefold() not in names:
+        raise ValueError('未找到抖音号「' + identifier + '」，请确认抖音号正确，或改用主播主页链接')
+    sec = str(info.get('sec_uid') or '')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{8,200}', sec):
+        raise ValueError('抖音号「' + identifier + '」缺少有效的主页标识，请改用主播主页链接')
+    nickname = str(info.get('nickname') or '').strip()[:100] or identifier
+    return {'kind': 'user', 'url': 'https://www.douyin.com/user/' + sec, 'sec_uid': sec,
+            'name': nickname, 'douyin_id': identifier}
 
 
 def normalize(url):
     """Canonicalise a Douyin profile, live, video or store share link.
 
-    A video/store link is a *source* for finding an anchor, not a live room
-    itself. Keeping it canonical here lets the caller save the anchor quickly
-    and resolve the author in the background instead of blocking the phone's
-    short HTTP read timeout.
+    A bare 抖音号 is converted to a canonical user-search URL; resolve_douyin_id
+    later turns it into the actual profile URL.  A video/store link is a
+    *source* for finding an anchor, not a live room itself. Keeping it
+    canonical here lets the caller save the anchor quickly and resolve the
+    author in the background instead of blocking the phone's short HTTP read
+    timeout.
     """
-    match = re.search(r'https?://[^\s<>"，。]+', str(url))
-    if not match: raise ValueError('请粘贴抖音主播主页、直播间、视频或店铺分享链接')
+    text = str(url or '').strip()
+    if DOUYIN_ID_RE.fullmatch(text):
+        return douyin_search_url(text)
+    match = re.search(r'https?://[^\s<>"，。]+', text)
+    if not match: raise ValueError('请填写抖音号，或粘贴抖音主播主页、直播间、视频或店铺分享链接')
     url = match.group(0).rstrip('.,;!）)')
     p = urlparse(url)
     if p.scheme not in ('http', 'https') or p.username or p.password or p.port not in (None, 80, 443):
@@ -39,6 +115,11 @@ def normalize(url):
         if not re.fullmatch(r'/user/[A-Za-z0-9_-]{8,200}/?', p.path):
             raise ValueError('主播主页链接不完整')
         return 'https://www.douyin.com'+p.path.rstrip('/')
+    if host in ('www.douyin.com', 'douyin.com', 'm.douyin.com') and p.path.startswith('/search/'):
+        identifier = unquote(p.path[len('/search/'):].strip('/'))
+        if parse_qs(p.query).get('type') == ['user'] and DOUYIN_ID_RE.fullmatch(identifier):
+            return douyin_search_url(identifier)
+        raise ValueError('抖音号只支持字母、数字和下划线（2-64 位）')
     if host in ('www.douyin.com','douyin.com','m.douyin.com') and re.fullmatch(r'/live/\d{4,30}/?',p.path):
         return 'https://live.douyin.com/'+p.path.strip('/').split('/')[-1]
     if host == 'webcast.amemv.com':
@@ -72,7 +153,9 @@ def normalize(url):
 
 
 def source_kind(url):
-    p = urlparse(normalize(url))
+    normalized = normalize(url)
+    if douyin_id_from_url(normalized): return 'id'
+    p = urlparse(normalized)
     host = (p.hostname or '').lower()
     if host in ('live.douyin.com','webcast.amemv.com'): return 'reflow' if host=='webcast.amemv.com' else 'live'
     if host in ('www.douyin.com','douyin.com','m.douyin.com'):
@@ -244,6 +327,10 @@ def resolve_identity(browser, url, cancelled=lambda: False):
     """
     url = normalize(url)
     kind = source_kind(url)
+    if kind == 'id':
+        if cancelled():
+            raise ValueError('已停止读取抖音号')
+        return resolve_douyin_id(douyin_id_from_url(url))
     if kind == 'user':
         m = re.search(r'/user/([A-Za-z0-9_-]{8,200})', url)
         return {'kind':'user','url':url,'sec_uid':m.group(1) if m else ''}
@@ -343,7 +430,7 @@ def profile_room(payload, sec_uid):
 def resolve(browser, url, quality='origin', cancelled=lambda:False):
     url = normalize(url)
     identity = None
-    if source_kind(url) in ('video', 'shop', 'short'):
+    if source_kind(url) in ('video', 'shop', 'short', 'id'):
         identity = resolve_identity(browser, url, cancelled)
         resolved = normalize(identity.get('url') or '')
         if resolved != url:

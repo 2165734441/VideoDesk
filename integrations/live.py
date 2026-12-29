@@ -34,7 +34,9 @@ class Window(BaseModel):
 class Anchor(BaseModel):
     id: str = ''
     name: str = Field(default='', max_length=100)
-    url: str = Field(max_length=2000)
+    url: str = Field(default='', max_length=2000)
+    # 抖音号（unique_id / short_id）：只填它就能添加主播，服务端会解析成主页链接。
+    douyin_id: str = Field(default='', max_length=64)
     enabled: bool = False
     quality: str = 'origin'
     windows: list[Window] = Field(default_factory=list, max_length=30)
@@ -43,7 +45,20 @@ class Anchor(BaseModel):
 
     @model_validator(mode='after')
     def validate_anchor(self):
+        self.douyin_id = self.douyin_id.strip()
+        self.url = self.url.strip()
+        if self.douyin_id and not live_browser.DOUYIN_ID_RE.fullmatch(self.douyin_id):
+            raise ValueError('抖音号只支持字母、数字和下划线（2-64 位）')
+        if not self.url:
+            if not self.douyin_id:
+                raise ValueError('请填写抖音号，或粘贴主播主页、直播间链接')
+            self.url = live_browser.douyin_search_url(self.douyin_id)
         self.url = live_browser.normalize(self.url)
+        inferred = live_browser.douyin_id_from_url(self.url)
+        if inferred:
+            if self.douyin_id and self.douyin_id.casefold() != inferred.casefold():
+                raise ValueError('抖音号与主播链接不一致')
+            self.douyin_id = inferred
         if self.quality not in ('origin', 'high', 'standard'): raise ValueError('未知直播画质')
         if self.monitor_device not in ('pc','phone') or self.record_target not in ('pc','phone','ask'):raise ValueError('请选择检测设备与录制设备')
         return self
@@ -195,6 +210,16 @@ class Manager:
 
     def put(self, req):
         item = req.model_dump()
+        # 只填了抖音号时，先通过公开接口解析成主播主页；解析失败直接告诉用户，
+        # 避免保存一条永远打不开的“搜索链接”记录。
+        if item.get('douyin_id') and live_browser.douyin_id_from_url(item.get('url', '')):
+            try:
+                identity = live_browser.resolve_douyin_id(item['douyin_id'])
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            item['url'] = live_browser.normalize(identity['url'])
+            if not item['name'].strip():
+                item['name'] = str(identity.get('name') or '').strip()[:100]
         with self.lock:
             room_id=self.known_room(item['url'])
             existing = next((v for v in self.anchors.values() if v['id']!=item['id'] and
@@ -237,6 +262,52 @@ class Manager:
             self.anchors.pop(key, None); self.identities.pop(key, None); self.save()
         return {'ok': True}
 
+    def delete_recordings(self, key):
+        """Delete every live-recording job (desktop + phone imports) for one anchor.
+
+        Active captures are refused so we never unlink files still being written
+        to.  All matching jobs and their own per-job directories are removed.
+        """
+        with self.lock:
+            if key not in self.anchors: raise HTTPException(404, '主播不存在')
+            if key in self.active or key in self.pending:
+                raise HTTPException(409, '该主播正在录播，请先停止再删除录播')
+        with self.a.LOCK:
+            jobs = [(jid, job) for jid, job in list(self.a.JOBS.items())
+                    if job.get('kind') == 'live-recording'
+                    and str((job.get('options') or {}).get('anchor_id') or '') == key]
+            if any(job.get('status') in ('queued', 'running', 'recording', 'waiting') for _, job in jobs):
+                raise HTTPException(409, '该主播有正在进行的录播任务，请先停止再删除')
+            for jid, _job in jobs:
+                self.a.JOBS.pop(jid, None)
+                self.a.EVENTS.pop(jid, None)
+                self.a.SESSION_LOCKS.pop(jid, None)
+            if jobs:
+                try: self.a.persist()
+                except Exception: pass
+        roots = set()
+        for value in (self.settings.get('output'), getattr(self.a, 'SETTINGS', {}).get('output')):
+            if value:
+                try: roots.add(Path(value).resolve())
+                except OSError: pass
+        removed = 0
+        for _jid, job in jobs:
+            try:
+                directory = Path(job.get('directory') or '').resolve()
+                if not str(directory) or directory.parent == directory: continue
+                if directory in roots: continue
+                if directory.is_dir(): shutil.rmtree(directory); removed += 1
+            except OSError:
+                continue
+        with self.lock:
+            self.last_check_job.pop(key, None)
+            if key in self.anchors:
+                self.runtime[key] = {'state': 'idle', 'automatic': bool(self.anchors[key].get('enabled')),
+                                     'message': '已删除该主播全部录播' if jobs else '没有可删除的录播'}
+                self.next_check[key] = 0
+        return {'ok': True, 'deleted': len(jobs), 'removed_dirs': removed,
+                'message': '已删除该主播 %d 场录播' % len(jobs) if jobs else '该主播没有可删除的录播'}
+
     def start_service(self):
         if self.thread and self.thread.is_alive(): return
         self.thread = threading.Thread(target=self.loop, name='live-monitor', daemon=True)
@@ -275,15 +346,22 @@ class Manager:
                         self.a.EVENTS[self.active[key]].set()
                     continue
                 if allowed and time.monotonic() >= self.next_check.get(key, 0):
+                    # 手机开启“后台自动录播”并持续在线上报时，由手机负责自动检测与录制；
+                    # 电脑端不再重复检查同一主播，手机离线后这里会自动接手。
+                    if self.phone_monitoring():
+                        if self.runtime.get(key, {}).get('device') != 'phone' or self.runtime.get(key, {}).get('state') not in ('recording', 'phone-wait'):
+                            self.runtime[key] = {'state': 'idle', 'device': 'phone', 'automatic': True,
+                                                 'message': '手机后台自动录播中'}
+                        continue
                     # A anchor handed to the phone is the phone's job to watch.
                     # Checking it here as well spends the shared browser worker
                     # on the same room twice, and any answer that arrives late
                     # starts a desktop recording the user did not ask for.
                     on_phone = self.phone_capture(key) if item.get('monitor_device') == 'phone' else None
-                    if item.get('monitor_device') == 'phone' and (on_phone or self.phone_monitoring()):
+                    if item.get('monitor_device') == 'phone' and on_phone:
                         # Keep the workbench honest about who is watching this
                         # room instead of leaving a blank state behind.
-                        if on_phone and self.runtime.get(key, {}).get('device') != 'phone':
+                        if self.runtime.get(key, {}).get('device') != 'phone':
                             self.runtime[key] = {'state': 'recording', 'device': 'phone',
                                                  'automatic': True, 'message': '手机正在录制'}
                         continue
@@ -696,6 +774,9 @@ def install(app, a):
 
     @app.delete('/api/live/anchors/{key}')
     def delete(key: str): return manager.remove(key)
+
+    @app.delete('/api/live/anchors/{key}/recordings')
+    def delete_recordings(key: str): return manager.delete_recordings(key)
 
     @app.post('/api/live/anchors/{key}/start')
     def start(key: str): return manager.start(key)

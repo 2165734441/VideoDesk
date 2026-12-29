@@ -12,7 +12,31 @@ import java.util.*;
 final class VideoLibrary {
  static File work(Context c){File d=new File(c.getExternalFilesDir(Environment.DIRECTORY_MOVIES),"pending");d.mkdirs();return d;}
  static synchronized JSONArray all(Context c){try{return new JSONArray(new String(java.nio.file.Files.readAllBytes(new File(c.getFilesDir(),"recordings.json").toPath()),java.nio.charset.StandardCharsets.UTF_8));}catch(Exception e){return new JSONArray();}}
- static synchronized void put(Context c,JSONObject value)throws Exception{JSONArray a=all(c);boolean found=false;for(int i=0;i<a.length();i++)if(value.getString("id").equals(a.getJSONObject(i).optString("id"))){a.put(i,value);found=true;break;}if(!found)a.put(value);File dest=new File(c.getFilesDir(),"recordings.json"),tmp=new File(c.getFilesDir(),"recordings.tmp");try(FileOutputStream f=new FileOutputStream(tmp)){f.write(a.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));f.getFD().sync();}java.nio.file.Files.move(tmp.toPath(),dest.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+ static synchronized void saveAll(Context c,JSONArray a)throws Exception{File dest=new File(c.getFilesDir(),"recordings.json"),tmp=new File(c.getFilesDir(),"recordings.tmp");try(FileOutputStream f=new FileOutputStream(tmp)){f.write(a.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));f.getFD().sync();}java.nio.file.Files.move(tmp.toPath(),dest.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+ static synchronized void put(Context c,JSONObject value)throws Exception{JSONArray a=all(c);boolean found=false;for(int i=0;i<a.length();i++)if(value.getString("id").equals(a.getJSONObject(i).optString("id"))){a.put(i,value);found=true;break;}if(!found)a.put(value);saveAll(c,a);}
+ static synchronized int countAnchor(Context c,String anchorId){JSONArray a=all(c);int n=0;for(int i=0;i<a.length();i++){JSONObject j=a.optJSONObject(i);if(j!=null&&anchorId.equals(j.optString("anchor_id")))n++;}return n;}
+ /** Delete every local replay of one anchor (phone gallery + metadata + interrupted raw files). */
+ static synchronized int deleteAnchor(Context c,String anchorId){
+  JSONArray a=all(c),keep=new JSONArray();int removed=0;
+  for(int i=0;i<a.length();i++){
+   JSONObject j=a.optJSONObject(i);if(j==null)continue;
+   if(!anchorId.equals(j.optString("anchor_id"))){keep.put(j);continue;}
+   String uri=j.optString("uri");
+   if(!uri.isEmpty())try{c.getContentResolver().delete(Uri.parse(uri),null,null);}catch(Exception ignored){}
+   removed++;
+  }
+  try{saveAll(c,keep);}catch(Exception ignored){}
+  if(!StreamService.captures.containsKey(anchorId)){
+   File[] pending=work(c).listFiles((d,n)->n.endsWith(".json"));
+   if(pending!=null)for(File f:pending)try{
+    JSONObject m=new JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()),java.nio.charset.StandardCharsets.UTF_8));
+    if(anchorId.equals(m.optString("anchor_id"))){
+     new File(f.getParentFile(),m.getString("id")+".flv").delete();f.delete();
+    }
+   }catch(Exception ignored){}
+  }
+  return removed;
+ }
  static void skip(InputStream in,long n)throws IOException{while(n>0){long got=in.skip(n);if(got>0){n-=got;continue;}if(in.read()<0)throw new EOFException("文件长度不足");n--;}}
  static String hash(Context c,Uri uri)throws Exception{MessageDigest digest=MessageDigest.getInstance("SHA-256");try(InputStream in=c.getContentResolver().openInputStream(uri)){byte[] b=new byte[262144];int n;while((n=in.read(b))!=-1)digest.update(b,0,n);}StringBuilder out=new StringBuilder();for(byte v:digest.digest())out.append(String.format(Locale.ROOT,"%02x",v&255));return out.toString();}
  static void register(Context c,Uri uri,String name,String anchor,long duration)throws Exception{register(c,uri,name,anchor,duration,0,"screen");}

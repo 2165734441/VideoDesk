@@ -82,9 +82,10 @@ final class Detector {
             return;
         }
         if (now < nextScan) return;
-        // 电脑在线时由电脑负责检测，手机不重复烧电；手机自己检测没打开时也不动。
-        if (StreamService.desktopLinked || !independent()) {
-            log("暂不检测 电脑在线=" + StreamService.desktopLinked + " 手机自检=" + independent());
+        // 电脑在线时也允许手机后台自动检测；桌面端会读取手机上报的
+        // monitoring 标记并让出自动检测，避免两边重复录。
+        if (!independent()) {
+            log("暂不检测 手机后台自动录播=关闭");
             nextScan = now + 60000;
             return;
         }
@@ -100,6 +101,7 @@ final class Detector {
             if (anchor == null) continue;
             String id = anchor.optString("id");
             if (!anchor.optBoolean("enabled", false)) continue;
+            if (!anchor.optString("url").startsWith("http")) continue;
             if (StreamService.captures.containsKey(id)) continue;
             Long at = looked.get(id);
             if (at != null && now - at < REVISIT_MS) continue;
@@ -199,7 +201,7 @@ final class Detector {
     }
 
     private boolean independent() {
-        return ctx.getSharedPreferences("desk", 0).getBoolean("independent", false);
+        return ctx.getSharedPreferences("desk", 0).getBoolean("independent", true);
     }
 
     private boolean uiAlive() {

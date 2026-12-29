@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
   FrameLayout pages=new FrameLayout(this);root.addView(pages,new LinearLayout.LayoutParams(-1,0));
   WebView resolverView=new WebView(this);host.addView(resolverView,0,new FrameLayout.LayoutParams(-1,-1));resolverView.setAlpha(0f);
   try{streams=new StreamResolver(this,resolverView);}catch(Exception e){status.setText("视频解析组件加载失败，请重新安装手机伴侣");}
-  independent=getSharedPreferences("desk",0).getBoolean("independent",false);
+  independent=getSharedPreferences("desk",0).getBoolean("independent",true);
   acceptIntent(getIntent());
   render();
   handler.postDelayed(tick,1200);
@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
    JSONObject a=anchors.optJSONObject(i);
    JSONObject runtime=a.optJSONObject("runtime");
    text.append(a.optString("id")).append('|').append(a.optString("name")).append('|')
+       .append(a.optString("douyin_id")).append('|')
        .append(a.optBoolean("enabled")).append('|').append(runtime==null?"":runtime.optString("message")).append('|');
   }
   for(StreamService.Capture c:StreamService.captures.values())
@@ -141,7 +142,7 @@ public class MainActivity extends Activity {
   String sig=signature();if(sig.equals(lastSignature))return;lastSignature=sig;
   list.removeAllViews();
   if(anchors.length()==0){
-   TextView empty=new TextView(this);empty.setText("还没有主播。点下方“添加主播”，粘贴抖音主页、直播、店铺或视频分享链接即可。");
+   TextView empty=new TextView(this);empty.setText("还没有主播。点下方“添加主播”，填写抖音号，或粘贴抖音主页、直播、店铺、视频分享链接即可。");
    empty.setTextColor(Color.rgb(120,126,130));empty.setPadding(8,24,8,24);list.addView(empty);return;
   }
   int pad=(int)(14*getResources().getDisplayMetrics().density);
@@ -159,7 +160,9 @@ public class MainActivity extends Activity {
    cardParams.setMargins(0,0,0,pad/2);card.setLayoutParams(cardParams);
    LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
    TextView title=new TextView(this);title.setTextSize(15);title.setTextColor(Color.rgb(32,36,38));
-   title.setText(a.optString("name").isEmpty()?"待读取主播昵称":a.optString("name"));
+   String showName=a.optString("name");
+   if(showName.isEmpty()&&!a.optString("douyin_id").isEmpty())showName="抖音号 "+a.optString("douyin_id");
+   title.setText(showName.isEmpty()?"待读取主播昵称":showName);
    title.setMaxLines(1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
    head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
    TextView state=new TextView(this);state.setTextSize(12);state.setPadding(0,pad/6,0,pad/6);
@@ -200,6 +203,10 @@ public class MainActivity extends Activity {
    auto.setOnCheckedChangeListener((v,checked)->{if(checked!=a.optBoolean("enabled",false))setAuto(a,checked);});
    autoRow.addView(auto);
    card.addView(head);card.addView(state);card.addView(buttons);card.addView(autoRow);
+   LinearLayout manageRow=new LinearLayout(this);manageRow.setGravity(Gravity.END);
+   Button clear=new Button(this);clear.setText("删除录播");compact(clear);clear.setTextColor(Color.rgb(180,35,35));
+   clear.setOnClickListener(v->clearAnchorRecordings(a,capture!=null||pcRecording));
+   manageRow.addView(clear);card.addView(manageRow);
    head.setOnClickListener(v->{currentId=id;});
    list.addView(card);
   }
@@ -220,13 +227,13 @@ public class MainActivity extends Activity {
   int pad=(int)(18*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,0);
   EditText url=new EditText(this);url.setSingleLine();
   url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-  url.setHint("主播主页 / 直播 / 店铺 / 视频分享链接");
+  url.setHint("抖音号 / 主播主页 / 直播 / 店铺 / 视频链接");
   if(preset!=null&&!preset.trim().isEmpty())url.setText(preset.trim());
   EditText note=new EditText(this);note.setSingleLine();note.setHint("备注（可空，开播后自动读取昵称）");
   CheckBox phone=new CheckBox(this);phone.setText("用这台手机录制（推荐）");phone.setChecked(true);
   box.addView(url);box.addView(note);box.addView(phone);
   new AlertDialog.Builder(this).setTitle("添加主播")
-   .setMessage("主页、直播间、店铺和已发布视频的分享链接都能加入。电脑负责检测开播，勾选后由这台手机录制并上传到该主播自己的文件夹。")
+   .setMessage("直接填写抖音号（字母、数字、下划线）就能找到主播主页并录播；也可以粘贴主页、直播间、店铺或视频分享链接。勾选后由这台手机录制并上传到该主播自己的文件夹。")
    .setView(box).setNegativeButton("取消",null)
    .setPositiveButton("保存",(d,w)->saveAnchor(url.getText().toString(),note.getText().toString(),phone.isChecked()?1:0)).show();
  }
@@ -327,36 +334,48 @@ public class MainActivity extends Activity {
   String url;
   try{url=normalize(text);}catch(Exception e){status.setText(e.getMessage());return;}
   JSONObject body=new JSONObject();
-  try{body.put("name",note.trim()).put("url",url).put("enabled",true)
-      .put("monitor_device","pc").put("record_target",MODES[mode]).put("quality","origin");}catch(Exception ignored){}
+  boolean byId=!url.startsWith("http");
+  try{
+   body.put("name",note.trim()).put("url",byId?"":url);
+   if(byId)body.put("douyin_id",url);
+   body.put("enabled",true).put("monitor_device","pc").put("record_target",MODES[mode]).put("quality","origin");
+  }catch(Exception ignored){}
   worker.execute(()->{
-   JSONObject item=null;
+   JSONObject item=null;boolean resolved=true;
    try{item=Bridge.call(this,"/v1/anchors",body);}
    catch(Bridge.Rejected reject){final String reason=reject.getMessage();runOnUiThread(()->status.setText(reason));return;}
    catch(Exception offline){
+    resolved=false;
     try{body.put("id","local_"+UUID.randomUUID().toString().replace("-","").substring(0,12));item=body;}catch(Exception ignored){}
    }
-   final JSONObject result=item;if(result==null)return;
+   final JSONObject result=item;final boolean online=resolved;if(result==null)return;
    runOnUiThread(()->{
     try{
      boolean replaced=false;
      for(int i=0;i<anchors.length();i++){
       JSONObject old=anchors.optJSONObject(i);
-      if(old!=null&&url.equals(old.optString("url"))){anchors.put(i,result);replaced=true;break;}
+      if(old==null)continue;
+      boolean sameId=!result.optString("id").isEmpty()&&result.optString("id").equals(old.optString("id"));
+      boolean sameDouyin=byId&&url.equalsIgnoreCase(old.optString("douyin_id"));
+      boolean sameUrl=!byId&&url.equals(old.optString("url"));
+      if(sameId||sameDouyin||sameUrl){anchors.put(i,result);replaced=true;break;}
      }
      if(!replaced)anchors.put(result);
      currentId=result.optString("id");
      getSharedPreferences("desk",0).edit().putString("anchors",anchors.toString()).apply();
     }catch(Exception ignored){}
     lastSignature="";render();
-    status.setText("phone".equals(MODES[mode])?"已添加，电脑检测开播后会通知这台手机录制":"已添加，电脑检测开播后会自动录制");
+    if(!online&&byId)status.setText("抖音号已保存；连接电脑后会自动解析并开始后台自动录播");
+    else status.setText("phone".equals(MODES[mode])?"已添加，开播后会由这台手机自动录制":"已添加，开播后会自动录制");
    });
   });
  }
 
  String normalize(String text)throws Exception{
-  Matcher m=Pattern.compile("https?://[^\\s<>\"，。]+").matcher(text==null?"":text);
-  if(!m.find())throw new Exception("请粘贴抖音主播主页、直播、店铺或视频分享链接");
+  String raw=text==null?"":text.trim();
+  if(raw.matches("[A-Za-z0-9_]{2,64}"))return raw;
+  Matcher m=Pattern.compile("https?://[^\\s<>\"，。]+").matcher(raw);
+  if(!m.find())throw new Exception("请填写抖音号，或粘贴抖音主播主页、直播、店铺或视频分享链接");
   String s=m.group().replaceAll("[.,;!）)]+$","");
   Uri u=Uri.parse(s);String host=(u.getHost()==null?"":u.getHost().toLowerCase()),path=u.getPath()==null?"/":u.getPath();
   if(u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443&&u.getPort()!=80))
@@ -487,6 +506,7 @@ public class MainActivity extends Activity {
   try{
    JSONArray windows=a.optJSONArray("windows");
    body.put("id",id).put("name",a.optString("name")).put("url",a.optString("url"))
+       .put("douyin_id",a.optString("douyin_id",""))
        .put("enabled",enabled).put("quality",a.optString("quality","origin"))
        .put("monitor_device",a.optString("monitor_device","pc"))
        .put("record_target",a.optString("record_target","pc"))
@@ -517,6 +537,35 @@ public class MainActivity extends Activity {
 
  void stopPhone(String id){if(streams!=null)streams.cancel(id);else StreamService.stop(id);}
 
+ /** Delete every recording of this anchor on the phone and on the desktop. */
+ void clearAnchorRecordings(JSONObject a,boolean busy){
+  if(a==null)return;
+  String id=a.optString("id");String rawName=a.optString("name").trim();final String name=rawName.isEmpty()?"该主播":rawName;
+  if(busy){
+   new AlertDialog.Builder(this).setTitle("正在录制").setMessage("「"+name+"」正在录制，请先停止并保存录播，再删除回放。")
+    .setPositiveButton("知道了",null).show();return;
+  }
+  int local=VideoLibrary.countAnchor(this,id);
+  new AlertDialog.Builder(this).setTitle("删除主播录播")
+   .setMessage("将删除「"+name+"」在手机里的 "+local+" 段回放，并删除电脑上该主播的全部录播回放（含已回传的）。\n\n删除后无法恢复；主播和自动录播设置会保留。")
+   .setNegativeButton("取消",null)
+   .setPositiveButton("确认删除",(d,w)->{
+    status.setText("正在删除「"+name+"」的录播…");
+    final String anchorId=id;
+    worker.execute(()->{
+     int removed=VideoLibrary.deleteAnchor(this,anchorId);
+     String result="";boolean failed=false;
+     try{JSONObject r=Bridge.call(this,"/v1/anchors/"+anchorId+"/recordings/delete",new JSONObject());result=r.optString("message","已删除电脑端录播");}
+     catch(Exception e){failed=true;result="电脑端未删除："+e.getMessage();}
+     final int count=removed;final String detail=result;final boolean error=failed;
+     runOnUiThread(()->{
+      lastSignature="";render();
+      status.setText("已删除手机 "+count+" 段回放；"+detail);
+     });
+    });
+   }).show();
+ }
+
  void cancelStream(String id){if(streams!=null)streams.cancel(id);lastSignature="";}
 
  // ---------- settings ----------
@@ -526,8 +575,8 @@ public class MainActivity extends Activity {
    .setMessage("一、电脑端打开“采集与发现 → 直播采集”，添加主播，把录制方式设为“手机录制”。\n\n"
     +"二、手机用数据线连接电脑；打开“开发者选项”和“USB 调试”，首次连接时在手机上允许 USB 调试授权。\n\n"
     +"三、电脑端打开“直播采集 → 手机采集 → 安装 / 更新手机伴侣”，点“向手机发送安装请求”，在手机上允许安装。\n\n"
-    +"四、打开手机伴侣，允许通知、悬浮窗、后台运行和电池不优化；在主播列表点“手机录这一路”，或把该主播设为“由手机录制”。\n\n"
-    +"五、开播后手机会自动录制并回传电脑；保持手机伴侣运行和网络连接，录完可在电脑“直播采集 → 回放”查看。\n\n"
+    +"四、打开手机伴侣，允许通知、悬浮窗、后台运行和电池不优化；默认已开启“手机后台自动录播”，切到后台或锁屏也会自动检测开播并录到手机。\n\n"
+    +"五、开播后手机会自动录制并回传电脑；保持手机伴侣运行和网络连接，录完可在电脑“直播采集 → 回放”查看。不需要某位主播的回放时，点主播卡片下方“删除录播”即可同时清理手机和电脑回放。\n\n"
     +"提示：只有使用“备用：录制手机屏幕”时才需要系统录屏授权，正常直播流录制不需要。")
    .setPositiveButton("知道了",null).show();
  }
@@ -536,7 +585,7 @@ public class MainActivity extends Activity {
   boolean deleteAfter=getSharedPreferences("desk",0).getBoolean("delete_uploaded",false);
   String[] items={
    "与电脑重新连接 / 同步主播",
-   (independent?"关闭":"开启")+"手机自己检测（不用电脑）",
+   (independent?"关闭":"开启")+"手机后台自动录播（不依赖电脑）",
    (deleteAfter?"关闭":"开启")+"上传校验后删除手机原文件",
    RecordingService.recording?"停止并保存手机屏幕录制":"备用：录制手机屏幕（系统授权）",
    "手机录制的画质与帧率",
@@ -548,8 +597,8 @@ public class MainActivity extends Activity {
     independent=!independent;
     getSharedPreferences("desk",0).edit().putBoolean("independent",independent).apply();
     nextScan=0;scanAt.clear();
-    if(independent){status.setText("手机自己检测已开启：逐个检查主播，开播就直接录到手机");scan();}
-    else status.setText("已关闭手机自己检测，改由电脑检测开播");
+    if(independent){status.setText("手机后台自动录播已开启：切到后台或锁屏也会检测，开播自动录到手机");scan();}
+    else status.setText("已关闭手机后台自动录播，改由电脑检测开播");
    }else if(which==2){
     if(deleteAfter){
      getSharedPreferences("desk",0).edit().putBoolean("delete_uploaded",false).apply();
@@ -575,7 +624,7 @@ public class MainActivity extends Activity {
   JSONArray all=VideoLibrary.all(this);
   int pending=0;for(int i=0;i<all.length();i++)if(!all.optJSONObject(i).optBoolean("uploaded"))pending++;
   String text="电脑连接："+(connection.getText().toString().startsWith("●")?"已连接":"未连接")
-   +"\n自动录播：由电脑执行"
+   +"\n自动录播："+(independent?"手机后台自动检测（电脑不重复检测）":"由电脑执行")
    +"\n手机录制："+StreamService.captures.size()+" / "+StreamService.limit+" 路"
    +"\n待传回电脑："+pending+" 段"
    +"\n手机直下：已保存 "+DownloadStore.all(this).length()+" 条"
@@ -672,7 +721,12 @@ public class MainActivity extends Activity {
     for(int i=0;i<local.length();i++){
      JSONObject a=local.optJSONObject(i);if(a==null||!a.optString("id").startsWith("local_"))continue;
      boolean exists=false;
-     for(int k=0;k<items.length();k++)if(a.optString("url").equals(items.optJSONObject(k).optString("url")))exists=true;
+     String localUrl=a.optString("url"),localDouyin=a.optString("douyin_id");
+     for(int k=0;k<items.length();k++){
+      JSONObject serverItem=items.optJSONObject(k);if(serverItem==null)continue;
+      if((!localUrl.isEmpty()&&localUrl.equals(serverItem.optString("url")))||
+         (!localDouyin.isEmpty()&&localDouyin.equalsIgnoreCase(serverItem.optString("douyin_id"))))exists=true;
+     }
      if(exists)continue;
      try{JSONObject body=new JSONObject(a.toString());body.remove("id");merged.put(Bridge.call(this,"/v1/anchors",body));}
      catch(Exception failure){merged.put(a);waiting++;}
@@ -706,11 +760,16 @@ public class MainActivity extends Activity {
    JSONObject local=anchors.optJSONObject(n);
    if(local==null||!local.optString("id").startsWith("local_"))continue;
    boolean exists=false;
-   for(int k=0;k<merged.length();k++)exists|=local.optString("url").equals(merged.optJSONObject(k).optString("url"));
+   String localUrl=local.optString("url"),localDouyin=local.optString("douyin_id");
+   for(int k=0;k<merged.length();k++){
+    JSONObject serverItem=merged.optJSONObject(k);if(serverItem==null)continue;
+    if((!localUrl.isEmpty()&&localUrl.equals(serverItem.optString("url")))||
+       (!localDouyin.isEmpty()&&localDouyin.equalsIgnoreCase(serverItem.optString("douyin_id"))))exists=true;
+   }
    if(!exists)merged.put(local);
   }
   boolean changed=merged.length()!=anchors.length();
-  String[] fields={"id","name","url","enabled","record_target","monitor_device","quality","windows","runtime"};
+  String[] fields={"id","name","url","douyin_id","enabled","record_target","monitor_device","quality","windows","runtime"};
   for(int n=0;!changed&&n<merged.length();n++)
    for(String field:fields)
     if(!String.valueOf(merged.optJSONObject(n).opt(field)).equals(String.valueOf(anchors.optJSONObject(n).opt(field)))){changed=true;break;}
@@ -742,14 +801,14 @@ public class MainActivity extends Activity {
    try{
     JSONObject config=Bridge.call(this,"/v1/config",null);
     runOnUiThread(()->{
-     connection.setText(independent?"● 电脑已连接 · 检测由电脑负责，手机随时接手":"● 电脑已连接 · 自动录播在电脑执行");linked=true;
+     connection.setText(independent?"● 电脑已连接 · 手机后台自动录播中，电脑不重复检测":"● 电脑已连接 · 自动录播在电脑执行");linked=true;
      connection.setTextColor(Color.rgb(20,107,99));
      // Clear whatever the phone-side sweep left behind: once the desktop is back
      // in charge, a stale "未取得视频流" line only confuses.
      if(independent&&StreamService.captures.isEmpty()){
       String shown=status.getText().toString();
       if(shown.contains("未取得可录制的视频流")||shown.startsWith("读取 ")||shown.startsWith("主播："))
-       status.setText("电脑负责检测开播，开播后按主播设置自动录制");
+       status.setText("手机后台自动录播中：开播后会自动录到手机");
      }
      acceptConfig(config);
      JSONArray commands=config.optJSONArray("commands");
@@ -758,11 +817,11 @@ public class MainActivity extends Activity {
       String cid=c.optString("id");if(acceptedCommands.contains(cid))continue;
       acceptedCommands.add(cid);handleCommand(c);
      }
-     Bridge.status(this,StreamService.summary(),true,null);
+     Bridge.status(this,StreamService.summary(),independent,null);
     });
    }catch(Exception e){
     runOnUiThread(()->{
-     linked=false;connection.setText(independent?"● 手机自己检测中 · 不依赖电脑":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
+     linked=false;connection.setText(independent?"● 手机后台自动录播中 · 不依赖电脑":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
      connection.setTextColor(Color.rgb(150,96,20));
     });
    }finally{polling=false;}
@@ -792,9 +851,9 @@ public class MainActivity extends Activity {
   if(streams.started>0&&now-streams.started>90000){
    streams.forceNext();nextScan=now+15000;return;
   }
-  // The desktop is the better detector when it is reachable (no battery cost on
-  // the phone); the phone only takes over once the bridge is gone.
-  if(linked){nextScan=now+60000;return;}
+  // 手机后台自动录播开启后由本机负责检测，即使电脑在线也不重复检测；
+  // 关闭后交给电脑检测，手机只在收到电脑命令时录制。
+  if(!independent){nextScan=now+60000;return;}
   int count=anchors.length();
   if(count==0){nextScan=now+60000;return;}
   for(int step=0;step<count;step++){
@@ -803,6 +862,7 @@ public class MainActivity extends Activity {
    if(a==null)continue;
    String id=a.optString("id");
    if(!a.optBoolean("enabled",false))continue;
+   if(!a.optString("url").startsWith("http"))continue;
    if(StreamService.captures.containsKey(id))continue;
    Long at=scanAt.get(id);
    if(at!=null&&now-at<180000)continue;
@@ -820,7 +880,8 @@ public class MainActivity extends Activity {
  final Runnable tick=new Runnable(){public void run(){
   if(isFinishing())return;
   if(System.currentTimeMillis()>nextPoll){poll();nextPoll=System.currentTimeMillis()+(visible?4000:8000);}
-  if(independent)scan();
+  // 前台由界面扫描；退到后台后由 StreamService 里的 Detector 接手，避免两边同时扫。
+  if(independent&&visible)scan();
   render();
   listenChanged();
   refreshDownloads();
