@@ -66,8 +66,8 @@ class LiveEnding(unittest.TestCase):
         saved = json_ok(self.root / 'replay.json')
         self.assertEqual(len(saved['segments']), 1)
 
-    def test_automatic_check_keeps_retrying_before_giving_up(self):
-        """A short blip must not end a recording that is still going."""
+    def test_manual_pc_check_keeps_retrying_before_giving_up(self):
+        """A short blip must not end a desktop recording that is still going."""
         calls = []
 
         def resolve(*args, **kwargs):
@@ -75,7 +75,7 @@ class LiveEnding(unittest.TestCase):
             if len(calls) > 1: raise ValueError('读取超时')
             return {'online': True, 'room_id': '7700000000000000000', 'url': 'https://x'}
 
-        self.record(True, resolve)
+        self.record(False, resolve)
         # Two failures in a row are below the automatic threshold, so the job
         # keeps recording instead of being closed on the first hiccup.
         self.assertGreaterEqual(len(calls), 2)

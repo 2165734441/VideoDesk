@@ -40,8 +40,8 @@ class Anchor(BaseModel):
     enabled: bool = False
     quality: str = 'origin'
     windows: list[Window] = Field(default_factory=list, max_length=30)
-    monitor_device:str='pc'
-    record_target:str='ask'
+    monitor_device:str='phone'
+    record_target:str='phone'
 
     @model_validator(mode='after')
     def validate_anchor(self):
@@ -129,6 +129,9 @@ class Manager:
         # Rooms the user explicitly stopped: keep auto monitoring alive, but do
         # not immediately re-record the very same live room.
         self.suppressed = {}
+        # Anchors where a manual "电脑录这一路" click must override an automatic
+        # phone-waiting check that is already running.
+        self.manual_pc = set()
         # Last resolved stream per anchor, memory only: lets a manual phone
         # recording reuse a fresh address instead of resolving again on mobile.
         self.last_info = {}
@@ -371,11 +374,28 @@ class Manager:
     def start(self, key, automatic=False, queued_jid=None):
         with self.lock:
             if key not in self.anchors: raise HTTPException(404, '主播不存在')
-            if key in self.active: return {'id': self.active[key]}
+            if key in self.active:
+                if not automatic:
+                    # An automatic check may be waiting for the phone on this
+                    # anchor. A click on "电脑录这一路" must take over that job
+                    # instead of returning the waiting id and recording nothing.
+                    try:
+                        current = self.a.job_by_id(self.active[key])
+                    except Exception:
+                        current = {}
+                    if (current.get('options') or {}).get('automatic'):
+                        self.manual_pc.add(key)
+                        self.suppressed.pop(key, None)
+                        self.runtime[key] = {'state': 'connecting', 'automatic': True,
+                                             'message': '已手动切换到电脑录制'}
+                        self.a.change(self.active[key], message='已手动切换到电脑录制')
+                return {'id': self.active[key]}
             if key in self.pending and not queued_jid: return {'id': self.pending[key], 'queued': True}
             # A manual start is an explicit "record this live now", so it must
             # clear the stop guard instead of silently ending on the same room.
-            if not automatic: self.suppressed.pop(key, None)
+            if not automatic:
+                self.suppressed.pop(key, None)
+                self.manual_pc.discard(key)
             if len(self.active) >= self.settings['concurrency']:
                 self.runtime[key] = {'message': '等待录播名额', 'state': 'queued'}
                 if not automatic:
@@ -411,6 +431,7 @@ class Manager:
     def stop(self, key, disable=False):
         with self.lock:
             if key not in self.anchors: raise HTTPException(404, '主播不存在')
+            self.manual_pc.discard(key)
             if disable: self.anchors[key]['enabled'] = False; self.save()
             room = self.runtime.get(key, {}).get('room_id')
             if room: self.suppressed[key] = room
@@ -590,10 +611,13 @@ class Manager:
                     self.runtime[key] = {'state': 'idle', 'message': '已停止本次录制'}
                     self.next_check[key] = time.monotonic()+90
                     return
-                # Phone first only when the user chose phone recording and the
-                # companion is actually answering; otherwise the desktop records
-                # immediately so a live start is never lost to a dead phone.
-                phone_preferred = anchor.get('record_target') == 'phone' or self.phone_monitoring_healthy()
+                # Automatic monitoring always hands a live room to the phone and
+                # never records on the PC. Only an explicit click ("开始录制" /
+                # "电脑录这一路"), which calls start(automatic=False), may capture
+                # on the PC. A manual click arriving while an automatic check is
+                # already waiting sets manual_pc for this anchor.
+                manual_click = (not automatic) or key in self.manual_pc
+                phone_preferred = automatic and not manual_click
                 if phone_preferred and phone_tries < 2 and self.notify_phone(key, 'record', info):
                     self.runtime[key] = {'state': 'phone-wait', 'room_id': canonical, 'automatic': automatic, 'message': '已通知手机录制，等待手机确认'}
                     a.change(jid, message='已通知手机录制，等待手机确认')
@@ -602,6 +626,7 @@ class Manager:
                     # poll; 25s used to time out just before it answered.
                     deadline = time.time()+40
                     while time.time() < deadline and not event.is_set() and not self.stopping.is_set():
+                        if key in self.manual_pc: break
                         item = self.phone_capture(key)
                         if item:
                             # The phone publishes the room the moment it accepts
@@ -620,14 +645,18 @@ class Manager:
                         a.change(jid, status='running', message='手机正在录制', progress_indeterminate=True,
                                  phone_recording=True)
                         while not event.is_set() and not self.stopping.is_set():
+                            if key in self.manual_pc:
+                                self.notify_phone(key, 'stop')
+                                a.change(jid, message='已手动切换到电脑录制', phone_recording=False)
+                                break
                             if not self.phone_capture(key):
                                 phone_tries += 1
-                                a.change(jid, message='手机录制已停止，电脑接着录', phone_recording=False)
+                                a.change(jid, message='手机录制已停止，等待手机重新连接', phone_recording=False)
                                 break
                             event.wait(10)
                         continue
                     phone_tries += 1
-                    a.change(jid, message='手机未确认录制，改由电脑录制')
+                    a.change(jid, message='手机尚未确认录制，等待手机重试')
                 # The phone can answer just after that window closed. Recording
                 # the same room here as well writes one live twice and doubles
                 # the load on both machines.
@@ -637,11 +666,26 @@ class Manager:
                     a.change(jid, status='running', message='手机正在录制', progress_indeterminate=True,
                              phone_recording=True)
                     while not event.is_set() and not self.stopping.is_set():
+                        if key in self.manual_pc:
+                            self.notify_phone(key, 'stop')
+                            a.change(jid, message='已手动切换到电脑录制', phone_recording=False)
+                            break
                         if not self.phone_capture(key):
                             phone_tries += 1
-                            a.change(jid, message='手机录制已停止，电脑接着录', phone_recording=False)
+                            a.change(jid, message='手机录制已停止，等待手机重新连接', phone_recording=False)
                             break
                         event.wait(10)
+                    continue
+                if automatic and not manual_click:
+                    # Phone did not confirm (offline, background-limited or still
+                    # starting). Keep this job as a waiting detector and retry,
+                    # but never fall back to PC recording on its own.
+                    self.runtime[key] = {'state': 'phone-wait', 'device': 'phone', 'room_id': canonical,
+                                         'automatic': True, 'message': '等待手机录制 · 电脑不会自动录'}
+                    a.change(jid, status='waiting', message='等待手机录制（电脑不会自动录）', phone_recording=False)
+                    phone_tries = 0
+                    for _ in range(12):
+                        if event.wait(1) or self.stopping.is_set() or key in self.manual_pc: break
                     continue
                 number = len(segments)+1
                 target = base/f'part-{number:04d}-{uuid.uuid4().hex[:8]}.mkv'
@@ -659,11 +703,9 @@ class Manager:
                 # the anchor records on the desktop.
                 last_phone_poll = [0.0]
                 def phone_took_over():
-                    if anchor.get('record_target') != 'phone': return False
-                    now = time.time()
-                    if now - last_phone_poll[0] < 5: return False
-                    last_phone_poll[0] = now
-                    if self.phone_capture(key): handed.append(True); return True
+                    # Manual desktop recording is an explicit user choice: never
+                    # hand it back to a phone that starts later. Automatic jobs
+                    # never reach capture_segment at all.
                     return False
                 code, stopped, landed = self.capture_segment(jid, info, target, self.settings['segment_minutes']*60,
                                                              on_first_bytes=first_bytes, stop_when=phone_took_over)
@@ -728,6 +770,7 @@ class Manager:
             captured = bool(segments)
             with self.lock:
                 self.active.pop(key, None)
+                self.manual_pc.discard(key)
                 # Auto monitoring keeps checking quickly; a live start must not
                 # wait five minutes just because the previous check failed.
                 self.next_check[key] = time.monotonic()+(120 if failures >= 5 else 45)

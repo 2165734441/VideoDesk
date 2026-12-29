@@ -136,7 +136,7 @@ class MonitorPolicy(unittest.TestCase):
             self.manager.record('a', self.anchor(), 'job1', automatic=False)
         self.app.drop_job.assert_not_called()
 
-    def test_captured_segment_survives_remux_failure(self):
+    def test_manual_pc_recording_survives_remux_failure(self):
         base = self.offline_job()
 
         def capture(jid, info, target, duration, on_first_bytes=None, stop_when=None):
@@ -148,15 +148,43 @@ class MonitorPolicy(unittest.TestCase):
         self.manager.capture_segment = capture
         info = {'online': True, 'room_id': '7700000000000000000', 'url': 'https://x'}
         with patch.object(live.live_browser, 'resolve', return_value=info):
-            self.manager.record('a', self.anchor(), 'job1', automatic=True)
+            self.manager.record('a', self.anchor(), 'job1', automatic=False)
         # A failed remux (no ffmpeg here) must not throw away the recording.
         self.app.drop_job.assert_not_called()
         self.assertTrue((base / 'replay.json').is_file())
         saved = json.loads((base / 'replay.json').read_text(encoding='utf-8'))
         self.assertEqual(len(saved['segments']), 1)
 
-    def test_desktop_hands_the_room_to_a_phone_that_starts_late(self):
-        """A phone joining mid-segment used to leave two copies of one live."""
+    def test_manual_click_takes_over_a_waiting_automatic_check(self):
+        self.anchor()
+        self.manager.active['a'] = 'auto1'
+        self.app.job_by_id = Mock(return_value={'id': 'auto1', 'options': {'automatic': True},
+                                                'message': '等待手机录制'})
+        result = self.manager.start('a', automatic=False)
+        self.assertEqual(result, {'id': 'auto1'})
+        self.assertIn('a', self.manager.manual_pc)
+        self.assertIn('手动切换到电脑录制', self.manager.runtime['a']['message'])
+
+    def test_new_anchor_defaults_to_phone_recording(self):
+        item = live.Anchor(douyin_id='abc_123')
+        self.assertEqual(item.record_target, 'phone')
+        self.assertEqual(item.monitor_device, 'phone')
+
+    def test_automatic_monitor_never_records_on_pc_when_phone_is_absent(self):
+        """Default automation only detects and waits; never captures on the PC."""
+        base = self.offline_job()
+        self.manager.capture_segment = Mock()
+        info = {'online': True, 'room_id': '7700000000000000000', 'url': 'https://x'}
+        def resolve(*args, **kwargs):
+            self.app.EVENTS['job1'].set()  # live ends after this pass; keep test fast
+            return info
+        with patch.object(live.live_browser, 'resolve', side_effect=resolve):
+            self.manager.record('a', self.anchor(), 'job1', automatic=True)
+        self.manager.capture_segment.assert_not_called()
+        self.app.change.assert_any_call('job1', status='waiting', message='等待手机录制（电脑不会自动录）',
+                                        phone_recording=False)
+
+    def test_manual_pc_recording_does_not_hand_over_to_a_phone(self):
         base = self.offline_job()
         phone = SimpleNamespace(last_seen=time.time(), lock=threading.RLock(),
                                 phone_status={'active': []})
@@ -165,7 +193,8 @@ class MonitorPolicy(unittest.TestCase):
 
         def capture(jid, info, target, duration, on_first_bytes=None, stop_when=None):
             target.write_bytes(b'x' * 5000)
-            if on_first_bytes: on_first_bytes()
+            if on_first_bytes:
+                on_first_bytes()
             phone.phone_status['active'] = [{'anchor_id': 'a', 'bytes': 1024}]
             fired.append(stop_when() if stop_when else None)
             return 0, True, True
@@ -174,11 +203,8 @@ class MonitorPolicy(unittest.TestCase):
         anchor = self.anchor(record_target='phone')
         info = {'online': True, 'room_id': '7700000000000000000', 'url': 'https://x'}
         with patch.object(live.live_browser, 'resolve', return_value=info):
-            self.manager.record('a', anchor, 'job1', automatic=True)
-        self.assertEqual(fired, [True])
-        self.assertEqual(self.manager.runtime['a']['device'], 'phone')
-        self.assertIn('手机', self.manager.runtime['a']['message'])
-        # Whatever landed before the hand-over stays in the job.
+            self.manager.record('a', anchor, 'job1', automatic=False)
+        self.assertEqual(fired, [False])
         self.assertTrue((base / 'replay.json').is_file())
 
 
