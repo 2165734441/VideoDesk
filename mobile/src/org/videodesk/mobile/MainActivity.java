@@ -131,12 +131,19 @@ public class MainActivity extends Activity {
 
  String signature(){
   StringBuilder text=new StringBuilder();
+  // Whether the desktop bridge is connected changes what every card says and
+  // which remote button is valid. It used to be omitted, so losing the
+  // connection left stale "电脑正在录制这一场" cards on screen forever.
+  text.append(linked?'L':'U').append(independent?'I':'D').append('|');
   for(int i=0;i<anchors.length();i++){
    JSONObject a=anchors.optJSONObject(i);
    JSONObject runtime=a.optJSONObject("runtime");
    text.append(a.optString("id")).append('|').append(a.optString("name")).append('|')
        .append(a.optString("douyin_id")).append('|')
-       .append(a.optBoolean("enabled")).append('|').append(runtime==null?"":runtime.optString("message")).append('|');
+       .append(a.optBoolean("enabled")).append('|')
+       .append(runtime==null?"":runtime.optString("state")).append(':')
+       .append(runtime==null?"":runtime.optString("device")).append(':')
+       .append(runtime==null?"":runtime.optString("message")).append('|');
   }
   for(StreamService.Capture c:StreamService.captures.values())
    text.append(c.anchor.optString("id")).append('=').append(c.bytes/1048576).append(',');
@@ -157,7 +164,9 @@ public class MainActivity extends Activity {
   for(int i=0;i<anchors.length();i++){
    JSONObject a=anchors.optJSONObject(i);if(a==null)continue;
    String id=a.optString("id");
-   JSONObject runtime=a.optJSONObject("runtime");
+   // A runtime snapshot persisted while the desktop was connected is history,
+   // not live state. Without the bridge it must never claim the PC is recording.
+   JSONObject runtime=linked?a.optJSONObject("runtime"):null;
    StreamService.Capture capture=StreamService.captures.get(id);
    LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
    card.setPadding(pad,pad/2,pad,pad/2);
@@ -183,13 +192,13 @@ public class MainActivity extends Activity {
     String pc=runtime==null?"":runtime.optString("message");
     String device=runtime==null?"":runtime.optString("device");
     boolean live=linked&&runtime!=null&&"recording".equals(runtime.optString("state"));
-    if(!linked)pc=independent?"手机自己检测中 · 开播后自动录到手机":"电脑未连接 · 打开电脑端后自动继续";
+    if(!linked)pc=independent?"手机单机自动录播中 · 开播后自动录到手机":"电脑未连接 · 打开电脑端后自动继续";
     else if(pc.isEmpty())pc="等待电脑检测开播";
     if(live)pc="pc".equals(device)?"电脑正在录制这一场":"手机正在录制这一场";
     message=pc;color=live?Color.rgb(198,40,40):Color.rgb(120,126,130);
    }
    state.setText(message);state.setTextColor(color);state.setMaxLines(2);
-   boolean pcRecording=runtime!=null&&"recording".equals(runtime.optString("state"))&&"pc".equals(runtime.optString("device"));
+   boolean pcRecording=linked&&runtime!=null&&"recording".equals(runtime.optString("state"))&&"pc".equals(runtime.optString("device"));
    Button action=new Button(this);
    if(capture!=null){action.setText("停止手机录制");action.setOnClickListener(v->{StreamService.stop(id);lastSignature="";render();});}
    else{action.setText("手机录这一路");action.setOnClickListener(v->{currentId=id;phoneRecord(a);});}
@@ -856,7 +865,18 @@ public class MainActivity extends Activity {
     });
    }catch(Exception e){
     runOnUiThread(()->{
-     linked=false;connection.setText(independent?"● 手机单机自动录播中 · 不用连接电脑，开播自动录到手机":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
+     linked=false;
+     // Drop the desktop's last runtime snapshot as soon as the bridge is gone.
+     boolean stale=false;
+     for(int i=0;i<anchors.length();i++){
+      JSONObject a=anchors.optJSONObject(i);
+      if(a!=null&&a.has("runtime")){a.remove("runtime");stale=true;}
+     }
+     if(stale){
+      getSharedPreferences("desk",0).edit().putString("anchors",anchors.toString()).apply();
+      lastSignature="";
+     }
+     connection.setText(independent?"● 手机单机自动录播中 · 不用连接电脑，开播自动录到手机":"○ 电脑未连接 · 用 USB 连接后在设置里重试");
      connection.setTextColor(Color.rgb(150,96,20));
     });
    }finally{polling=false;}
@@ -882,8 +902,11 @@ public class MainActivity extends Activity {
   long now=System.currentTimeMillis();
   if(now<nextScan||streams==null)return;
   Detector.log("界面扫描 可见="+visible+" 电脑在线="+linked+" 主播="+anchors.length());
-  // A page that never answers must not freeze every later check.
-  if(streams.started>0&&now-streams.started>90000){
+  // A page that never answers must not freeze every later check. Only an
+  // actually running resolution can be stuck: once it has failed, current is
+  // null while started stays old, and keying the check on started alone made
+  // the sweep call forceNext() forever without ever checking an anchor again.
+  if(streams.current!=null&&streams.started>0&&now-streams.started>90000){
    streams.forceNext();nextScan=now+15000;return;
   }
   // 手机后台自动录播开启后由本机负责检测，即使电脑在线也不重复检测；

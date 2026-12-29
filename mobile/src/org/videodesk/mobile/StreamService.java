@@ -86,6 +86,12 @@ public class StreamService extends Service {
  static JSONArray active(){JSONArray a=new JSONArray();for(Capture c:captures.values())try{a.put(new JSONObject().put("anchor_id",c.anchor.optString("id")).put("name",c.anchor.optString("name")).put("bytes",c.bytes).put("seconds",(System.currentTimeMillis()-c.started)/1000).put("message",c.message));}catch(Exception ignored){}return a;}
  static String summary(){StringBuilder b=new StringBuilder("手机正在录制 "+captures.size()+" / "+limit+" 位主播");if(captures.isEmpty()&&!lastCaptureMessage.isEmpty())b.append("\n").append(lastCaptureMessage);if(!resolverMessage.isEmpty())b.append("\n").append(resolverMessage);for(Capture c:captures.values())b.append("\n").append(c.anchor.optString("name","主播")).append(" · ").append(c.bytes/1024/1024).append(" MB · ").append(c.message);return b.toString();}
  static void stop(String id){Capture c=captures.get(id);if(c!=null)c.stop();}
+ /** Let the phone-side sweep look at this anchor again right away, so a dropped
+  *  or expired stream URL is resolved fresh instead of waiting out the cooldown. */
+ static void scheduleRescan(String id){
+  MainActivity activity=MainActivity.current;
+  if(activity!=null)activity.runOnUiThread(()->{if(MainActivity.current==activity)activity.scanAt.remove(id);});
+ }
  static boolean autoMonitoring(Context c){return c!=null&&c.getSharedPreferences("desk",0).getBoolean("independent",true);}
  static void stopAll(){for(Capture c:captures.values())c.stop();}
  static void record(Context c,JSONObject anchor,String url,String cookie,String agent){c.startForegroundService(new Intent(c,StreamService.class).setAction("RECORD").putExtra("anchor",anchor.toString()).putExtra("url",url).putExtra("cookie",cookie).putExtra("agent",agent));}
@@ -172,14 +178,30 @@ public class StreamService extends Service {
    HttpURLConnection h=connection;
    if(h!=null){try{h.disconnect();}catch(Exception ignored){}}
   }
-  public void run(){PowerManager.WakeLock wake=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"VideoDesk:stream");wake.acquire(6*60*60*1000L);try{int failures=0;while(!cancelled){String rid=UUID.randomUUID().toString().replace("-","");rawIds.add(rid);JSONObject meta=new JSONObject().put("id",rid).put("anchor_id",anchor.optString("id")).put("name",anchor.optString("name","主播"));File raw=new File(VideoLibrary.work(StreamService.this),rid+".flv"),metadata=new File(raw.getParentFile(),rid+".json");java.nio.file.Files.write(metadata.toPath(),meta.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-    try{URI uri=new URI(url);if(!Arrays.asList("http","https").contains(uri.getScheme())||uri.getHost()==null||!uri.getHost().matches("(?i)(?:[a-z0-9-]+\\.)*(?:douyincdn\\.com|amemv\\.com|bytecdn\\.cn|bytecdn\\.com|douyin\\.com)$"))throw new IOException("直播视频地址无效，请重新读取主播");connection=(HttpURLConnection)uri.toURL().openConnection();connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setRequestProperty("User-Agent",agent);connection.setRequestProperty("Referer","https://live.douyin.com/");if(cookie!=null&&!cookie.isEmpty())connection.setRequestProperty("Cookie",cookie);if(connection.getResponseCode()!=200)throw new IOException("直播源暂不可用，请重新读取主播");
+  public void run(){PowerManager.WakeLock wake=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"VideoDesk:stream");wake.acquire(6*60*60*1000L);try{int failures=0;boolean hadSegment=false;while(!cancelled){String rid=UUID.randomUUID().toString().replace("-","");rawIds.add(rid);JSONObject meta=new JSONObject().put("id",rid).put("anchor_id",anchor.optString("id")).put("name",anchor.optString("name","主播"));File raw=new File(VideoLibrary.work(StreamService.this),rid+".flv"),metadata=new File(raw.getParentFile(),rid+".json");java.nio.file.Files.write(metadata.toPath(),meta.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    try{URI uri=new URI(url);String host=uri.getHost()==null?"":uri.getHost().toLowerCase(Locale.ROOT);
+     // Desktop-resolved Douyin rooms often hand out ByteDance's ixigua CDN,
+     // while a mobile room uses douyincdn. Rejecting ixigua made the phone
+     // fail every command from the desktop ("直播视频地址无效") and silently
+     // pushed the recording onto the PC. Keep the allow-list on ByteDance
+     // media domains, including the live CDN aliases.
+     String allowed="(?i)(?:[a-z0-9-]+\\.)*(?:douyincdn\\.com|douyinvod\\.com|amemv\\.com|bytecdn\\.cn|bytecdn\\.com|douyin\\.com|ixigua\\.com|ixiguavideo\\.com|snssdk\\.com|byteimg\\.com|bytedance\\.com)$";
+     if(!Arrays.asList("http","https").contains(uri.getScheme())||host.isEmpty()||!host.matches(allowed))throw new IOException("直播视频地址无效，正在重新读取主播");connection=(HttpURLConnection)uri.toURL().openConnection();connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setRequestProperty("User-Agent",agent);connection.setRequestProperty("Referer","https://live.douyin.com/");if(cookie!=null&&!cookie.isEmpty())connection.setRequestProperty("Cookie",cookie);if(connection.getResponseCode()!=200)throw new IOException("直播源暂不可用，正在重新读取主播");
      long segment=System.currentTimeMillis();segmentAt=segment;lastDataAt=segment;kickReason=null;try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(raw)){byte[] header=new byte[9];int got=0;while(got<9){int n=in.read(header,got,9-got);if(n<0)throw new IOException("直播源未返回视频");got+=n;}if(header[0]!='F'||header[1]!='L'||header[2]!='V')throw new IOException("直播源返回非视频内容，尚未开始录制");out.write(header);message="正在录制";byte[] b=new byte[65536];int n;while(!cancelled&&System.currentTimeMillis()-segment<SEGMENT_MS&&(n=in.read(b))!=-1){lastDataAt=System.currentTimeMillis();if(getExternalFilesDir(null).getUsableSpace()<512*1024*1024L){cancelled=true;throw new IOException("手机空间不足 512 MB，已停止并保存");}out.write(b,0,n);bytes+=n;}out.getFD().sync();}
      failures=0;
     }catch(Exception e){if(!cancelled){message=kickReason!=null?kickReason:(e.getMessage()==null?"网络暂时中断":e.getMessage());kickReason=null;Detector.log(anchor.optString("name","主播")+"："+message);failures++;}}finally{if(connection!=null)connection.disconnect();connection=null;}
-    if(raw.isFile()&&raw.length()>1024){long saved=raw.length();message="正在保存 MP4 回放";try{VideoLibrary.finish(StreamService.this,raw,meta);message="片段已保存";Detector.log(anchor.optString("name","主播")+"：本段已保存 "+(saved/1048576)+" MB");}catch(Exception e){message="保存失败："+e.getMessage()+"；原始片段保留待恢复";Detector.log(anchor.optString("name","主播")+"："+message);cancelled=true;}}
+    boolean saved=false;
+    if(raw.isFile()&&raw.length()>1024){long savedBytes=raw.length();message="正在保存 MP4 回放";try{VideoLibrary.finish(StreamService.this,raw,meta);message="片段已保存";saved=true;hadSegment=true;Detector.log(anchor.optString("name","主播")+"：本段已保存 "+(savedBytes/1048576)+" MB");}catch(Exception e){message="保存失败："+e.getMessage()+"；原始片段保留待恢复";Detector.log(anchor.optString("name","主播")+"："+message);cancelled=true;}}
     else{raw.delete();metadata.delete();}
-    rawIds.remove(rid);if(failures>0&&!cancelled){if(failures>=5){message="连接失败 5 次，已停止；请返回伴侣重新读取直播间";break;}for(int t=0;t<50&&!cancelled;t++)Thread.sleep(100);}
+    rawIds.remove(rid);
+    if(failures>0&&!cancelled){
+     // A saved segment just ended (30-minute rotation or the live closed):
+     // retrying its old signed URL only burns five attempts and loses minutes.
+     // Stop this capture and let the detector resolve a fresh URL or mark the
+     // anchor offline. Before any segment exists keep the short retry window.
+     if(hadSegment||failures>=5){message=hadSegment?"分段已保存，正在重新读取直播流继续录制":"连接失败 5 次，正在重新检测开播并继续录播";scheduleRescan(anchor.optString("id"));break;}
+     for(int t=0;t<50&&!cancelled;t++)Thread.sleep(100);
+    }
    }}catch(Exception e){message="录制停止："+e.getMessage();}finally{if(wake.isHeld())wake.release();captures.remove(anchor.optString("id"),this);lastCaptureMessage=anchor.optString("name","主播")+"："+message;Detector.log("录制结束 "+lastCaptureMessage+" 已录 "+(bytes/1048576)+" MB");transferMessage=message;MainActivity activity=MainActivity.current;if(activity!=null)activity.runOnUiThread(()->{if(MainActivity.current==activity)activity.status.setText(lastCaptureMessage);});update();Bridge.status(StreamService.this,message,autoMonitoring(StreamService.this),null);}}
  }
 }
