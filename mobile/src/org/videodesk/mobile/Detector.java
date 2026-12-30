@@ -162,7 +162,10 @@ final class Detector {
         }
         handler.postDelayed(() -> probe(gen), 2000);
         String expected = anchor.optString("url");
-        view.evaluateJavascript(script.replace("__EXPECTED__", JSONObject.quote(expected)), raw -> {
+        String quality = ctx.getSharedPreferences("desk", 0).getString("record_quality", "standard");
+        String code = script.replace("__EXPECTED__", JSONObject.quote(expected))
+                .replace("__QUALITY__", JSONObject.quote(quality));
+        view.evaluateJavascript(code, raw -> {
             if (gen != generation || current != anchor) return;
             try {
                 Object parsed = new JSONTokener(raw).nextValue();

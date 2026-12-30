@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source=readFileSync(new URL('../mobile/assets/live-resolver.js',import.meta.url),'utf8');
-const [prefix,suffix]=source.split('__EXPECTED__');
+const [prefix,suffix]=source.replace('__QUALITY__','"standard"').split('__EXPECTED__');
 assert.ok(prefix&&suffix,'Test the resolver asset shipped in the Android APK');
 const rid='246801143607',roomId='7707856210269047594',sec='MS4wLjAB12345';
 const wanted='https://live.douyin.com/'+rid;
@@ -12,7 +12,7 @@ const redirected='https://webcast.amemv.com/douyin/webcast/reflow/'+roomId;
 const room=(status=2)=>({idStr:roomId,status,owner:{webRid:rid,secUid:sec,nickname:'测试主播',status:0}});
 const rsc=value=>'self.__rsc_f.push('+JSON.stringify([1,'5:'+JSON.stringify(value)+'\n'])+')';
 function detect({url=wanted,payload={},scripts=[],text='',videos=[],links=[],expected=wanted}={}){
-  const document={querySelectorAll:s=>s==='video'?videos:s.startsWith('a[')?links:[{textContent:JSON.stringify(payload)},...scripts.map(textContent=>({textContent}))],body:{innerText:text}};
+  const document={documentElement:{innerHTML:''},querySelectorAll:s=>s==='video'?videos:s.startsWith('a[')?links:[{textContent:JSON.stringify(payload)},...scripts.map(textContent=>({textContent}))],body:{innerText:text}};
   return JSON.parse(vm.runInNewContext(prefix+JSON.stringify(expected)+suffix,{URL,window:{},document,location:new URL(url)}, {timeout:200}));
 }
 

@@ -220,6 +220,30 @@ class PhoneAutoMonitorTests(unittest.TestCase):
             m.tick()
             m.start.assert_called_once()
 
+    def test_phone_recording_state_clears_after_phone_stops(self):
+        now = time.time()
+        anchor = {'id': 'a', 'name': 'A', 'url': 'https://www.douyin.com/user/MS4wLjABAAAA_abcdefghijk',
+                  'enabled': True, 'windows': [], 'record_target': 'phone', 'monitor_device': 'phone'}
+        phone = SimpleNamespace(last_seen=now, lock=threading.RLock(),
+                                phone_status={'monitoring': True, 'active': [], 'detect_ok_at': now - 5}, events=[])
+        with tempfile.TemporaryDirectory() as tmp:
+            a, m = make_manager(Path(tmp), {'a': anchor})
+            a.MOBILE = phone
+            m.start = Mock()
+            m.runtime['a'] = {'state': 'recording', 'device': 'phone', 'automatic': True, 'message': '手机正在录制'}
+            m.tick()
+            m.start.assert_not_called()
+            self.assertEqual(m.runtime['a']['state'], 'idle')
+            self.assertEqual(m.runtime['a']['device'], 'phone')
+            self.assertEqual(m.runtime['a']['message'], '手机后台自动录播中')
+            # The stale recording flag must not block deleting the anchor.
+            self.assertEqual(m.remove('a'), {'ok': True})
+
+    def test_background_detector_fills_all_resolver_placeholders(self):
+        source = (Path(__file__).resolve().parents[1] / 'mobile/src/org/videodesk/mobile/Detector.java').read_text(encoding='utf-8')
+        self.assertIn('replace("__EXPECTED__"', source)
+        self.assertIn('replace("__QUALITY__"', source)
+
     def test_mobile_bridge_delete_route_calls_manager(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

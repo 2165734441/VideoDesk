@@ -76,21 +76,21 @@
        const pr=id(rd.web_rid)||id(rd.webRid)||id(ro.web_rid)||id(ro.webRid)||id(v.web_rid)||id(v.webRid);
        if(pr&&status(rd.status)===2)profile={state:'online',name:v.nickname||'',room_url:'https://live.douyin.com/'+pr};
      }
-     const owner=v.owner||{};
-     const roomRid=id(v.web_rid)||id(v.webRid)||id(owner.web_rid)||id(owner.webRid);
-     const roomId=id(v.id_str)||id(v.idStr)||id(v.room_id_str)||id(v.room_id)||id(v.id);
-     const roomSec=String(owner.sec_uid||owner.secUid||'');
-     const isRoom=!v.sec_uid&&!v.secUid&&(v.owner||v.id_str||v.idStr||v.room_id_str||v.web_rid);
-     if(isRoom&&[2,4].includes(status(v.status))&&((rid&&roomRid===rid)||(sec&&roomSec===sec)||(reflow&&roomId===reflow))){
-       answer={state:status(v.status)===2?'online':'offline',name:owner.nickname||v.nickname||''};
-       if(answer.state==='online'&&roomId){
-         answer.room_id=roomId;
-         const sm=streamMaps(v);
-         answer.stream_url=sm.flv_url;
-         answer.hls_url=sm.hls_url;
-       }
-       return;
+   }
+   const owner=v.owner||{};
+   const roomRid=id(v.web_rid)||id(v.webRid)||id(owner.web_rid)||id(owner.webRid);
+   const roomId=id(v.id_str)||id(v.idStr)||id(v.room_id_str)||id(v.room_id)||id(v.id);
+   const roomSec=String(owner.sec_uid||owner.secUid||'');
+   const isRoom=!v.sec_uid&&!v.secUid&&(v.owner||v.id_str||v.idStr||v.room_id_str||v.web_rid);
+   if(isRoom&&[2,4].includes(status(v.status))&&((rid&&roomRid===rid)||(sec&&roomSec===sec)||(reflow&&roomId===reflow))){
+     answer={state:status(v.status)===2?'online':'offline',name:owner.nickname||v.nickname||''};
+     if(answer.state==='online'&&roomId){
+       answer.room_id=roomId;
+       const sm=streamMaps(v);
+       answer.stream_url=sm.flv_url;
+       answer.hls_url=sm.hls_url;
      }
+     return;
    }
    for(const k in v)if(typeof v[k]==='object')visit(v[k]);
  };

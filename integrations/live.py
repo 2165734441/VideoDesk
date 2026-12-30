@@ -358,7 +358,15 @@ class Manager:
                                              'message': '手机正在录制'}
                         continue
                     if self.phone_monitoring_healthy():
-                        if self.runtime.get(key, {}).get('device') != 'phone' or self.runtime.get(key, {}).get('state') not in ('recording', 'phone-wait'):
+                        # ``on_phone`` was checked just above, so the phone is
+                        # not recording this anchor any more (stopped from the
+                        # phone, deleted, or the live ended). Keeping a stale
+                        # recording state here leaves the desktop UI saying
+                        # "手机正在录制" forever and blocks deleting the anchor
+                        # with "请先停止并保存".
+                        current = self.runtime.get(key) or {}
+                        if (current.get('state') != 'idle' or current.get('device') != 'phone'
+                                or current.get('message') != '手机后台自动录播中'):
                             self.runtime[key] = {'state': 'idle', 'device': 'phone', 'automatic': True,
                                                  'message': '手机后台自动录播中'}
                         continue
