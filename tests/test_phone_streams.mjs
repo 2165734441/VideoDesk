@@ -86,6 +86,15 @@ test('short links use exact room identity from their final redirect',()=>{
   assert.equal(detect({expected,url:redirected+'1',payload:{room:room()}}).state,'unknown');
   assert.equal(detect({expected,url:'https://www.douyin.com/video/123456',payload:{room:room()}}).state,'unknown');
 });
+test('short link still matches its owner after the host reconnects with a new room id',()=>{
+  const expected='https://v.douyin.com/TtG62hIo7Bg/';
+  const fresh={...room(),idStr:'7707856210269099999',owner:{...room().owner},streamUrl:{flvPullUrl:{SD1:'https://pull.douyincdn.com/fresh.flv'}}};
+  const online=detect({expected,url:redirected+'?sec_user_id='+sec,payload:{room:fresh}});
+  assert.equal(online.state,'online');
+  assert.equal(online.stream_url,'https://pull.douyincdn.com/fresh.flv');
+  assert.equal(detect({expected,url:'https://www.douyin.com/video/123456?sec_user_id='+sec,payload:{room:fresh}}).state,'unknown');
+  assert.equal(detect({expected,url:redirected+'?sec_user_id=MS4wLjABother',payload:{room:fresh}}).state,'unknown');
+});
 test('missing, null and unrecognized room status are not treated as offline',()=>{
   for(const state of [null,'',false,0,1,3,NaN])assert.equal(detect({payload:{room:room(state)}}).state,'unknown');
 });

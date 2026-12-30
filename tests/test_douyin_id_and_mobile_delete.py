@@ -244,6 +244,16 @@ class PhoneAutoMonitorTests(unittest.TestCase):
         self.assertIn('replace("__EXPECTED__"', source)
         self.assertIn('replace("__QUALITY__"', source)
 
+    def test_native_live_resolver_and_cdn_allowlist_cover_douyinliving(self):
+        root = Path(__file__).resolve().parents[1] / 'mobile/src/org/videodesk/mobile'
+        resolver = (root / 'StreamResolver.java').read_text(encoding='utf-8')
+        service = (root / 'StreamService.java').read_text(encoding='utf-8')
+        native = (root / 'LiveHttpResolver.java').read_text(encoding='utf-8')
+        self.assertIn('LiveHttpResolver.resolve', resolver)
+        self.assertIn('flv_pull_url', native)
+        self.assertIn('web_?[Rr]id', native)
+        self.assertIn('douyinliving\\\\.com', service)
+
     def test_mobile_bridge_delete_route_calls_manager(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -4,7 +4,7 @@
  try{want=new URL(wanted);page=new URL(location.href);}catch(e){return JSON.stringify({state:'unknown'});}
  const liveId=u=>u.hostname==='live.douyin.com'?(u.pathname.match(/^\/(\d{4,30})\/?$/)?.[1]||''):'';
  const reflowId=u=>u.hostname==='webcast.amemv.com'?(u.pathname.match(/^\/douyin\/webcast\/reflow\/(\d{4,30})\/?$/)?.[1]||''):'';
- const sec=['www.douyin.com','douyin.com'].includes(want.hostname)?(want.pathname.match(/^\/user\/([A-Za-z0-9_-]{8,200})\/?$/)?.[1]||''):'';
+ const sec=['www.douyin.com','douyin.com'].includes(want.hostname)?(want.pathname.match(/^\/user\/([A-Za-z0-9_-]{8,200})\/?$/)?.[1]||''):(want.hostname==='v.douyin.com'&&page.hostname==='webcast.amemv.com'?(page.searchParams.get('sec_user_id')||page.searchParams.get('sec_uid')||'').match(/^[A-Za-z0-9_-]{8,200}$/)?.[0]||'':'');
  const short=want.hostname==='v.douyin.com';
  const rid=liveId(want)||(short?liveId(page):'');
  const reflow=reflowId(want)||(short?reflowId(page):'');

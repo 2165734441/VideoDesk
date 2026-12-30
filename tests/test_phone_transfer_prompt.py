@@ -52,8 +52,8 @@ class PhoneTransferPromptTests(unittest.TestCase):
 
     def test_phone_version_bumped_for_transfer_prompt(self):
         manifest = (ROOT / 'mobile' / 'AndroidManifest.xml').read_text(encoding='utf-8')
-        self.assertIn('android:versionCode="34"', manifest)
-        self.assertIn('android:versionName="1.9.4"', manifest)
+        self.assertIn('android:versionCode="36"', manifest)
+        self.assertIn('android:versionName="1.9.6"', manifest)
 
 
 if __name__ == '__main__':

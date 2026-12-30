@@ -21,7 +21,54 @@ final class StreamResolver {
  }
  void cancel(String id){queue.removeIf(a->id.equals(a.optString("id")));if(current!=null&&id.equals(current.optString("id"))){generation++;current=null;view.stopLoading();next();}StreamService.stop(id);}
  void cancelAll(){queue.clear();generation++;current=null;view.stopLoading();StreamService.resolverMessage="";StreamService.stopAll();}
- void next(){if(current!=null)return;if(queue.isEmpty()){started=0;return;}current=queue.removeFirst();deadline=System.currentTimeMillis()+30000;started=System.currentTimeMillis();int gen=++generation;String url=current.optString("url");view.getSettings().setUserAgentString((url.contains("/user/")||url.contains("live.douyin.com")||url.contains("webcast.amemv.com"))?"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36":mobileAgent);view.loadUrl(url);StreamService.resolverMessage=(current.optBoolean("_listen")?"读取 ":"正在开始 ")+label(current)+(current.optBoolean("_listen")?" 的音频流":" 的独立视频流");owner.status.setText(StreamService.resolverMessage);owner.handler.postDelayed(()->poll(gen),2500);}
+ void next(){
+  if(current!=null)return;
+  if(queue.isEmpty()){started=0;return;}
+  final JSONObject anchor=current=queue.removeFirst();
+  deadline=System.currentTimeMillis()+30000;
+  started=System.currentTimeMillis();
+  final int gen=++generation;
+  final String url=anchor.optString("url");
+  view.getSettings().setUserAgentString((url.contains("/user/")||url.contains("live.douyin.com")||url.contains("webcast.amemv.com"))?LiveHttpResolver.UA:mobileAgent);
+  view.loadUrl(url);
+  StreamService.resolverMessage=(anchor.optBoolean("_listen")?"读取 ":"正在开始 ")+label(anchor)+(anchor.optBoolean("_listen")?" 的音频流":" 的独立视频流");
+  owner.status.setText(StreamService.resolverMessage);
+  owner.handler.postDelayed(()->poll(gen),2500);
+  // Race a fast native HTTP reader against the WebView. This both shortens the
+  // normal start time and recovers when the WebView is stuck on a stale share
+  // page after a live room reconnects with a new room id.
+  final String quality=owner.getSharedPreferences("desk",0).getString("record_quality","standard");
+  final String cookie=CookieManager.getInstance().getCookie("https://live.douyin.com");
+  final String cookieHeader=cookie==null?"":cookie;
+  Thread reader=new Thread(()->{
+   final JSONObject found=LiveHttpResolver.resolve(url,quality,cookieHeader);
+   if(found==null)return;
+   owner.handler.post(()->{
+    if(gen!=generation||current!=anchor)return;
+    acceptNative(anchor,found,cookieHeader);
+   });
+  },"LiveHttpResolve");
+  reader.setDaemon(true);
+  reader.start();
+ }
+ /** Consume a fast native HTTP hit; unknown/offline pages stay with the WebView resolver. */
+ void acceptNative(JSONObject anchor,JSONObject found,String fallbackCookie){
+  String stream=found.optString("stream_url"),hls=found.optString("hls_url"),page=found.optString("page_url");
+  String cookie=CookieManager.getInstance().getCookie(page.isEmpty()?view.getUrl():page);
+  if(cookie==null||cookie.isEmpty())cookie=fallbackCookie;
+  if(anchor.optBoolean("_listen")){
+   String play=hls.isEmpty()?stream:hls;
+   if(play.isEmpty())return;
+   generation++;current=null;view.stopLoading();StreamService.markDetectOk();
+   owner.startListening(anchor,play,cookie,LiveHttpResolver.UA,!hls.isEmpty(),stream);
+   StreamService.resolverMessage="";next();return;
+  }
+  if(stream.isEmpty())return;
+  generation++;current=null;view.stopLoading();StreamService.markDetectOk();
+  StreamService.record(owner,anchor,stream,cookie,LiveHttpResolver.UA);
+  StreamService.resolverMessage="";owner.status.setText("已开始手机录制："+anchor.optString("name")+"；可继续选择其他主播");
+  next();
+ }
  void poll(int gen){if(current==null||gen!=generation)return;if(System.currentTimeMillis()>deadline){fail("未取得可录制的视频流，请检查手机网络／登录状态，或使用屏幕录制");return;}
   // Keep the clock running even when a page never calls back; otherwise one
   // stuck load would freeze every later check for the whole session.
